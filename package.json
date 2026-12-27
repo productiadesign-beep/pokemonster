@@ -12,6 +12,7 @@
   "license": "ISC",
   "type": "commonjs",
   "private": true,
+  "engines": { "node": ">=20" },
   "dependencies": {
     "ws": "^8.23.4"
   }

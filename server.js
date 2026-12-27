@@ -26,6 +26,17 @@ async function authUser(token) {
     const u = await r.json(); return u && u.id ? u : null;
   } catch { return null; }
 }
+// Banco de dados: com a chave secreta do Supabase, contas e túneis ficam no Postgres (tabelas players e tunnels) em vez de arquivos.
+const SUPA_SECRET = [process.env.SUPABASE_SECRET_KEY, process.env.SUPABASE_SERVICE_ROLE_KEY].find(k => k && /^(sb_secret_|eyJ)/.test(k)) || '';
+const DB = AUTH && !!SUPA_SECRET;
+async function db(q, opts = {}) {
+  const r = await fetch(SUPA_URL + '/rest/v1/' + q, { ...opts, signal: AbortSignal.timeout(12000),
+    headers: { apikey: SUPA_SECRET, Authorization: 'Bearer ' + SUPA_SECRET, 'Content-Type': 'application/json', ...(opts.headers || {}) } });
+  if (!r.ok) throw new Error('banco: ' + r.status + ' ' + (await r.text()).slice(0, 200));
+  const t = await r.text(); return t ? JSON.parse(t) : null;
+}
+// Modelos 3D importados: servidos do disco quando a pasta existe (desenvolvimento); senão, do bucket público "models" do Storage.
+const ASSETS_BASE = process.env.ASSETS_BASE || (SUPA_URL && !fs.existsSync(path.join(__dirname, 'assets', 'imported')) ? SUPA_URL + '/storage/v1/object/public/models/' : '');
 const PORT = Number(process.env.PORT) || 3000;
 const ROOT = __dirname;
 const SAVE = path.join(ROOT, 'data', 'players.json');
@@ -39,7 +50,7 @@ const server = http.createServer((req, res) => {
   if (p === '/') p = '/index.html';
   if (p === '/config.json') {                                  // o que o navegador precisa saber para o cadastro (a chave "anon" é pública)
     res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-cache' });
-    return res.end(JSON.stringify({ auth: AUTH, supabaseUrl: AUTH ? SUPA_URL : '', supabaseAnonKey: AUTH ? SUPA_ANON : '' }));
+    return res.end(JSON.stringify({ auth: AUTH, supabaseUrl: AUTH ? SUPA_URL : '', supabaseAnonKey: AUTH ? SUPA_ANON : '', assetsBase: ASSETS_BASE }));
   }
   if (p === '/cadastro') p = '/cadastro.html';
   if (p.startsWith('/api/import/')) return importApi(req, res, p, new URL(req.url, 'http://x').searchParams);
@@ -48,17 +59,54 @@ const server = http.createServer((req, res) => {
   if (!ok || !file.startsWith(ROOT)) { res.writeHead(404); return res.end('não encontrado'); }
   fs.readFile(file, (err, buf) => {
     if (err) { res.writeHead(404); return res.end('não encontrado'); }
+    if (p === '/index.html' && ASSETS_BASE) buf = Buffer.from(buf.toString('utf8').replace('</head>', `<script>window.FERALIS_ASSETS=${JSON.stringify(ASSETS_BASE)}</script></head>`));   // de onde baixar os modelos importados
     res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
     res.end(buf);
   });
 });
 
 // ---------- persistência simples (JSON; vira banco de dados depois) ----------
+// Com banco: "saved" guarda só as contas carregadas nesta execução (cada uma entra no login) e um laço grava no Postgres o que mudou.
 let saved = {};
-try { saved = JSON.parse(fs.readFileSync(SAVE, 'utf8')); } catch { /* primeiro uso */ }
+if (!DB) try { saved = JSON.parse(fs.readFileSync(SAVE, 'utf8')); } catch { /* primeiro uso */ }
+const loaded = new Map();                                      // nome -> último JSON gravado no banco
+const tunQueue = [];                                           // nós de túnel ainda não gravados no banco
+let flushing = false;
+async function flushDb() {
+  if (!DB || flushing) return; flushing = true;
+  try {
+    for (const [name, last] of loaded) {
+      const s = saved[name]; if (!s || !s.uid) continue;
+      const js = JSON.stringify(s); if (js === last) continue;
+      loaded.set(name, js);
+      try { await db('players?on_conflict=uid', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify([{ uid: s.uid, nick: name, data: s, updated_at: new Date().toISOString() }]) }); }
+      catch (e) { if (/23503/.test(e.message)) { loaded.delete(name); delete saved[name]; } else loaded.set(name, last); console.error('não gravei', name, '-', e.message); }      // 23503: a conta foi apagada no Supabase
+    }
+    if (tunQueue.length) {
+      const batch = tunQueue.splice(0, 500);
+      try { await db('tunnels', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(batch.map(n => ({ x: n[0], y: n[1], z: n[2] }))) }); }
+      catch (e) { tunQueue.unshift(...batch); console.error('não gravei túneis -', e.message); }
+    }
+  } finally { flushing = false; }
+}
+if (DB) {
+  setInterval(flushDb, 3000);
+  for (const sig of ['SIGTERM', 'SIGINT']) process.on(sig, () => { for (const p of players.values()) persist(p); flushDb().finally(() => process.exit(0)); setTimeout(() => process.exit(0), 8000); });   // novo deploy: grava tudo antes de sair
+}
+// Carrega do banco a conta de quem está entrando. Devolve false se o nome já for de outra conta.
+async function loadAccount(u, nick) {
+  if (loaded.has(nick) && saved[nick] && saved[nick].uid === u.id) return true;      // já está na memória (acabou de recarregar a página)
+  const pat = encodeURIComponent(nick.replace(/[\\_%]/g, '\\$&'));
+  const [mine, same] = await Promise.all([db(`players?select=uid,nick,data&uid=eq.${u.id}`), db(`players?select=uid&nick=ilike.${pat}`)]);
+  if (same.some(r => r.uid !== u.id) || (saved[nick] && saved[nick].uid && saved[nick].uid !== u.id)) return false;
+  const row = mine[0];
+  if (row) { if (row.nick !== nick) { delete saved[row.nick]; loaded.delete(row.nick); } saved[nick] = { ...row.data, uid: u.id }; loaded.set(nick, row.nick === nick ? JSON.stringify(saved[nick]) : ''); }
+  else { delete saved[nick]; loaded.set(nick, ''); }
+  return true;
+}
 let saveTimer = null;
 function save() {
-  if (saveTimer) return;
+  if (DB || saveTimer) return;
   saveTimer = setTimeout(() => {
     saveTimer = null;
     fs.mkdirSync(path.dirname(SAVE), { recursive: true });
@@ -72,9 +120,21 @@ const TUN_SAVE = path.join(ROOT, 'data', 'tunnels.json'), TUN_MAX = 20000;
 let tunnels = [];
 try { const t = JSON.parse(fs.readFileSync(TUN_SAVE, 'utf8')); if (Array.isArray(t)) tunnels = t.filter(n => Array.isArray(n) && n.length === 3 && n.every(Number.isFinite)); } catch { /* ainda não há túneis */ }
 const tunHash = new Set(tunnels.map(n => Math.round(n[0]) + ',' + Math.round(n[1]) + ',' + Math.round(n[2])));
+if (DB) (async () => {                                          // túneis vêm do banco, em páginas; na primeira vez, os do arquivo local sobem para lá
+  try {
+    const local = tunnels.slice(); tunnels.length = 0; tunHash.clear();
+    for (let off = 0; ; off += 1000) {
+      const rows = await db(`tunnels?select=x,y,z&order=id&limit=1000&offset=${off}`);
+      for (const r of rows) { tunnels.push([r.x, r.y, r.z]); tunHash.add(Math.round(r.x) + ',' + Math.round(r.y) + ',' + Math.round(r.z)); }
+      if (rows.length < 1000) break;
+    }
+    if (!tunnels.length && local.length) { for (const n of local) { tunnels.push(n); tunHash.add(Math.round(n[0]) + ',' + Math.round(n[1]) + ',' + Math.round(n[2])); tunQueue.push(n); } console.log(`Túneis: ${local.length} nós do arquivo local enviados ao banco`); }
+    console.log(`Túneis carregados do banco: ${tunnels.length} nós`);
+  } catch (e) { console.error('Túneis: não consegui ler o banco -', e.message); }
+})();
 let tunTimer = null;
 function saveTunnels() {
-  if (tunTimer) return;
+  if (DB || tunTimer) return;
   tunTimer = setTimeout(() => { tunTimer = null; fs.mkdirSync(path.dirname(TUN_SAVE), { recursive: true }); fs.writeFile(TUN_SAVE, JSON.stringify(tunnels), () => {}); }, 3000);
 }
 
@@ -880,14 +940,20 @@ wss.on('connection', ws => {
     if (m.t === 'login' && !p) {                               // identifica a conta e devolve o perfil para a tela inicial
       if (AUTH) {                                              // conta de verdade: o nome vem do cadastro, não do que o navegador disser
         if (ws.authBusy) return; ws.authBusy = true;
-        authUser(m.token).then(u => {
+        authUser(m.token).then(async u => {
           ws.authBusy = false;
           if (!u) return send(ws, { t: 'authfail', text: 'Sessão expirada. Entre de novo.' });
           // A conta é do usuário logado (id do Supabase), não do nome: trocar o nome de treinador leva o progresso junto.
           const nick = clean((u.user_metadata && u.user_metadata.nick) || String(u.email || '').split('@')[0]), old = saved[nick];
-          const cur = Object.keys(saved).find(k => saved[k].uid === u.id);
-          if (old && old.uid !== u.id) return send(ws, { t: 'authfail', nick: 1, text: `O nome "${nick}" já pertence a outro treinador. Escolha outro nome.` });
-          if (cur && cur !== nick) { saved[nick] = saved[cur]; delete saved[cur]; save(); }
+          const taken = () => send(ws, { t: 'authfail', nick: 1, text: `O nome "${nick}" já pertence a outro treinador. Escolha outro nome.` });
+          if (DB) {
+            let ok; try { ok = await loadAccount(u, nick); } catch (e) { console.error(e.message); return send(ws, { t: 'authfail', text: 'Não consegui ler seus dados agora. Tente de novo em instantes.' }); }
+            if (!ok) return taken();
+          } else {
+            const cur = Object.keys(saved).find(k => saved[k].uid === u.id);
+            if (old && old.uid !== u.id) return taken();
+            if (cur && cur !== nick) { saved[nick] = saved[cur]; delete saved[cur]; save(); }
+          }
           for (const q of players.values()) if (q.name === nick) { send(q.ws, { t: 'note', text: 'Sua conta entrou em outro lugar.' }); q.ws.close(); }      // a entrada nova vale; a antiga cai (cobre também recarregar a página)
           acc = nick; uid = u.id;
           send(ws, { t: 'profile', p: profileOf(acc, null) });
@@ -943,7 +1009,7 @@ wss.on('connection', ws => {
       if (t - (p.lastDig || 0) < 60) return; p.lastDig = t;
       const n = [r1(m.x), r1(m.y), r1(m.z)], key = Math.round(n[0]) + ',' + Math.round(n[1]) + ',' + Math.round(n[2]);
       if (tunHash.has(key)) return;
-      tunHash.add(key); tunnels.push(n);
+      tunHash.add(key); tunnels.push(n); if (DB) tunQueue.push(n);
       if (tunnels.length > TUN_MAX) for (const o of tunnels.splice(0, 1000)) tunHash.delete(Math.round(o[0]) + ',' + Math.round(o[1]) + ',' + Math.round(o[2]));
       saveTunnels();
       broadcastA(OPEN, { t: 'tun', n: [n] }, p);
@@ -1013,7 +1079,7 @@ wss.on('connection', ws => {
 });
 
 server.listen(PORT, () => {
-  console.log(`Feralis rodando em http://localhost:${PORT}`);
+  console.log(`Feralis rodando em http://localhost:${PORT}` + ` · contas: ${AUTH ? 'Supabase' : 'só nome'} · dados: ${DB ? 'Postgres' : 'arquivo'} · modelos: ${ASSETS_BASE ? 'Storage' : 'disco'}`);
   for (const list of Object.values(os.networkInterfaces()))
     for (const i of list || []) if (i.family === 'IPv4' && !i.internal) console.log(`Na rede local:      http://${i.address}:${PORT}`);
 });

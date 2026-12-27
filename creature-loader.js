@@ -196,7 +196,7 @@ export function createCreatureLoader({ THREE, GLTFLoader, SkeletonUtils, records
       if (!rec.integrated || !rec.model?.file) throw new Error(`personagem "${id}" ainda não tem modelo integrado`);
       setState(id, { state: 'loading' });
       await slot();
-      let gltf; try { gltf = await gltfLoader.loadAsync(rec.model.file); } finally { free(); }
+      let gltf; try { gltf = await gltfLoader.loadAsync(globalThis.FERALIS_ASSETS && rec.model.file.startsWith('assets/imported/') ? globalThis.FERALIS_ASSETS + rec.model.file.slice(7) : rec.model.file); } finally { free(); }
       const scene = gltf.scene;
       let meshes = 0, tris = 0;
       scene.traverse(o => { if (o.isMesh) { meshes++; o.frustumCulled = false; const g = o.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3; } });

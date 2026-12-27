@@ -14,11 +14,24 @@ Abra http://localhost:3000.
 
 ## Configuração
 
-Copie `.env.example` para `.env.local` e preencha. Com `SUPABASE_URL` e `SUPABASE_ANON_KEY`
-o jogo passa a exigir conta (página `/cadastro.html`); sem elas, a entrada é só por nome.
+Copie `.env.example` para `.env.local` e preencha (na hospedagem, use as variáveis de ambiente).
+
+- `SUPABASE_URL` + `SUPABASE_PUBLISHABLE_KEY` (ou `SUPABASE_ANON_KEY`): o jogo passa a exigir conta (`/cadastro.html`). Sem elas, a entrada é só por nome.
+- `SUPABASE_SECRET_KEY`: contas e túneis ficam no Postgres (tabelas `players` e `tunnels`). Sem ela, ficam em `data/*.json`.
+- Modelos importados: vêm de `assets/imported/` se a pasta existir; senão, do bucket público `models` do Storage.
+
+## Banco e Storage
+
+As tabelas estão em `supabase/migrations/`. Para aplicar num projeto: `npx supabase link --project-ref <ref>` e `npx supabase db push --remote`.
+Para enviar os modelos ao bucket: `node tools/upload-models.js`.
+
+## Publicar (Railway)
+
+Serviço Node a partir deste repositório, comando `npm start`. Variáveis: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY`.
+A porta vem de `PORT`, que a Railway define sozinha. No Supabase, coloque o endereço publicado em Authentication → URL Configuration.
 
 ## O que não está no repositório
 
-- `assets/imported/` — modelos 3D importados (ficam em armazenamento externo).
-- `data/` — saves dos jogadores e túneis.
+- `assets/imported/` — modelos 3D importados (ficam no Storage).
+- `data/` — saves locais.
 - `.env.local` — credenciais.
