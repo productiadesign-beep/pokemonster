@@ -308,7 +308,7 @@
     <div id="htop">
       <div id="hhead">
         <button id="havatar" title="Clique para trocar a cor do avatar"></button>
-        <div><div id="hname"></div><div id="hsince"></div></div>
+        <div><div id="hname"></div><div id="hsince"></div><a id="hacct" href="/cadastro.html" style="display:none;font-size:12px;color:#9fd4ff">Minha conta · sair</a></div>
       </div>
       <button id="hgear" title="Configurações" aria-label="Configurações">⚙</button>
     </div>
@@ -1876,7 +1876,7 @@ function connect(name) {
   ws.onmessage = ev => { const m = JSON.parse(ev.data); handlers[m.t]?.(m); };
   ws.onclose = () => {
     if (joined) banner('Conexão perdida. Recarregue a página.');
-    else { $('stepHome').style.display = 'none'; $('stepLogin').style.display = 'block'; startMsg.textContent = 'Não consegui conectar ao servidor. Ele está rodando?'; $('go').disabled = false; }
+    else { $('stepHome').style.display = 'none'; $('stepLogin').style.display = 'block'; startMsg.textContent = 'Não consegui conectar ao servidor. Ele está rodando?'; $('go').disabled = false; if (supa) $('go').style.display = ''; }
   };
 }
 
@@ -1925,7 +1925,10 @@ let supa = null, authToken = null;
   let cfg = { auth: false };
   try { cfg = await (await fetch('/config.json', { cache: 'no-store' })).json(); } catch {}
   if (!cfg.auth) return;
-  $('go').disabled = true; nick.readOnly = true; startMsg.textContent = 'Verificando sua conta…';
+  // Com conta, não há passo de "digite seu nome": a sessão fica guardada no navegador e a página vai direto para o hub.
+  const card = $('stepLogin'); card.querySelector('h1').textContent = 'Feralis'; card.querySelector('p').textContent = 'Entrando na sua conta…';
+  card.querySelector('label').style.display = 'none'; nick.style.display = 'none'; $('go').style.display = 'none'; $('go').textContent = 'Tentar de novo';
+  $('go').disabled = true; nick.readOnly = true;
   try {
     const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
     supa = createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
@@ -1933,8 +1936,9 @@ let supa = null, authToken = null;
     if (!data.session) return location.replace('/cadastro.html');
     const u = data.session.user; authToken = data.session.access_token;
     nick.value = (u.user_metadata && u.user_metadata.nick) || String(u.email || '').split('@')[0];
-    $('acct').style.display = 'block'; $('go').disabled = false; startMsg.textContent = '';
-  } catch { startMsg.textContent = 'Não consegui falar com o serviço de contas. Verifique a conexão e recarregue.'; }
+    $('acct').style.display = 'block'; $('hacct').style.display = 'inline'; $('go').disabled = false; startMsg.textContent = '';
+    go();                                                  // sessão válida: conecta sozinho
+  } catch { $('go').style.display = ''; $('go').disabled = false; startMsg.textContent = 'Não consegui falar com o serviço de contas. Verifique a conexão e recarregue.'; }
 })();
 async function go() {
   if ($('go').disabled) return;

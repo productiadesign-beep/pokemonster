@@ -15,7 +15,7 @@ try {
     if (process.env[m[1]] === undefined) process.env[m[1]] = m[2].replace(/^(['"])(.*)\1$/, '$2');
   }
 } catch { /* sem .env.local: segue com os padrões */ }
-const SUPA_URL = (process.env.SUPABASE_URL || '').replace(/\/+$/, ''), SUPA_ANON = process.env.SUPABASE_ANON_KEY || '';
+const SUPA_URL = (process.env.SUPABASE_URL || '').replace(/\/+$/, ''), SUPA_ANON = process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_PUBLISHABLE_KEY || '';      // chave pública: nome antigo (anon) ou novo (publishable)
 const AUTH = !!(SUPA_URL && SUPA_ANON) && process.env.AUTH_REQUIRED !== '0';      // com as chaves do Supabase, entrar exige conta
 // Confere no Supabase o token que o navegador recebeu ao entrar; devolve o usuário ou null.
 async function authUser(token) {
@@ -883,9 +883,12 @@ wss.on('connection', ws => {
         authUser(m.token).then(u => {
           ws.authBusy = false;
           if (!u) return send(ws, { t: 'authfail', text: 'Sessão expirada. Entre de novo.' });
+          // A conta é do usuário logado (id do Supabase), não do nome: trocar o nome de treinador leva o progresso junto.
           const nick = clean((u.user_metadata && u.user_metadata.nick) || String(u.email || '').split('@')[0]), old = saved[nick];
-          if (old && old.uid && old.uid !== u.id) return send(ws, { t: 'authfail', nick: 1, text: `O nome "${nick}" já pertence a outro treinador. Escolha outro nome.` });
-          if ([...players.values()].some(q => q.name === nick)) return send(ws, { t: 'authfail', text: 'Esta conta já está conectada em outro lugar.' });
+          const cur = Object.keys(saved).find(k => saved[k].uid === u.id);
+          if (old && old.uid !== u.id) return send(ws, { t: 'authfail', nick: 1, text: `O nome "${nick}" já pertence a outro treinador. Escolha outro nome.` });
+          if (cur && cur !== nick) { saved[nick] = saved[cur]; delete saved[cur]; save(); }
+          for (const q of players.values()) if (q.name === nick) { send(q.ws, { t: 'note', text: 'Sua conta entrou em outro lugar.' }); q.ws.close(); }      // a entrada nova vale; a antiga cai (cobre também recarregar a página)
           acc = nick; uid = u.id;
           send(ws, { t: 'profile', p: profileOf(acc, null) });
         });
