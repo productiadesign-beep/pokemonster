@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Feralis — Conta</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body { font: 15px/1.45 system-ui, "Segoe UI", Roboto, sans-serif; color: #eef3f7; display: grid; place-items: center; padding: 24px 14px;
+         background: radial-gradient(1200px 700px at 20% 10%, #25506b 0%, transparent 60%), radial-gradient(900px 600px at 90% 90%, #3b6b3a 0%, transparent 55%), #0f1926; }
+  main { width: min(420px, 100%); }
+  .brand { font-size: 30px; font-weight: 800; letter-spacing: .5px; margin: 0 0 2px; }
+  .sub { margin: 0 0 18px; color: #b9c8d4; }
+  .card { background: rgba(15,25,40,.82); border: 1px solid rgba(255,255,255,.16); border-radius: 16px; padding: 20px; box-shadow: 0 12px 40px rgba(0,0,0,.35); }
+  .tabs { display: flex; gap: 6px; margin-bottom: 16px; background: rgba(255,255,255,.07); padding: 4px; border-radius: 11px; }
+  .tabs button { flex: 1; all: unset; flex: 1; text-align: center; padding: 8px 0; border-radius: 8px; cursor: pointer; color: #b9c8d4; font-weight: 600; }
+  .tabs button[aria-selected="true"] { background: #fff; color: #0f1926; }
+  .tabs button:focus-visible, .btn:focus-visible, a:focus-visible { outline: 2px solid #7fd0ff; outline-offset: 2px; }
+  label { display: block; margin: 12px 0 5px; font-size: 13px; color: #c9d6e0; }
+  input { width: 100%; padding: 10px 12px; border-radius: 9px; border: 1px solid transparent; font: inherit; background: #fff; color: #111; }
+  input:focus { outline: none; border-color: #3fa9ff; box-shadow: 0 0 0 3px rgba(63,169,255,.3); }
+  .hint { font-size: 12px; color: #9fb0bd; margin: 4px 0 0; }
+  .btn { all: unset; display: block; width: 100%; box-sizing: border-box; text-align: center; margin-top: 18px; padding: 11px 0; border-radius: 10px; cursor: pointer; font-weight: 700; background: #4fbf4a; color: #08200a; }
+  .btn:hover { background: #63d65d; } .btn[disabled] { opacity: .55; cursor: default; }
+  .btn.ghost { background: rgba(255,255,255,.12); color: #fff; font-weight: 600; margin-top: 10px; }
+  .btn.ghost:hover { background: rgba(255,255,255,.22); }
+  .msg { margin: 14px 0 0; padding: 10px 12px; border-radius: 9px; font-size: 14px; display: none; }
+  .msg.show { display: block; } .msg.err { background: rgba(255,90,90,.16); border: 1px solid rgba(255,120,120,.5); } .msg.ok { background: rgba(79,191,74,.16); border: 1px solid rgba(120,220,120,.5); }
+  .link { all: unset; cursor: pointer; color: #9fd4ff; text-decoration: underline; font-size: 13px; }
+  .row { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; }
+  section { display: none; } section.show { display: block; }
+  h2 { margin: 0 0 6px; font-size: 19px; } p { margin: 0 0 8px; }
+  b.nick { color: #ffd76a; }
+</style>
+</head>
+<body>
+<main>
+  <h1 class="brand">Feralis</h1>
+  <p class="sub">Crie sua conta de treinador para guardar suas criaturas e seu progresso.</p>
+  <div class="card">
+    <section id="sLoading" class="show"><p>Carregando…</p></section>
+
+    <section id="sOff">
+      <h2>Cadastro ainda não configurado</h2>
+      <p>O servidor está sem as chaves do Supabase. Preencha <code>SUPABASE_URL</code> e <code>SUPABASE_ANON_KEY</code> no arquivo <code>.env.local</code> e reinicie o servidor.</p>
+      <p>Enquanto isso, o jogo aceita entrar só com um nome.</p>
+      <a class="btn" href="/">Ir para o jogo</a>
+    </section>
+
+    <section id="sForms">
+      <div class="tabs" role="tablist">
+        <button id="tabUp" role="tab" aria-selected="true">Criar conta</button>
+        <button id="tabIn" role="tab" aria-selected="false">Entrar</button>
+      </div>
+      <form id="fUp" novalidate>
+        <label for="upNick">Nome de treinador</label>
+        <input id="upNick" maxlength="16" autocomplete="nickname" required>
+        <p class="hint">De 3 a 16 caracteres: letras, números, espaço, _ ou -. É o nome que os outros jogadores veem.</p>
+        <label for="upEmail">E-mail</label>
+        <input id="upEmail" type="email" autocomplete="email" required>
+        <label for="upPass">Senha</label>
+        <input id="upPass" type="password" autocomplete="new-password" minlength="8" required>
+        <p class="hint">Pelo menos 8 caracteres.</p>
+        <label for="upPass2">Repita a senha</label>
+        <input id="upPass2" type="password" autocomplete="new-password" required>
+        <button class="btn" type="submit">Criar conta</button>
+      </form>
+      <form id="fIn" novalidate style="display:none">
+        <label for="inEmail">E-mail</label>
+        <input id="inEmail" type="email" autocomplete="email" required>
+        <label for="inPass">Senha</label>
+        <input id="inPass" type="password" autocomplete="current-password" required>
+        <button class="btn" type="submit">Entrar</button>
+        <div class="row"><span></span><button class="link" type="button" id="forgot">Esqueci a senha</button></div>
+      </form>
+    </section>
+
+    <section id="sNewPass">
+      <h2>Nova senha</h2>
+      <form id="fNew" novalidate>
+        <label for="newPass">Nova senha</label>
+        <input id="newPass" type="password" autocomplete="new-password" minlength="8" required>
+        <p class="hint">Pelo menos 8 caracteres.</p>
+        <button class="btn" type="submit">Salvar senha</button>
+      </form>
+    </section>
+
+    <section id="sIn">
+      <h2>Você está conectado</h2>
+      <p>Treinador: <b class="nick" id="meNick"></b></p>
+      <p class="hint" id="meEmail"></p>
+      <a class="btn" href="/">Jogar</a>
+      <form id="fNick" novalidate>
+        <label for="newNick">Trocar o nome de treinador</label>
+        <input id="newNick" maxlength="16" autocomplete="nickname">
+        <p class="hint">O progresso fica guardado no nome: trocar o nome começa um acervo novo.</p>
+        <button class="btn ghost" type="submit">Salvar nome</button>
+      </form>
+      <button class="btn ghost" id="out" type="button">Sair da conta</button>
+    </section>
+
+    <p id="msg" class="msg" role="status" aria-live="polite"></p>
+  </div>
+</main>
+<script type="module">
+const $ = id => document.getElementById(id);
+const show = id => { for (const s of document.querySelectorAll('section')) s.classList.toggle('show', s.id === id); };
+const say = (text, ok) => { const m = $('msg'); m.textContent = text || ''; m.className = 'msg' + (text ? ' show ' + (ok ? 'ok' : 'err') : ''); };
+const NICK_RE = /^[\p{L}\p{N} _-]{3,16}$/u;
+// mensagens do Supabase em português
+const PT = [
+  [/already registered|already been registered/i, 'Este e-mail já tem conta. Use a aba "Entrar".'],
+  [/invalid login credentials/i, 'E-mail ou senha incorretos.'],
+  [/email not confirmed/i, 'Confirme seu e-mail pelo link que enviamos antes de entrar.'],
+  [/password should be at least|weak password/i, 'Senha fraca: use pelo menos 8 caracteres.'],
+  [/rate limit|too many/i, 'Muitas tentativas. Espere um minuto e tente de novo.'],
+  [/unable to validate email|invalid email|invalid format/i, 'E-mail inválido.'],
+  [/signups? (are )?not allowed|signup is disabled/i, 'O cadastro está fechado neste momento.'],
+  [/failed to fetch|network/i, 'Sem conexão com o servidor de contas. Tente de novo.'],
+];
+const pt = e => { const t = (e && e.message) || String(e || ''); for (const [re, msg] of PT) if (re.test(t)) return msg; return t || 'Algo deu errado. Tente de novo.'; };
+
+let supa = null;
+const busy = (form, on) => { for (const b of form.querySelectorAll('button[type=submit]')) b.disabled = on; };
+const nickOf = u => (u.user_metadata && u.user_metadata.nick) || String(u.email || '').split('@')[0];
+function showAccount(user) {
+  $('meNick').textContent = nickOf(user); $('meEmail').textContent = user.email || ''; $('newNick').value = nickOf(user);
+  show('sIn');
+}
+
+async function init() {
+  let cfg = { auth: false };
+  try { cfg = await (await fetch('/config.json', { cache: 'no-store' })).json(); } catch {}
+  if (!cfg.auth) return show('sOff');
+  try {
+    const { createClient } = await import('https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm');
+    supa = createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
+  } catch { show('sForms'); return say('Não consegui carregar o serviço de contas. Verifique sua conexão e recarregue a página.'); }
+  supa.auth.onAuthStateChange(ev => { if (ev === 'PASSWORD_RECOVERY') { say(''); show('sNewPass'); } });
+  const { data } = await supa.auth.getSession();
+  const why = new URLSearchParams(location.search).get('m');
+  if (data.session && !document.querySelector('#sNewPass.show')) {
+    showAccount(data.session.user);
+    if (why === 'nome') say('Esse nome de treinador já pertence a outra conta. Escolha outro abaixo.');
+  } else if (!data.session) {
+    show('sForms');
+    if (why === 'sessao') { tab(false); say('Sua sessão expirou. Entre de novo.'); }
+  }
+}
+function tab(up) {
+  $('tabUp').setAttribute('aria-selected', up); $('tabIn').setAttribute('aria-selected', !up);
+  $('fUp').style.display = up ? '' : 'none'; $('fIn').style.display = up ? 'none' : ''; say('');
+}
+$('tabUp').addEventListener('click', () => tab(true));
+$('tabIn').addEventListener('click', () => tab(false));
+
+$('fUp').addEventListener('submit', async e => {
+  e.preventDefault(); if (!supa) return;
+  const nick = $('upNick').value.trim().replace(/\s+/g, ' '), email = $('upEmail').value.trim(), pass = $('upPass').value;
+  if (!NICK_RE.test(nick)) return say('Nome de treinador: de 3 a 16 caracteres, só letras, números, espaço, _ ou -.');
+  if (!/^\S+@\S+\.\S+$/.test(email)) return say('Informe um e-mail válido.');
+  if (pass.length < 8) return say('A senha precisa de pelo menos 8 caracteres.');
+  if (pass !== $('upPass2').value) return say('As duas senhas não são iguais.');
+  busy(e.target, true); say('');
+  const { data, error } = await supa.auth.signUp({ email, password: pass, options: { data: { nick }, emailRedirectTo: location.origin + '/cadastro.html' } });
+  busy(e.target, false);
+  if (error) return say(pt(error));
+  if (data.session) return location.assign('/');
+  e.target.reset(); tab(false);
+  say('Conta criada! Enviamos um link de confirmação para o seu e-mail. Depois de confirmar, entre por aqui.', true);
+});
+
+$('fIn').addEventListener('submit', async e => {
+  e.preventDefault(); if (!supa) return;
+  busy(e.target, true); say('');
+  const { error } = await supa.auth.signInWithPassword({ email: $('inEmail').value.trim(), password: $('inPass').value });
+  busy(e.target, false);
+  if (error) return say(pt(error));
+  location.assign('/');
+});
+
+$('forgot').addEventListener('click', async () => {
+  if (!supa) return;
+  const email = $('inEmail').value.trim();
+  if (!/^\S+@\S+\.\S+$/.test(email)) return say('Digite seu e-mail no campo acima e clique de novo em "Esqueci a senha".');
+  const { error } = await supa.auth.resetPasswordForEmail(email, { redirectTo: location.origin + '/cadastro.html' });
+  say(error ? pt(error) : 'Se houver uma conta com esse e-mail, enviamos um link para criar uma nova senha.', !error);
+});
+
+$('fNew').addEventListener('submit', async e => {
+  e.preventDefault(); if (!supa) return;
+  const pass = $('newPass').value;
+  if (pass.length < 8) return say('A senha precisa de pelo menos 8 caracteres.');
+  busy(e.target, true);
+  const { data, error } = await supa.auth.updateUser({ password: pass });
+  busy(e.target, false);
+  if (error) return say(pt(error));
+  showAccount(data.user); say('Senha alterada.', true);
+});
+
+$('fNick').addEventListener('submit', async e => {
+  e.preventDefault(); if (!supa) return;
+  const nick = $('newNick').value.trim().replace(/\s+/g, ' ');
+  if (!NICK_RE.test(nick)) return say('Nome de treinador: de 3 a 16 caracteres, só letras, números, espaço, _ ou -.');
+  busy(e.target, true);
+  const { data, error } = await supa.auth.updateUser({ data: { nick } });
+  busy(e.target, false);
+  if (error) return say(pt(error));
+  await supa.auth.refreshSession();                      // o servidor do jogo lê o nome de dentro da sessão
+  showAccount(data.user); say('Nome salvo.', true);
+});
+
+$('out').addEventListener('click', async () => { if (supa) await supa.auth.signOut(); say(''); show('sForms'); tab(false); });
+
+init();
+</script>
+</body>
+</html>

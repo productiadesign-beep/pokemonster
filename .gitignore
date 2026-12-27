@@ -1,0 +1,11 @@
+node_modules/
+.env
+.env.local
+data/
+*.log
+pokeapi_cache.json
+
+# modelos 3D importados (957 MB): vão para armazenamento com CDN, não para o Git
+assets/imported/
+# planilhas e caches de trabalho
+*.xlsx

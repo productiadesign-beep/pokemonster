@@ -1,0 +1,516 @@
+// Regras e dados compartilhados entre o cliente (navegador) e o servidor (Node).
+(function (root) {
+  const WORLD = 110, LIMIT = 92;
+  const SPAWN = { x: 0, z: 6 };
+  const MAX_LIVES = 3;
+
+  const lerp = (a, b, t) => a + (b - a) * t;
+  const smooth = (e0, e1, x) => { const t = Math.min(1, Math.max(0, (x - e0) / (e1 - e0))); return t * t * (3 - 2 * t); };
+  // Ruído determinístico (igual no cliente e no servidor): dá as divisas irregulares dos biomas, as margens e o relevo.
+  const hash2 = (ix, iz) => { let h = Math.imul(ix, 374761393) ^ Math.imul(iz, 668265263); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+  function vnoise(x, z) {
+    const ix = Math.floor(x), iz = Math.floor(z), fx = x - ix, fz = z - iz, u = fx * fx * (3 - 2 * fx), v = fz * fz * (3 - 2 * fz);
+    const a = hash2(ix, iz), b = hash2(ix + 1, iz), c = hash2(ix, iz + 1), d = hash2(ix + 1, iz + 1);
+    return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+  }
+  const fbm = (x, z) => (vnoise(x, z) + 0.5 * vnoise(x * 2.03 + 17.1, z * 2.03 - 9.4) + 0.25 * vnoise(x * 4.07 - 5.3, z * 4.07 + 23.8)) / 1.75;
+
+  // Arenas: cada uma é um mapa inteiro, com relevo, clima, selvagens e tipos favorecidos próprios.
+  const ARENAS = [
+    { name: 'Campina Verde', favored: ['Planta', 'Voador', 'Inseto', 'Fada', 'Neutro'], weak: ['Fantasma', 'Sombra', 'Gelo'],
+      pool: ['mushnub', 'armabee', 'blob', 'alpaking', 'frog'],
+      amp: 1, f1: 0.09, f2: 0.08, ph: 0, pond: { x: -16, z: 10, r: 14, d: 9 }, waterY: -0.7,
+      sky: 0x9fd3f0, fog: [45, 120], light: [0xdff3ff, 0x6b8f4e], sun: 0xfff1d6, sunI: 2.2,
+      ground: [0x6fbf4f, 0x8fd45e], shore: 0xe6d59a, rock: 0x8c8f86, water: 0x3aa7d8,
+      flora: [['oak', 70], ['pine', 130]], leaf: [0x3f9b4b, 0x2f8a45, 0x58b35a], flowers: [0xffffff, 0xffe066, 0xff8fb1, 0xc79bff], cloud: 0xffffff },
+    { name: 'Deserto Âmbar', favored: ['Terra', 'Fogo', 'Luta'], weak: ['Água', 'Gelo', 'Planta'],
+      pool: ['goleling', 'dino', 'dragon0', 'squidle'],
+      amp: 1.5, f1: 0.06, f2: 0.11, ph: 1.7, pond: { x: 14, z: -12, r: 12, d: 8 }, waterY: -2.1,
+      sky: 0xf2d9a0, fog: [40, 110], light: [0xfff0cc, 0xc9a25a], sun: 0xffe2a8, sunI: 2.6,
+      ground: [0xe0b866, 0xeccb80], shore: 0xcfa052, rock: 0xb5793f, water: 0x3fb7c9,
+      flora: [['cactus', 100], ['spire', 32]], leaf: [0x5a9a4a, 0x4a8a44, 0x6aaa55], flowers: null, cloud: null },
+    { name: 'Pântano Sombrio', favored: ['Veneno', 'Fantasma', 'Água', 'Sombra'], weak: ['Fogo', 'Psíquico', 'Fada'],
+      pool: ['blob', 'ghost', 'frog', 'glub'],
+      amp: 0.8, f1: 0.12, f2: 0.1, ph: 3.1, pond: { x: 8, z: 18, r: 16, d: 7 }, waterY: -0.42,
+      sky: 0x56706a, fog: [22, 75], light: [0x9fc7b8, 0x3a4a36], sun: 0xbfe0c8, sunI: 1.3,
+      ground: [0x4a6b3a, 0x5d7a44], shore: 0x5a5238, rock: 0x5c6158, water: 0x3f5a3a,
+      flora: [['dead', 100], ['oak', 60]], leaf: [0x3b5a34, 0x4f6b3a, 0x6a5a8a], flowers: [0x9b4fd8, 0x9be35a], cloud: 0x7d8f8a },
+    { name: 'Pico Gelado', favored: ['Gelo', 'Psíquico', 'Elétrico', 'Metal'], weak: ['Planta', 'Fogo', 'Inseto'],
+      pool: ['yeti', 'alpaking', 'alien', 'glub'],
+      amp: 1.9, f1: 0.07, f2: 0.09, ph: 5, pond: { x: -10, z: -18, r: 14, d: 10 }, waterY: -1.0,
+      sky: 0xcfe6f5, fog: [40, 110], light: [0xffffff, 0x9db8d0], sun: 0xeaf4ff, sunI: 2.0,
+      ground: [0xf2f7fb, 0xdfeaf2], shore: 0xbcd6e6, rock: 0x8fa3b3, water: 0x8fd3f0,
+      flora: [['pine', 120], ['crystal', 50]], leaf: [0x2f6a55, 0x3d7d66, 0xe8f2f6], flowers: null, cloud: 0xffffff },
+    { name: 'Cratera de Magma', favored: ['Fogo', 'Dragão', 'Metal'], weak: ['Planta', 'Gelo', 'Água', 'Inseto'], lava: true,
+      pool: ['dragon0', 'demon', 'goleling', 'ghost'],
+      amp: 1.6, f1: 0.1, f2: 0.07, ph: 7.3, pond: { x: 0, z: -20, r: 13, d: 5 }, waterY: -1.0,
+      sky: 0x2a1512, fog: [30, 90], light: [0xffb38a, 0x3a1a12], sun: 0xff9a66, sunI: 1.8,
+      ground: [0x3a2e2b, 0x4a3a35], shore: 0x7a2a12, rock: 0x2a2422, water: 0xff5a14,
+      flora: [['spire', 90], ['dead', 55]], leaf: [0x2a2422, 0x3a2e2b, 0x4a3a35], flowers: null, cloud: 0x3a2a28 },
+    // Modo Explorar: um mundo sem borda que mistura os biomas das cinco arenas. Sem rodadas e sem perda de vidas.
+    { name: 'Mundo Aberto', open: true, endless: true, favored: [], weak: [], pool: [],
+      waterY: -0.7, sky: 0x9fd3f0, fog: [70, 210], light: [0xdff3ff, 0x6b8f4e], sun: 0xfff1d6, sunI: 2.2,
+      ground: [0x6fbf4f, 0x8fd45e], shore: 0xe6d59a, rock: 0x8c8f86, water: 0x3aa7d8,
+      flora: [], leaf: [0x3f9b4b, 0x2f8a45, 0x58b35a], flowers: [0xffffff, 0xffe066, 0xff8fb1, 0xc79bff], cloud: 0xffffff },
+  ];
+  const BATTLE = 5, OPEN = 5;                         // 5 arenas de batalha; a zona 5 é o Mundo Aberto
+  const limitOf = a => ARENAS[a].limit || LIMIT;
+  // Biomas do Mundo Aberto: Campina no centro e os outros quatro ao redor. As divisas não são retas nem redondas:
+  // as coordenadas são distorcidas por ruído antes de medir a distância, então cada região tem contorno irregular.
+  const TILE = 260;
+  const BIOME_C = [[0, 0], [TILE, -TILE], [TILE, TILE], [-TILE, TILE], [-TILE, -TILE]];
+  const BIOME_OFF = [0, 1.4, -0.28, 0.3, 1.0];        // desnível de cada bioma em relação à água
+  // Lagos e mar do Mundo Aberto: [x, z, raio, profundidade]. O último é o mar, na divisa norte do ladrilho (o espelhamento fecha o círculo).
+  const LAKES = [[-16, 10, 14, 9], [150, 90, 26, 12], [-210, 180, 24, 13], [-140, -160, 22, 11], [95, -200, 24, 12], [220, -70, 20, 10], [-235, -35, 20, 11],
+                 [60, 170, 16, 9], [-70, 110, 18, 10], [170, -150, 15, 8], [-40, -90, 13, 8], [-170, 225, 19, 11, 1], [-245, 240, 14, 8], [0, TILE, 110, 30]];      // 5º valor = 1: lago que segue líquido mesmo no gelo
+  // Bacia de um corpo d'água: fundo plano no miolo e margem em rampa; fora do raio o relevo não muda.
+  const basin = (dist, r, d) => d * smooth(r, r * 0.35, dist);
+  const shoreK = (x, z) => 0.8 + 0.4 * vnoise(x / 13 + 3.1, z / 13 - 7.7);      // margens irregulares: o raio efetivo varia ao longo da borda
+  // O Mundo Aberto não tem fim: o desenho dos biomas é um ladrilho que se repete espelhado para todos os lados,
+  // então as bordas sempre casam. A distorção e o relevo usam as coordenadas reais: nenhum trecho é igual a outro.
+  const fold = v => { const m = ((v + TILE) % (4 * TILE) + 4 * TILE) % (4 * TILE); return m < 2 * TILE ? m - TILE : 3 * TILE - m; };
+  function biomeW(x, z) {
+    const wx = (fbm(x / 95 + 31.7, z / 95 - 12.4) - 0.5) * 190, wz = (fbm(x / 95 - 8.2, z / 95 + 44.9) - 0.5) * 190;
+    x = fold(x + wx); z = fold(z + wz);
+    const w = []; let sum = 0;
+    for (let i = 0; i < BATTLE; i++) {
+      const c = BIOME_C[i], s = i ? 150 : 108, v = Math.exp(-((x - c[0]) ** 2 + (z - c[1]) ** 2) / (2 * s * s)) ** 3 + 1e-9;   // ^3: divisas mais nítidas
+      w.push(v); sum += v;
+    }
+    for (let i = 0; i < BATTLE; i++) w[i] /= sum;
+    return w;
+  }
+  function biomeAt(x, z) { const w = biomeW(x, z); let b = 0; for (let i = 1; i < BATTLE; i++) if (w[i] > w[b]) b = i; return b; }
+  // Relevo do Mundo Aberto: um mapa de baixa frequência separa serras (montanhas), morros, planícies e vales (com rio no fundo).
+  //   m alto = montanha · médio-alto = morros · médio = planície · baixo = vale
+  const reliefM = (x, z) => fbm(x / 210 + 5.14, z / 210 - 57.98);
+  const RELIEFS = { mountain: 'montanhas', hills: 'morros', plain: 'planície', valley: 'vale' };
+  function reliefAt(x, z) { const m = reliefM(x, z); return m > 0.61 ? 'mountain' : m > 0.5 ? 'hills' : m < 0.4 ? 'valley' : 'plain'; }
+  let cur = 0;                                        // arena atual (usada pelo cliente)
+  const setArena = a => { cur = a; };
+  const waterY = () => ARENAS[cur].waterY;
+  // Líquido de cada bioma do Mundo Aberto: na Campina e no Pântano é água; no Pico Gelado ela congela e vira pista de gelo;
+  // na Cratera de Magma vira lava; no Deserto seca. Nos três casos o lago ou rio fica coberto por uma lâmina plana
+  // ("sheet": 'ice', 'lava' ou 'dry') logo acima do nível da água, e ali não se mergulha.
+  let lastSheet = null;
+  const RIVER = { ox: 91.7, oz: -27.3, main: 0.021, arm: 0.017 }, VOLCANO = { r: 105, h: 58, crater: 13 };
+  // Vulcão mais próximo de um ponto (há um em cada Cratera de Magma do ladrilho que se repete).
+  const volcanoNear = (x, z) => { const P = 4 * TILE; return [Math.round((x - BIOME_C[4][0]) / P) * P + BIOME_C[4][0], Math.round((z - BIOME_C[4][1]) / P) * P + BIOME_C[4][1]]; };
+  const ashBand = w4 => smooth(0.3, 0.44, w4) * smooth(0.7, 0.56, w4);      // 1 no meio da divisa do magma, 0 fora dela
+  function heightA(a, x, z) {
+    const A = ARENAS[a], L = limitOf(a);
+    lastSheet = null;
+    const sd = Math.hypot(x - SPAWN.x, z - SPAWN.z);
+    let h;
+    if (A.open) {
+      const w = biomeW(x, z); h = 0;
+      for (let i = 0; i < BATTLE; i++) {
+        const B = ARENAS[i];
+        h += w[i] * (B.amp * (0.9 * Math.sin(x * B.f1 + B.ph) * Math.cos(z * B.f2) + 0.4 * Math.sin(x * 0.23 + z * 0.19 + B.ph * 2)) + BIOME_OFF[i]);
+      }
+      const fx = fold(x), fz = fold(z), sk = shoreK(x, z), wy = A.waterY;
+      let lake = 0, dig = 0, li = -1;
+      for (let i = 0; i < LAKES.length; i++) { const k = LAKES[i], d = Math.hypot(fx - k[0], fz - k[1]) * sk, f = smooth(k[2] * 1.7, k[2], d); dig += basin(d, k[2], k[3]); if (f > lake) { lake = f; li = i; } }
+      const m = reliefM(x, z), far = smooth(22, 70, sd), dry = (1 - lake) * far;      // o acampamento e as margens dos lagos ficam em terreno baixo
+      // rio principal e braços: cada um segue uma curva de nível de um mapa de ruído, por isso é contínuo, serpenteia e cruza todos os biomas
+      const rm = Math.abs(fbm(x / 430 + RIVER.ox, z / 430 + RIVER.oz) - 0.5), rb = Math.abs(fbm(x / 240 - 63.1, z / 240 + 12.9) - 0.5);
+      const cm = smooth(RIVER.main, RIVER.main * 0.4, rm) * far, cb = smooth(RIVER.arm, RIVER.arm * 0.4, rb) * far;
+      const gorge = Math.max(smooth(RIVER.main * 4.5, RIVER.main, rm), 0.85 * smooth(RIVER.arm * 4, RIVER.arm, rb)) * far;      // junto ao rio o relevo abaixa: vale largo, ou desfiladeiro nas serras
+      const mt = smooth(0.59, 0.72, m) * dry * (1 - gorge), hl = smooth(0.47, 0.59, m) * dry * (1 - gorge), vl = smooth(0.42, 0.3, m) * dry;
+      let cv = 0;
+      if (vl > 0) {                                     // vale: o chão desce para perto do nível da água e um riacho serpenteia pelo fundo
+        h = lerp(h, Math.min(h, wy + 0.9), vl * 0.85);
+        cv = vl * smooth(0.03, 0.006, Math.abs(fbm(x / 130 + 50.5, z / 130 + 81.2) - 0.5)); h -= cv * 3.4;
+      }
+      if (hl > 0) h += hl * (1 - mt) * 8 * fbm(x / 36 - 3.3, z / 36 + 6.1);                                  // morros arredondados
+      if (mt > 0) { const ridge = 1 - Math.abs(2 * fbm(x / 78 + 7.9, z / 78 - 2.6) - 1); h += mt * (9 + 36 * ridge * ridge + 3 * vnoise(x / 9, z / 9)); }   // serras com cristas
+      if (gorge > 0) h = lerp(h, Math.min(h, wy + 1.1), gorge * 0.9);
+      if (cb > 0) h = Math.min(h, lerp(h, wy - 2.8, cb));
+      if (cm > 0) h = Math.min(h, lerp(h, wy - 5.5, cm));
+      h -= dig;
+      // vulcão: um cone no coração de cada Cratera de Magma, com um lago de lava na cratera e línguas de lava descendo as encostas
+      const vd = Math.hypot(fx - BIOME_C[4][0], fz - BIOME_C[4][1]);
+      let vlava = false;
+      if (vd < VOLCANO.r) {
+        const t = 1 - vd / VOLCANO.r, rim = VOLCANO.h * (1 - VOLCANO.crater / VOLCANO.r) ** 1.6;
+        const an = Math.atan2(fz - BIOME_C[4][1], fx - BIOME_C[4][0]), flow = vnoise(Math.cos(an) * 2.6 + 10.3, Math.sin(an) * 2.6 + 4.1 + vd / 160);
+        if (vd < VOLCANO.crater) { h = Math.max(h, 0) + rim - 5; vlava = true; }
+        else { h = Math.max(h, wy + 0.5) + VOLCANO.h * t ** 1.6; if (flow > 0.63) { vlava = true; h -= 0.6 * smooth(0.63, 0.7, flow); } }
+      }
+      // líquido de cada bioma: no magma tudo é lava; no gelo congelam os rios e parte dos lagos (os demais seguem líquidos, para os aquáticos);
+      // no deserto os lagos e riachos secam e só o rio principal corre. O mar nunca muda.
+      const top = wy + 0.3;
+      // terra vulcânica: na divisa da Cratera de Magma com os outros biomas o leito é aterrado por um dique de solo escuro,
+      // de modo que rio de lava e rio de água nunca se tocam nem correm no mesmo canal
+      const ash = ashBand(w[4]), dam = wy + 0.3 + 1.3 * ash;
+      if (vlava) lastSheet = 'lava';
+      else if (ash > 0.15 && h < dam) { h = dam; lastSheet = 'ash'; }
+      else if (h < top) {
+        const sea = li === LAKES.length - 1 && lake > 0.5, inLake = lake > 0.5 && dig > 0.3;
+        const kind = w[4] > 0.5 ? 'lava' : sea ? null : w[3] > 0.5 ? (inLake && LAKES[li][4] ? null : 'ice') : w[1] > 0.5 ? (cm > 0.25 && !inLake ? null : 'dry') : null;
+        if (kind) { lastSheet = kind; h = top; }
+      }
+    } else {
+      h = A.amp * (0.9 * Math.sin(x * A.f1 + A.ph) * Math.cos(z * A.f2) + 0.4 * Math.sin(x * 0.23 + z * 0.19 + A.ph * 2));
+      const d0 = Math.hypot(x, z), ph = A.ph * 13.7, pd = Math.hypot(x - A.pond.x, z - A.pond.z), dry = smooth(A.pond.r * 1.1, A.pond.r * 1.9, pd) * smooth(12, 32, sd);
+      const m = fbm(x / 70 + ph, z / 70 - ph);          // cada arena tem os seus morros, um vale e uma serra, sempre nos mesmos lugares
+      h += dry * A.amp * (5 * smooth(0.48, 0.62, m) * fbm(x / 26 + ph, z / 26) + 9 * smooth(0.6, 0.76, m));
+      h = lerp(h, Math.min(h, A.waterY + 0.7), dry * 0.7 * smooth(0.4, 0.28, m));
+      h -= basin(pd * shoreK(x + ph, z), A.pond.r, A.pond.d);
+      // a borda não é um círculo: a distância em que as encostas começam varia ao redor da arena
+      const edge = L * (0.8 + 0.2 * vnoise(x / (d0 + 1) * 2.6 + ph, z / (d0 + 1) * 2.6 - ph));
+      h += 9 * smooth(edge, edge + 20, d0) + 6 * smooth(L, L + 14, d0);
+    }
+    h = lerp(h, Math.max(h, A.waterY + 0.8), 1 - smooth(4, 9, sd));     // o ponto de chegada fica sempre em terra firme
+    // a água fica retida na bacia: o chão nunca passa rente ao nível d'água (onde as ondas o cobririam e descobririam); na margem há um barranco
+    if (!lastSheet && h > A.waterY - 0.3 && h < A.waterY + 0.3) h = h >= A.waterY ? A.waterY + 0.3 : A.waterY - 0.3;
+    return h;
+  }
+  const sheetAt = (a, x, z) => { heightA(a, x, z); return lastSheet; };
+
+  // ---------- subterrâneo do Mundo Aberto ----------
+  // Sob o chão há uma camada de cavernas: o espaço entre um piso (caveFloor) e um teto (piso + caveHead). Onde caveHead é 0 é rocha.
+  // Grandes salões guardam biomas escondidos (fungal, cristal, magma); corredores estreitos os ligam. Chega-se lá por túneis:
+  // as bocas de caverna naturais (caveMouth) e os túneis cavados pelos escavadores, que ficam para sempre (servidor).
+  const CAVE = { y: -50, bore: 1.8, foot: 1.0 };
+  const caveFloor = (x, z) => CAVE.y + 6 * (fbm(x / 45 + 61.3, z / 45 - 18.9) - 0.5);
+  function caveHead(x, z) {
+    const cav = smooth(0.55, 0.67, fbm(x / 85 + 101.1, z / 85 - 37.3)), cor = smooth(0.034, 0.012, Math.abs(fbm(x / 120 + 13.7, z / 120 + 71.2) - 0.5));
+    if (cav <= 0 && cor <= 0) return 0;
+    const head = Math.max(cav * (7 + 12 * vnoise(x / 20 + 5.5, z / 20 - 8.1)), cor * 5.5);
+    return Math.max(0, Math.min(head, heightA(OPEN, x, z) - caveFloor(x, z) - 4));      // sempre sobra rocha entre o teto e o que há em cima (chão, lago ou mar)
+  }
+  const CAVE_BIOMES = {
+    rock:    { name: 'Galerias de pedra',  favored: ['Terra', 'Sombra', 'Metal'],                      fog: 0x15110d, floor: 0x5a4d40, roof: 0x3a3028 },
+    fungal:  { name: 'Bosque Fungal',      favored: ['Planta', 'Veneno', 'Inseto', 'Fada'],            fog: 0x0c1f1a, floor: 0x2f6a55, roof: 0x1d3a34 },
+    crystal: { name: 'Gruta de Cristal',   favored: ['Gelo', 'Psíquico', 'Elétrico', 'Fantasma'],      fog: 0x12142e, floor: 0x5a62a8, roof: 0x2a2f5c },
+    magma:   { name: 'Forja Subterrânea',  favored: ['Fogo', 'Dragão', 'Terra'],                       fog: 0x2a0d06, floor: 0x5a2a1c, roof: 0x30140e },
+  };
+  function caveBiome(x, z) {
+    if (fbm(x / 85 + 101.1, z / 85 - 37.3) < 0.58) return 'rock';                         // corredores e beiradas dos salões
+    if (fbm(x / 260 - 40.2, z / 260 + 3.9) > 0.57) return 'magma';
+    return fbm(x / 300 + 7.4, z / 300 - 9.6) < 0.5 ? 'fungal' : 'crystal';
+  }
+  // Há espaço de caverna para um corpo de altura h com os pés em y?
+  const caveSpace = (x, y, z, h) => { const head = caveHead(x, z); if (head < Math.min(h, 3) * 0.75 + 0.4) return false; const f = caveFloor(x, z); return y >= f - 1.2 && y <= f + head; };
+  // Boca de caverna natural de uma célula de 320 m (ou null): um túnel em rampa, da superfície até um salão. Sempre igual para a mesma célula.
+  const MOUTH_CELL = 320, mouthCache = new Map();
+  function caveMouth(cx, cz) {
+    const key = cx + ',' + cz;
+    if (mouthCache.has(key)) return mouthCache.get(key);
+    let s = (((cx * 92837111) ^ (cz * 689287499) ^ 0x51ed270b) >>> 0) % 2147483646 + 1, out = null;
+    const r = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }, wy = ARENAS[OPEN].waterY;
+    for (let k = 0; k < 14 && !out; k++) {
+      const tx = (cx + 0.15 + 0.7 * r()) * MOUTH_CELL, tz = (cz + 0.15 + 0.7 * r()) * MOUTH_CELL, an = r() * 6.2832;
+      if (caveHead(tx, tz) < 4) continue;
+      const fy = caveFloor(tx, tz) + CAVE.foot, len0 = 80;
+      let sx = tx + Math.cos(an) * len0, sz = tz + Math.sin(an) * len0, hs = heightA(OPEN, sx, sz);
+      const len = (hs - fy) / Math.tan(0.6);                                              // rampa de ~34 graus
+      sx = tx + Math.cos(an) * len; sz = tz + Math.sin(an) * len; hs = heightA(OPEN, sx, sz);
+      if (hs < wy + 1 || hs > 16 || lastSheet || Math.hypot(sx - SPAWN.x, sz - SPAWN.z) < 30) continue;
+      const n = Math.ceil(Math.hypot(len, hs - fy) / 1.3), nodes = []; let ok = true;
+      for (let i = 0; i <= n && ok; i++) {
+        const t = i / n, x = lerp(sx, tx, t), z = lerp(sz, tz, t), y = lerp(hs - 1.9, fy, t);
+        if (i > 3 && heightA(OPEN, x, z) < y + 2.6) ok = false;                           // a rampa não pode furar um lago ou um vale no caminho
+        nodes.push([Math.round(x * 10) / 10, Math.round(y * 10) / 10, Math.round(z * 10) / 10]);
+      }
+      if (ok) out = { x: sx, z: sz, y: hs, nodes, biome: caveBiome(tx, tz) };
+    }
+    if (mouthCache.size > 600) mouthCache.clear();
+    mouthCache.set(key, out);
+    return out;
+  }
+
+  const groundYA = (a, x, z) => Math.max(heightA(a, x, z), ARENAS[a].waterY - 0.45);
+  const height = (x, z) => heightA(cur, x, z);
+  const groundY = (x, z) => groundYA(cur, x, z);
+  // Vegetação de cada arena, gerada sempre igual (o servidor precisa saber onde estão as árvores para pendurar as frutas).
+  const floraCache = {};
+  function flora(a) {
+    if (floraCache[a]) return floraCache[a];
+    const A = ARENAS[a], out = [];
+    let s = 9001 + a * 131;
+    const r = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+    let n = 0;
+    if (A.endless) return floraCache[a] = out;        // Mundo Aberto: a vegetação vem por bloco (floraChunk)
+    for (const [kind, count] of A.flora) for (let i = 0; i < count; i++, n++) {
+      for (let k = 0; k < 40; k++) {
+        const R = LIMIT + 8, x = -R + r() * 2 * R, z = -R + r() * 2 * R;
+        if (heightA(a, x, z) < A.waterY + 0.6 || Math.hypot(x - SPAWN.x, z - SPAWN.z) < 7) continue;
+        out.push({ kind, x, z, sc: 0.8 + r() * 0.8, rot: r() * 6.28, i: n, b: a });
+        break;
+      }
+    }
+    return floraCache[a] = out;
+  }
+  // Mundo Aberto: vegetação de um bloco do terreno, sempre igual para o mesmo bloco (cliente e servidor concordam).
+  const CHUNK = 48, chunkCache = new Map();
+  function floraChunk(cx, cz) {
+    const key = cx + ',' + cz;
+    let out = chunkCache.get(key);
+    if (out) return out;
+    out = [];
+    const A = ARENAS[OPEN];
+    let s = (((cx * 73856093) ^ (cz * 19349663) ^ 0x9e3779b9) >>> 0) % 2147483646 + 1;
+    const r = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+    for (let i = 0; i < 8; i++) {
+      const x = (cx + r()) * CHUNK, z = (cz + r()) * CHUNK, pick = r(), sc = 0.8 + r() * 0.8, rot = r() * 6.28;
+      const hh = heightA(OPEN, x, z);
+      if (hh < A.waterY + 0.6 || hh > 22 || Math.hypot(x - SPAWN.x, z - SPAWN.z) < 7) continue;      // acima da linha das árvores a serra é só pedra e neve
+      const b = biomeAt(x, z), fl = ARENAS[b].flora, tot = fl[0][1] + fl[1][1];
+      out.push({ kind: pick * tot < fl[0][1] ? fl[0][0] : fl[1][0], x, z, sc, rot, i, b });
+    }
+    if (chunkCache.size > 4000) chunkCache.clear();
+    chunkCache.set(key, out);
+    return out;
+  }
+  // Comida: a energia só volta comendo frutinhas (nas árvores) e cogumelos (no chão).
+  const FOOD = { f: { name: 'frutinha', energy: 20 }, m: { name: 'cogumelo', energy: 12 } };
+  const FRUIT_TREES = ['oak', 'pine', 'cactus'];
+
+  // Clima de uma região para um tipo: favorecido, enfraquecido ou neutro. O efeito completo do ambiente está em envOf.
+  const arenaMult = (a, type) => ARENAS[a].favored.includes(type) ? 1.2 : ARENAS[a].weak.includes(type) ? 0.8 : 1;
+
+  // Elenco: vem da biblioteca de personagens (library.js). Esta é a camada de adaptação: converte cada
+  // registro para o formato que as mecânicas do jogo sempre usaram ({ name, type, hp, atk, def, h, evolves, evolveAt }).
+  // Só entram no jogo os registros com modelo integrado; os demais ficam em PENDING (catálogo).
+  const LIBRARY = root.FERALIS_LIBRARY || (typeof require !== 'undefined' ? require('./library.js') : []);
+  const SPECIES = {}, RECORDS = {}, PENDING = [];
+  // Habitat: onde a criatura vive e por onde consegue andar. Vem de record.habitat ou, na falta, do tipo.
+  //   land     terrestre                    water   anfíbio: nada, mergulha e anda em terra
+  //   aquatic  peixe: nunca sai da água     burrow  escavador: vive sob a terra e sobe à superfície
+  //   fly      voa baixo                    sky     voa muito alto
+  // Qualquer criatura pode mergulhar, mas só as adaptadas respiram lá embaixo (as outras gastam o ar). Só escavadores cavam.
+  const HABITATS = { land: 'Terrestre', water: 'Anfíbio', aquatic: 'Aquático', burrow: 'Escavador', fly: 'Voador', sky: 'Voador de altitude' };
+  const HAB_BY_TYPE = { 'Água': 'water', 'Terra': 'burrow', 'Voador': 'fly' };
+  const habOfRecord = r => HABITATS[r.habitat] ? r.habitat : HAB_BY_TYPE[r.types[0]] || 'land';
+  const habitatOf = sp => (SPECIES[sp] && SPECIES[sp].hab) || 'land';
+  const swims = hab => hab === 'water' || hab === 'aquatic', flies = hab => hab === 'fly' || hab === 'sky';
+  // Teto de voo acima do chão: alto só no Mundo Aberto; nas arenas o voo é baixo para a luta continuar ao alcance.
+  const ceilOf = (a, hab) => hab === 'sky' ? (ARENAS[a].open ? 80 : 9) : hab === 'fly' ? (ARENAS[a].open ? 18 : 7) : 0;
+  // Em que meio está um corpo de altura h com os pés em y: 'water' (cabeça submersa), 'earth' (enterrado) ou 'air'.
+  function mediumAt(a, x, y, z, h) {
+    const A = ARENAS[a], g = heightA(a, x, z);
+    if (!A.lava && g < A.waterY - 0.3 && y + h * 0.7 < A.waterY) return 'water';
+    if (y >= g - 0.6) return 'air';
+    return A.open && caveSpace(x, y, z, h) ? 'cave' : 'earth';                          // 'earth' = dentro da rocha ou num túnel
+  }
+  const needsAir = (hab, medium) => medium === 'water' ? !swims(hab) : medium === 'earth' ? hab !== 'burrow' : false;
+  // Quanto do fôlego se gasta num meio (0 = respira normalmente): debaixo d'água o ar acaba em ~25 s; nos túneis dura ~1 min;
+  // nas galerias de pedra, ~2 min; nos biomas escondidos (fungal, cristal, magma) há ar à vontade.
+  const airUse = (hab, medium, x, z) => medium === 'cave' ? (hab === 'burrow' || caveBiome(x, z) !== 'rock' ? 0 : 0.2) : needsAir(hab, medium) ? (medium === 'earth' ? 0.4 : 1) : 0;
+  const AIR = { max: 100, drain: 4, regen: 30, hurt: 0.08 };   // ~25 s de fôlego; sem ar, perde 8% da vida por segundo
+  const AQ_DEPTH = 1.1;                                // um peixe só entra onde a água tem pelo menos esta profundidade
+  // Ponto dentro d'água perto de (x, z). Com strict, devolve null se não houver água no raio; sem, cai no lago principal.
+  function findWater(a, x, z, R = 140, strict = false) {
+    const A = ARENAS[a], P = A.open ? { x: LAKES[0][0], z: LAKES[0][1], r: LAKES[0][2] } : A.pond;
+    if (!A.open) for (let k = 0; k < 60; k++) {
+      const an = Math.random() * 6.283, r = Math.sqrt(Math.random()) * P.r * 0.6, px = P.x + Math.cos(an) * r, pz = P.z + Math.sin(an) * r;
+      if (heightA(a, px, pz) < A.waterY - 2) return [px, pz];
+    } else for (let k = 0; k < 400; k++) {
+      const an = Math.random() * 6.283, r = Math.sqrt(Math.random()) * R * (k < 200 ? 0.45 : 1), px = x + Math.cos(an) * r, pz = z + Math.sin(an) * r;
+      if (heightA(a, px, pz) < A.waterY - 2) return [px, pz];
+    }
+    return strict ? null : [P.x, P.z];
+  }
+  // Ataques de cada tipo (os 4 espaços estão em SLOTS).
+  const MOVES = {
+    'Planta':   ['Chicote de Cipó', 'Folha Navalha', 'Espinhos de Raiz', 'Semente Explosiva'],
+    'Água':     ['Golpe d’Água', 'Jato d’Água', 'Onda Circular', 'Tromba d’Água'],
+    'Terra':    ['Pancada', 'Pedrada', 'Tremor', 'Rochedo'],
+    'Fogo':     ['Garra em Brasa', 'Bola de Fogo', 'Erupção de Lava', 'Meteoro de Magma'],
+    'Gelo':     ['Soco Gelado', 'Estilhaço de Gelo', 'Nevasca', 'Lança Glacial'],
+    'Voador':   ['Rasante', 'Lâmina de Vento', 'Tufão', 'Ciclone'],
+    'Veneno':   ['Mordida Tóxica', 'Cuspe Ácido', 'Nuvem Tóxica', 'Bomba de Lodo'],
+    'Fantasma': ['Toque Frio', 'Fogo-Fátuo', 'Lamento', 'Espectro'],
+    'Sombra':   ['Garra Sombria', 'Dardo Sombrio', 'Pulso Sombrio', 'Eclipse'],
+    'Psíquico': ['Tapa Mental', 'Raio Mental', 'Onda Psíquica', 'Supernova Mental'],
+    'Neutro':   ['Investida', 'Disparo Rápido', 'Giro Bruto', 'Impacto Total'],
+    'Elétrico': ['Choque', 'Faísca', 'Campo Elétrico', 'Relâmpago'],
+    'Inseto':   ['Ferroada', 'Dardo de Seda', 'Enxame', 'Casulo Explosivo'],
+    'Luta':     ['Soco Direto', 'Onda de Impacto', 'Giro de Combate', 'Punho Meteoro'],
+    'Metal':    ['Garra de Aço', 'Estilhaço Metálico', 'Giro de Lâminas', 'Bigorna'],
+    'Dragão':   ['Mordida Dracônica', 'Sopro Dracônico', 'Rugido Ancestral', 'Cometa Dracônico'],
+    'Fada':     ['Toque Cintilante', 'Raio Lunar', 'Poeira Encantada', 'Estrela Cadente'],
+  };
+  // Zona: o tipo de lugar em que a espécie vive (vem da planilha). Junto com os tipos, define as regiões de origem.
+  const ZONES = { plain: 'Pradaria', forest: 'Floresta', mountain: 'Montanha', cave: 'Caverna', sea: 'Mar', shore: 'Beira d’água', rough: 'Terreno acidentado', urban: 'Povoado', rare: 'Raro' };
+  const ZONE_BIOMES = { plain: [0], forest: [0, 2], mountain: [3, 1], cave: [3, 4], sea: [0, 2], shore: [0, 2], rough: [1, 4], urban: [0], rare: [0, 1, 2, 3, 4] };
+  // Regiões de origem (biomas 0-4): onde algum tipo é favorecido, mais as da zona, menos as que enfraquecem algum tipo.
+  function homesOf(types, zone) {
+    const fav = [], weak = [];
+    for (let b = 0; b < BATTLE; b++) { if (types.some(t => ARENAS[b].favored.includes(t))) fav.push(b); if (types.some(t => ARENAS[b].weak.includes(t))) weak.push(b); }
+    const zb = ZONE_BIOMES[zone] || [];
+    let out = [...new Set([...fav, ...zb])].filter(b => !weak.includes(b) || fav.includes(b));
+    if (!types.includes('Fogo')) out = out.filter(b => b !== 4);      // na Cratera de Magma só vivem criaturas de Fogo
+    if (!out.length) out = zb.filter(b => b !== 4).length ? zb.filter(b => b !== 4) : [0];
+    return out.sort();
+  }
+  // Atributos: os registros da planilha trazem a ficha completa em r.base (escala 1–255); o jogo a converte para a
+  // escala das mecânicas (vida ~50, ataque ~10, defesa ~6). Registros sem r.base usam r.stats direto.
+  // Raridade: lendários e míticos não entram nas arenas, não são iniciais e não nascem como selvagens comuns.
+  // Cada um tem um único covil, fixo, num lugar remoto do Mundo Aberto (lairOf), e só aparece para quem chega lá.
+  const RARITY = { legendary: 'Lendário', mythical: 'Mítico' };
+  // Altura no jogo a partir da altura real: comprimida, para o menor não sumir e o maior não virar um prédio.
+  const heightOfSize = m => Math.round(Math.min(4.5, 0.75 + 0.75 * Math.sqrt(m)) * 100) / 100;
+  function specOf(r) {
+    const b = r.base, types = r.types.filter(t => MOVES[t]);
+    const st = b ? { hp: Math.round(30 + b.hp * 0.3), atk: Math.round(5 + Math.max(b.atk, b.spa || 0) * 0.07), def: Math.round(2 + (b.def + (b.spd || b.def)) / 2 * 0.06) } : r.stats;
+    const h = r.size ? heightOfSize(r.size.m) : r.height;
+    return { name: r.name, type: types[0], types, hp: st.hp, atk: st.atk, def: st.def, h, dex: r.dex, hab: habOfRecord(r), zone: ZONES[r.zone] ? r.zone : null,
+             homes: homesOf(types, r.zone), legend: RARITY[r.rarity] ? r.rarity : null, spe: b && b.spe ? Math.min(1.3, Math.max(0.8, 0.78 + b.spe / 230)) : 1, xpk: b && b.xp ? Math.min(2.2, Math.max(0.6, b.xp / 130)) : 1, kg: r.size ? r.size.kg : null };
+  }
+  // Arenas em que um importado aparece como selvagem: as regiões de origem. Uma lista parcial em r.arenas tem prioridade.
+  const arenasOf = r => RARITY[r.rarity] ? [] : !r.importedFrom ? (r.arenas || []) : r.arenas && r.arenas.length && r.arenas.length < BATTLE ? r.arenas : homesOf(r.types.filter(t => MOVES[t]), r.zone);
+  for (const r of LIBRARY) {
+    RECORDS[r.id] = r;
+    if (!r.integrated) { PENDING.push(r.id); continue; }
+    const sp = SPECIES[r.id] = specOf(r);
+    if (r.evolves) { sp.evolves = r.evolves; sp.evolveAt = r.evolveAt; }
+  }
+  for (const sp of Object.values(SPECIES)) if (sp.evolves && !SPECIES[sp.evolves]) { delete sp.evolves; delete sp.evolveAt; }  // evolução ainda sem modelo
+  for (const r of LIBRARY) if (SPECIES[r.id]) for (const a of arenasOf(r)) if (ARENAS[a] && !ARENAS[a].open && !ARENAS[a].pool.includes(r.id)) ARENAS[a].pool.push(r.id);
+  ARENAS[4].pool = ARENAS[4].pool.filter(id => SPECIES[id].types.includes('Fogo'));      // idem para o elenco base
+  const STARTERS = LIBRARY.filter(r => r.starter && SPECIES[r.id] && !RARITY[r.rarity]).map(r => r.id);
+
+  // Acrescenta ou atualiza um personagem com o jogo rodando (usado pela tela de importação).
+  function register(r) {
+    const i = LIBRARY.findIndex(o => o.id === r.id);
+    if (i < 0) LIBRARY.push(r); else LIBRARY[i] = r;
+    RECORDS[r.id] = r;
+    if (!r.integrated) return;
+    SPECIES[r.id] = Object.assign(SPECIES[r.id] || {}, specOf(r));
+    for (let a = 0; a < BATTLE; a++) {
+      const pool = ARENAS[a].pool, k = pool.indexOf(r.id), want = arenasOf(r).includes(a);
+      if (want && k < 0) pool.push(r.id);
+      if (!want && k >= 0 && r.importedFrom) pool.splice(k, 1);
+    }
+    const s = STARTERS.indexOf(r.id);
+    const st = r.starter && !RARITY[r.rarity];
+    if (st && s < 0) STARTERS.push(r.id);
+    if (!st && s >= 0 && r.importedFrom) STARTERS.splice(s, 1);
+  }
+
+  // Vantagens de tipo: atacante -> tipos contra os quais é forte.
+  const STRONG = {
+    'Água': ['Fogo', 'Terra'], 'Fogo': ['Planta', 'Gelo', 'Inseto', 'Metal'], 'Planta': ['Água', 'Terra'],
+    'Terra': ['Fogo', 'Veneno', 'Elétrico', 'Metal'], 'Gelo': ['Voador', 'Terra', 'Dragão'], 'Voador': ['Planta', 'Veneno', 'Inseto', 'Luta'],
+    'Veneno': ['Planta', 'Fada'], 'Psíquico': ['Veneno', 'Luta'], 'Sombra': ['Psíquico', 'Fantasma'], 'Fantasma': ['Psíquico'],
+    'Neutro': [], 'Elétrico': ['Água', 'Voador'], 'Inseto': ['Planta', 'Psíquico', 'Sombra'], 'Luta': ['Neutro', 'Gelo', 'Metal', 'Sombra'],
+    'Metal': ['Gelo', 'Fada'], 'Dragão': ['Dragão'], 'Fada': ['Dragão', 'Luta', 'Sombra'],
+  };
+  function typeMult(atkType, defType) {
+    if ((STRONG[atkType] || []).includes(defType)) return 1.5;
+    if ((STRONG[defType] || []).includes(atkType)) return 0.7;
+    return 1;
+  }
+  // Defensor com dois tipos: os efeitos se combinam, dentro de 0.5–2.
+  const typeMultSp = (atkType, sp) => { let m = 1; for (const t of SPECIES[sp].types || [SPECIES[sp].type]) m *= typeMult(atkType, t); return Math.min(2, Math.max(0.5, m)); };
+
+  // Ambiente: quanto da capacidade de luta a criatura tem onde está (1 = normal). Vale para o dano que causa e para o que recebe.
+  //   clima    algum tipo favorecido na região +20% · algum enfraquecido −20% (um Fogo na neve, uma Planta no magma)
+  //   origem   dentro de uma região de origem +10% · fora de todas −10%
+  //   meio     dentro d'água: nadadores +25%, os demais −20% · fora d'água: peixe −40%, anfíbio −10%
+  //            sob a terra: escavadores +15%, os demais −15% · voando: voadores +10%
+  //   relevo   espécies de montanha/caverna +10% nas alturas · espécies de planície/floresta/mar −10% lá em cima
+  function envOf(spId, a, x, y, z) {
+    const sp = SPECIES[spId], A = ARENAS[a], b = A.open ? biomeAt(x, z) : Math.min(a, BATTLE - 1), B = ARENAS[b], why = [];
+    const types = sp.types || [sp.type], fav = types.some(t => B.favored.includes(t)), weak = types.some(t => B.weak.includes(t));
+    let m = 1;
+    const g = heightA(a, x, z), sheet = lastSheet, hab = sp.hab || 'land';
+    let med = mediumAt(a, x, y, z, sp.h);
+    if (med === 'cave') {                               // no subterrâneo o clima da superfície não chega: vale o bioma da caverna
+      const cb = caveBiome(x, z), C = CAVE_BIOMES[cb];
+      if (types.some(t => C.favored.includes(t))) { m *= 1.2; why.push('bioma subterrâneo favorável'); }
+      if (hab === 'burrow' || sp.zone === 'cave') { m *= 1.15; why.push('criatura das cavernas'); } else { m *= 0.9; why.push('escuridão'); }
+      return { m: Math.round(Math.min(1.6, Math.max(0.5, m)) * 100) / 100, why, biome: b, cave: cb };
+    }
+    if (fav && !weak) { m *= 1.2; why.push('clima favorável'); } else if (weak && !fav) { m *= 0.8; why.push('clima hostil'); }
+    if (sheet === 'ash' && y < g + 0.6 && types.some(t => t === 'Terra' || t === 'Metal')) { m *= 1.1; why.push('solo rico em minerais'); }
+    if ((sheet === 'ice' || sheet === 'lava') && y < g + 0.6) {      // pisando numa pista de gelo ou numa crosta de lava
+      const own = sheet === 'ice' ? 'Gelo' : 'Fogo';
+      if (types.includes(own)) { m *= 1.15; why.push(sheet === 'ice' ? 'sobre o gelo' : 'sobre a lava'); } else { m *= sheet === 'ice' ? 0.9 : 0.85; why.push(sheet === 'ice' ? 'piso escorregadio' : 'sobre a lava'); }
+    }
+    if (swims(hab) && !A.lava && g < A.waterY - 0.3 && y < A.waterY - 0.2) med = 'water';     // nadador em água rasa: o corpo está n'água mesmo com a cabeça de fora
+    if ((sp.homes || []).includes(b) || (med === 'water' && swims(hab))) { m *= 1.1; why.push('região de origem'); } else { m *= 0.9; why.push('fora da região de origem'); }   // para quem nada, toda água é casa
+    if (med === 'water') { if (swims(hab)) { m *= 1.25; why.push('dentro d’água'); } else { m *= 0.8; why.push('submerso'); } }
+    else if (med === 'earth') { if (hab === 'burrow') { m *= 1.15; why.push('sob a terra'); } else { m *= 0.85; why.push('num túnel'); } }
+    else {
+      if (hab === 'aquatic') { m *= 0.6; why.push('fora d’água'); } else if (hab === 'water' && g > A.waterY + 0.2) { m *= 0.9; why.push('fora d’água'); }
+      if (flies(hab) && y > Math.max(g, A.waterY) + 1.5) { m *= 1.1; why.push('em voo'); }
+    }
+    if (g > 12 && med === 'air') {
+      if (sp.zone === 'mountain' || sp.zone === 'cave') { m *= 1.1; why.push('nas alturas'); }
+      else if (sp.zone === 'plain' || sp.zone === 'forest' || sp.zone === 'sea' || sp.zone === 'shore') { m *= 0.9; why.push('ar rarefeito'); }
+    }
+    return { m: Math.round(Math.min(1.6, Math.max(0.5, m)) * 100) / 100, why, biome: b };
+  }
+  // Covil de um lendário: sempre o mesmo ponto para a mesma espécie, longe do acampamento (900 a 4200 m) e em lugar de
+  // difícil acesso: o alto de uma serra (acima da neve) ou, para quem vive na água, o fundo de um mar. De preferência numa região de origem.
+  const LAIR = { min: 900, max: 4200, peak: 30, deep: 14, apart: 260 }, lairCache = {};
+  // Os covis são calculados todos de uma vez, na ordem da biblioteca, para que cada um fique isolado dos demais.
+  function lairOf(id) { if (!lairCache[id]) for (const k of LEGENDS()) if (!lairCache[k]) lairCache[k] = lairFor(k); return lairCache[id]; }
+  function lairFor(id) {
+    const sp = SPECIES[id], wet = swims(sp.hab), A = ARENAS[OPEN];
+    let s = 7; for (let i = 0; i < id.length; i++) s = (s * 31 + id.charCodeAt(i)) % 2147483646; s += 1;
+    const r = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+    let best = null, bestScore = -1e9;
+    for (let k = 0; k < 900; k++) {
+      const an = r() * 6.2832, d = LAIR.min + r() * (LAIR.max - LAIR.min), x = Math.cos(an) * d, z = Math.sin(an) * d, g = heightA(OPEN, x, z);
+      const fit = wet ? A.waterY - g : g, need = wet ? LAIR.deep : LAIR.peak, home = sp.homes.includes(biomeAt(x, z));
+      let alone = true; for (const o of Object.values(lairCache)) if (Math.hypot(o.x - x, o.z - z) < LAIR.apart) { alone = false; break; }
+      const score = Math.min(fit, need + 6) + (home ? 3 : 0) - (alone ? 0 : 50);
+      if (score > bestScore) { bestScore = score; best = { x, z, g }; }
+      if (fit >= need && alone && (home || k > 500)) break;
+    }
+    return best;
+  }
+  const LEGENDS = () => Object.keys(SPECIES).filter(id => SPECIES[id].legend);
+
+  // Um ponto serve para a zona da espécie? Usado para posicionar os selvagens dentro da região.
+  function zoneFit(zone, a, x, z) {
+    const A = ARENAS[a], g = heightA(a, x, z), dry = g - A.waterY;
+    if (zone === 'mountain') return g > (A.open ? 12 : 6);
+    if (zone === 'cave') return g > (A.open ? 8 : 4);
+    if (zone === 'shore') return dry > 0.3 && dry < 2.2 && [[6, 0], [-6, 0], [0, 6], [0, -6]].some(o => heightA(a, x + o[0], z + o[1]) < A.waterY);
+    if (zone === 'plain' || zone === 'urban') return dry > 0.4 && g < 6;
+    if (zone === 'forest') return dry > 0.4 && g < 14;
+    if (zone === 'rough') return dry > 1.5;
+    return dry > 0.4;
+  }
+
+  // Ataques: 4 espaços, liberados conforme o nível. O elemento do ataque é o tipo da criatura.
+  // Ataque básico: golpe corpo a corpo fraco e barato, sem recarga de habilidade (só o intervalo entre golpes). Vai na mensagem de ataque como m = 9.
+  const BASIC = { kind: 'melee', power: 0.7, cd: 0.4, unlock: 1, cost: 1, id: 9 };
+  // Experiência de batalha (duelos vencidos por aquela criatura): ganho pequeno e gradual, que nunca passa de 15%.
+  // Dela saem força (+metade), chance de crítico, esquiva e velocidade.
+  const battleBonus = bx => 0.15 * (1 - Math.exp(-(bx || 0) / 25));
+  const battlePerks = bx => { const b = battleBonus(bx); return { atk: b * 0.5, crit: 0.03 + b * 0.6, dodge: b * 0.4, speed: b * 0.3 }; };
+  const SLOTS = [
+    { kind: 'melee', power: 1.6, cd: 0.55, unlock: 1, cost: 0 },
+    { kind: 'proj',  power: 1.9, cd: 2.5,  unlock: 2, cost: 10, range: 14, speed: 16 },
+    { kind: 'area',  power: 1.5, cd: 5,    unlock: 3, cost: 20, radius: 4.5 },
+    { kind: 'proj',  power: 3.2, cd: 9,    unlock: 5, cost: 30, range: 16, speed: 13, splash: 3, big: true },
+  ];
+
+  const maxHp = (sp, level) => Math.round(SPECIES[sp].hp * (1 + 0.15 * (level - 1)));
+  const xpNeed = level => 15 * level;
+  function resolve(base, level) {           // forma atual de uma criatura, dado o nível
+    let sp = base;
+    while (SPECIES[sp].evolves && level >= SPECIES[sp].evolveAt) sp = SPECIES[sp].evolves;
+    return sp;
+  }
+
+  // Captura: quanto menos vida o selvagem tem, maior a chance; nível alto dificulta.
+  const catchChance = (hp, maxHp, level, legend) => legend ? Math.min(0.3, Math.max(0.02, 0.32 * (1 - hp / maxHp) - 0.02)) : Math.min(0.95, Math.max(0.05, 0.15 + 0.75 * (1 - hp / maxHp) - 0.04 * (level - 1)));
+  const ROOT = {};                                   // forma evoluída -> forma básica da mesma linha
+  for (const id of Object.keys(SPECIES)) { let sp = id; while (SPECIES[sp].evolves) { sp = SPECIES[sp].evolves; ROOT[sp] = ROOT[id] || id; } }
+  const rootOf = sp => ROOT[sp] || sp;
+  // Elenco base: as arenas em que a linha aparece como selvagem também contam como região de origem (para todas as formas).
+  for (const id of Object.keys(SPECIES)) for (let b = 0; b < BATTLE; b++) if (ARENAS[b].pool.includes(rootOf(id)) && !SPECIES[id].homes.includes(b)) SPECIES[id].homes.push(b);
+
+  const F = { WORLD, LIMIT, SPAWN, MAX_LIVES, ARENAS, BATTLE, OPEN, limitOf, biomeW, biomeAt, setArena, waterY, heightA, groundYA, arenaMult, flora, floraChunk, CHUNK, FOOD, FRUIT_TREES, lerp, smooth, height, groundY,
+              BASIC, battleBonus, battlePerks, SPECIES, STARTERS, LIBRARY, RECORDS, PENDING, register, HABITATS, RARITY, LAIR, lairOf, LEGENDS, ZONES, RELIEFS, reliefAt, homesOf, heightOfSize, envOf, zoneFit, typeMultSp, fbm, habitatOf, swims, flies, ceilOf, mediumAt, needsAir, airUse, AIR, sheetAt, lastSheet: () => lastSheet, ashBand, VOLCANO, volcanoNear, RIVER, LAKES, CAVE, CAVE_BIOMES, caveFloor, caveHead, caveBiome, caveSpace, caveMouth, MOUTH_CELL, AQ_DEPTH, findWater, SLOTS, MOVES, typeMult, maxHp, xpNeed, resolve, catchChance, rootOf };
+  root.FERALIS = F;
+  if (typeof module !== 'undefined' && module.exports) module.exports = F;
+})(typeof globalThis !== 'undefined' ? globalThis : this);

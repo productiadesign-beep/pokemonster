@@ -1,0 +1,1320 @@
+﻿id;numero;forma;nome;tipo;tipo_secundario;raridade;zona;habitat;altura;peso_kg;vida;ataque;defesa;ataque_especial;defesa_especial;velocidade;experiencia_base;arenas;inicial;arquivo_de_origem
+alolan;103;Alola;Exeggutor de Alola;Planta;Dragão;;Floresta;land;10.9;415.6;95;105;85;125;75;45;186;0 1 2 3 4;sim;assets-main/models/opt/alolan/103.glb
+alolan-2;105;Alola;Marowak de Alola;Fogo;Fantasma;;Montanha;burrow;1;34;60;80;110;50;80;45;149;0 1 2 3 4;sim;assets-main/models/opt/alolan/105.glb
+alolan-3;19;Alola;Rattata de Alola;Sombra;Neutro;;Pradaria;land;0.3;3.8;30;56;35;25;35;72;51;0 1 2 3 4;sim;assets-main/models/opt/alolan/19.glb
+alolan-4;25;Alola;Pikachu de Alola;Elétrico;;;Floresta;land;0.4;6;35;55;40;50;50;90;112;0 1 2 3 4;sim;assets-main/models/opt/alolan/25.glb
+alolan-5;26;Alola;Raichu de Alola;Elétrico;Psíquico;;Floresta;land;0.7;21;60;85;50;95;85;110;243;0 1 2 3 4;sim;assets-main/models/opt/alolan/26.glb
+alolan-6;37;Alola;Vulpix de Alola;Gelo;;;Pradaria;land;0.6;9.9;38;41;40;50;65;65;60;0 1 2 3 4;sim;assets-main/models/opt/alolan/37.glb
+alolan-7;38;Alola;Ninetales de Alola;Gelo;Fada;;Pradaria;land;1.1;19.9;73;67;75;81;100;109;177;0 1 2 3 4;sim;assets-main/models/opt/alolan/38.glb
+alolan-8;50;Alola;Diglett de Alola;Terra;Metal;;Caverna;burrow;0.2;1;10;55;30;35;45;90;53;0 1 2 3 4;sim;assets-main/models/opt/alolan/50.glb
+alolan-9;51;Alola;Dugtrio de Alola;Terra;Metal;;Caverna;burrow;0.7;66.6;35;100;60;50;70;110;149;0 1 2 3 4;sim;assets-main/models/opt/alolan/51.glb
+alolan-10;52;Alola;Meowth de Alola;Sombra;;;Povoado;land;0.4;4.2;40;35;35;50;40;90;58;0 1 2 3 4;sim;assets-main/models/opt/alolan/52.glb
+alolan-11;53;Alola;Persian de Alola;Sombra;;;Povoado;land;1.1;33;65;60;60;75;65;115;154;0 1 2 3 4;sim;assets-main/models/opt/alolan/53.glb
+alolan-12;88;Alola;Grimer de Alola;Veneno;Sombra;;Povoado;land;0.7;42;80;80;50;40;50;25;65;0 1 2 3 4;sim;assets-main/models/opt/alolan/88.glb
+black-kyurem;;;Kyurem;Dragão;Gelo;Lendário;;land;3.3;325;125;170;100;120;90;95;350;0 1 2 3 4;sim;assets-main/models/opt/fusion/Black_Kyurem.glb
+dawn-wings;;;Necrozma;Psíquico;Fantasma;Lendário;;sky;4.2;350;97;113;109;157;127;77;340;0 1 2 3 4;sim;assets-main/models/opt/fusion/Dawn_Wings.glb
+dusk-mane;;;Necrozma;Psíquico;Metal;Lendário;;land;3.8;460;97;157;127;113;109;77;340;0 1 2 3 4;sim;assets-main/models/opt/fusion/Dusk_Mane.glb
+ice-rider;;;Calyrex;Psíquico;Gelo;Lendário;;land;2.4;809.1;100;165;150;85;130;50;340;0 1 2 3 4;sim;assets-main/models/opt/fusion/Ice_Rider.glb
+shadow-rider;;;Calyrex;Psíquico;Fantasma;Lendário;;land;2.4;53.6;100;85;80;165;100;150;340;0 1 2 3 4;sim;assets-main/models/opt/fusion/Shadow_Rider.glb
+white-kyurem;;;Kyurem;Dragão;Gelo;Lendário;;land;3.6;325;125;120;90;170;100;95;350;0 1 2 3 4;sim;assets-main/models/opt/fusion/White_Kyurem.glb
+black-kyurem-2;;;Kyurem;Dragão;Gelo;Lendário;;land;3.3;325;125;170;100;120;90;95;350;0 1 2 3 4;sim;assets-main/models/opt/fusionShiny/Black_Kyurem.glb
+dawn-wings-2;;;Necrozma;Psíquico;Fantasma;Lendário;;sky;4.2;350;97;113;109;157;127;77;340;0 1 2 3 4;sim;assets-main/models/opt/fusionShiny/Dawn_Wings.glb
+dusk-mane-2;;;Necrozma;Psíquico;Metal;Lendário;;land;3.8;460;97;157;127;113;109;77;340;0 1 2 3 4;sim;assets-main/models/opt/fusionShiny/Dusk_Mane.glb
+ice-rider-2;;;Calyrex;Psíquico;Gelo;Lendário;;land;2.4;809.1;100;165;150;85;130;50;340;0 1 2 3 4;sim;assets-main/models/opt/fusionShiny/Ice_Rider.glb
+shadow-rider-2;;;Calyrex;Psíquico;Fantasma;Lendário;;land;2.4;53.6;100;85;80;165;100;150;340;0 1 2 3 4;sim;assets-main/models/opt/fusionShiny/Shadow_Rider.glb
+white-kyurem-2;;;Kyurem;Dragão;Gelo;Lendário;;land;3.6;325;125;120;90;170;100;95;350;0 1 2 3 4;sim;assets-main/models/opt/fusionShiny/White_Kyurem.glb
+galar;109;Galar;Koffing de Galar;Veneno;;;Povoado;fly;0.6;1;40;65;95;60;45;35;68;0 1 2 3 4;sim;assets-main/models/opt/galar/109.glb
+galar-2;144;Galar;Articuno de Galar;Psíquico;Voador;Lendário;Raro;sky;1.7;50.9;90;85;85;125;100;95;290;0 1 2 3 4;sim;assets-main/models/opt/galar/144.glb
+galar-3;145;Galar;Zapdos de Galar;Luta;Voador;Lendário;Raro;sky;1.6;58.2;90;125;90;85;90;100;290;0 1 2 3 4;sim;assets-main/models/opt/galar/145.glb
+galar-4;146;Galar;Moltres de Galar;Sombra;Voador;Lendário;Raro;sky;2;66;90;85;90;100;125;90;290;0 1 2 3 4;sim;assets-main/models/opt/galar/146.glb
+galar-5;199;Galar;Slowking de Galar;Veneno;Psíquico;;Beira d’água;water;1.8;79.5;95;65;80;110;110;30;172;0 1 2 3 4;sim;assets-main/models/opt/galar/199.glb
+galar-6;263;Galar;Zigzagoon de Galar;Sombra;Neutro;;Pradaria;land;0.4;17.5;38;30;41;30;41;60;56;0 1 2 3 4;sim;assets-main/models/opt/galar/263.glb
+galar-7;264;Galar;Linoone de Galar;Sombra;Neutro;;Pradaria;land;0.5;32.5;78;70;61;50;61;100;147;0 1 2 3 4;sim;assets-main/models/opt/galar/264.glb
+galar-8;52;Galar;Meowth de Galar;Metal;;;Povoado;land;0.4;7.5;50;65;55;40;40;40;58;0 1 2 3 4;sim;assets-main/models/opt/galar/52.glb
+galar-9;555;Galar;Darmanitan de Galar;Fogo;;;;land;1.3;92.9;105;140;55;30;55;95;168;0 1 2 3 4;sim;assets-main/models/opt/galar/555.glb
+galar-10;79;Galar;Slowpoke de Galar;Psíquico;;;Beira d’água;water;1.2;36;90;65;65;40;40;15;63;0 1 2 3 4;sim;assets-main/models/opt/galar/79.glb
+galar-11;80;Galar;Slowbro de Galar;Veneno;Psíquico;;Beira d’água;water;1.6;70.5;95;100;95;100;70;30;172;0 1 2 3 4;sim;assets-main/models/opt/galar/80.glb
+gmax;12;Gmax;Butterfree Gigantamax;Inseto;Voador;;Floresta;fly;17;1000;60;45;50;90;80;70;178;0 1 2 3 4;sim;assets-main/models/opt/gmax/12.glb
+gmax-2;131;Gmax;Lapras Gigantamax;Água;Gelo;;Mar;aquatic;24;1000;130;85;80;85;95;60;187;0 1 2 3 4;sim;assets-main/models/opt/gmax/131.glb
+gmax-3;25;Gmax;Pikachu Gigantamax;Elétrico;;;Floresta;land;21;1000;35;55;40;50;50;90;112;0 1 2 3 4;sim;assets-main/models/opt/gmax/25.glb
+gmax-4;3;Gmax;Venusaur Gigantamax;Planta;Veneno;;Pradaria;land;24;1000;80;82;83;100;100;80;236;0 1 2 3 4;sim;assets-main/models/opt/gmax/3.glb
+gmax-5;52;Gmax;Meowth Gigantamax;Neutro;;;Povoado;land;33;1000;40;45;35;40;40;90;58;0 1 2 3 4;sim;assets-main/models/opt/gmax/52.glb
+gmax-6;6;Gmax;Charizard Gigantamax;Fogo;Voador;;Montanha;sky;28;1000;78;84;78;109;85;100;240;0 1 2 3 4;sim;assets-main/models/opt/gmax/6.glb
+gmax-7;68;Gmax;Machamp Gigantamax;Luta;;;Montanha;land;25;1000;90;130;80;65;85;55;227;0 1 2 3 4;sim;assets-main/models/opt/gmax/68.glb
+gmax-8;842;Gmax;Appletun Gigantamax;Planta;Dragão;;;land;24;1000;110;85;80;100;80;30;170;0 1 2 3 4;sim;assets-main/models/opt/gmax/842.glb
+gmax-9;870;Gmax;Falinks Gigantamax;Luta;;;;land;3;62;65;100;100;70;60;75;165;0 1 2 3 4;sim;assets-main/models/opt/gmax/870.glb
+gmax-10;9;Gmax;Blastoise Gigantamax;Água;;;Beira d’água;water;25;1000;79;83;100;85;105;78;239;0 1 2 3 4;sim;assets-main/models/opt/gmax/9.glb
+hisuian;100;Hisui;Voltorb de Hisui;Elétrico;Planta;;Povoado;land;0.5;13;40;30;50;55;55;100;66;0 1 2 3 4;sim;assets-main/models/opt/hisuian/100.glb
+hisuian-2;101;Hisui;Electrode de Hisui;Elétrico;Planta;;Povoado;land;1.2;71;60;50;70;80;80;150;172;0 1 2 3 4;sim;assets-main/models/opt/hisuian/101.glb
+hisuian-3;157;Hisui;Typhlosion de Hisui;Fogo;Fantasma;;Pradaria;land;1.6;69.8;73;84;78;119;85;95;240;0 1 2 3 4;sim;assets-main/models/opt/hisuian/157.glb
+hisuian-4;211;Hisui;Qwilfish de Hisui;Sombra;Veneno;;Mar;aquatic;0.5;3.9;65;95;85;55;55;85;88;0 1 2 3 4;sim;assets-main/models/opt/hisuian/211.glb
+hisuian-5;215;Hisui;Sneasel de Hisui;Luta;Veneno;;Floresta;land;0.9;27;55;95;55;35;75;115;86;0 1 2 3 4;sim;assets-main/models/opt/hisuian/215.glb
+hisuian-6;503;Hisui;Samurott de Hisui;Água;Sombra;;;water;1.5;58.2;90;108;80;100;65;85;238;0 1 2 3 4;sim;assets-main/models/opt/hisuian/503.glb
+hisuian-7;549;Hisui;Lilligant de Hisui;Planta;Luta;;;land;1.2;19.2;70;105;75;50;75;105;168;0 1 2 3 4;sim;assets-main/models/opt/hisuian/549.glb
+hisuian-8;570;Hisui;Zorua de Hisui;Neutro;Fantasma;;;land;0.7;12.5;35;60;40;85;40;70;66;0 1 2 3 4;sim;assets-main/models/opt/hisuian/570.glb
+hisuian-9;571;Hisui;Zoroark de Hisui;Neutro;Fantasma;;;land;1.6;73;55;100;60;125;60;110;179;0 1 2 3 4;sim;assets-main/models/opt/hisuian/571.glb
+hisuian-10;58;Hisui;Growlithe de Hisui;Fogo;Terra;;Pradaria;land;0.8;22.7;60;75;45;65;50;55;70;0 1 2 3 4;sim;assets-main/models/opt/hisuian/58.glb
+hisuian-11;59;Hisui;Arcanine de Hisui;Fogo;Terra;;Pradaria;land;2;168;95;115;80;95;80;90;194;0 1 2 3 4;sim;assets-main/models/opt/hisuian/59.glb
+hisuian-12;628;Hisui;Braviary de Hisui;Psíquico;Voador;;;sky;1.7;43.4;110;83;70;112;70;65;179;0 1 2 3 4;sim;assets-main/models/opt/hisuian/628.glb
+hisuian-13;705;Hisui;Sliggoo de Hisui;Metal;Dragão;;;land;0.7;68.5;58;75;83;83;113;40;158;0 1 2 3 4;sim;assets-main/models/opt/hisuian/705.glb
+hisuian-14;706;Hisui;Goodra de Hisui;Metal;Dragão;;;land;1.7;334.1;80;100;100;110;150;60;270;0 1 2 3 4;sim;assets-main/models/opt/hisuian/706.glb
+hisuian-15;713;Hisui;Avalugg de Hisui;Gelo;Terra;;;land;1.4;262.4;95;127;184;34;36;38;180;0 1 2 3 4;sim;assets-main/models/opt/hisuian/713.glb
+hisuian-16;724;Hisui;Decidueye de Hisui;Planta;Luta;;;land;1.6;37;88;112;80;95;95;60;239;0 1 2 3 4;sim;assets-main/models/opt/hisuian/724.glb
+hisuian-17;903;Hisui;Sneasler de Hisui;Luta;Veneno;;;land;1.3;43;80;130;60;40;80;120;102;0 1 2 3 4;sim;assets-main/models/opt/hisuian/903.glb
+mega;115;Mega;Kangaskhan Mega;Neutro;;;Pradaria;land;2.2;100;105;125;100;60;100;100;207;0 1 2 3 4;sim;assets-main/models/opt/mega/115.glb
+mega-2;121;Mega;Starmie Mega;Água;Psíquico;;Mar;aquatic;2.3;80;60;100;105;130;105;120;;0 1 2 3 4;sim;assets-main/models/opt/mega/121.glb
+mega-3;127;Mega;Pinsir Mega;Inseto;Voador;;Floresta;land;1.7;59;65;155;120;65;90;105;210;0 1 2 3 4;sim;assets-main/models/opt/mega/127.glb
+mega-4;130;Mega;Gyarados Mega;Água;Sombra;;Beira d’água;aquatic;6.5;305;95;155;109;70;130;81;224;0 1 2 3 4;sim;assets-main/models/opt/mega/130.glb
+mega-5;142;Mega;Aerodactyl Mega;Terra;Voador;;Montanha;sky;2.1;79;80;135;85;70;95;150;215;0 1 2 3 4;sim;assets-main/models/opt/mega/142.glb
+mega-6;15;Mega;Beedrill Mega;Inseto;Veneno;;Floresta;fly;1.4;40.5;65;150;40;15;80;145;223;0 1 2 3 4;sim;assets-main/models/opt/mega/15.glb
+mega-7;160;Mega;Feraligatr Mega;Água;Dragão;;Beira d’água;water;2.3;108.8;85;160;125;89;93;78;;0 1 2 3 4;sim;assets-main/models/opt/mega/160.glb
+mega-8;18;Mega;Pidgeot Mega;Neutro;Voador;;Floresta;sky;2.2;50.5;83;80;80;135;80;121;261;0 1 2 3 4;sim;assets-main/models/opt/mega/18.glb
+mega-9;181;Mega;Ampharos Mega;Elétrico;Dragão;;Pradaria;land;1.4;61.5;90;95;105;165;110;45;275;0 1 2 3 4;sim;assets-main/models/opt/mega/181.glb
+mega-10;208;Mega;Steelix Mega;Metal;Terra;;Caverna;burrow;10.5;740;75;125;230;55;95;30;214;0 1 2 3 4;sim;assets-main/models/opt/mega/208.glb
+mega-11;212;Mega;Scizor Mega;Inseto;Metal;;Pradaria;land;2;125;70;150;140;65;100;75;210;0 1 2 3 4;sim;assets-main/models/opt/mega/212.glb
+mega-12;214;Mega;Heracross Mega;Inseto;Luta;;Floresta;land;1.7;62.5;80;185;115;40;105;75;210;0 1 2 3 4;sim;assets-main/models/opt/mega/214.glb
+mega-13;227;Mega;Skarmory Mega;Metal;Voador;;Terreno acidentado;sky;1.7;40.4;65;140;110;40;100;110;;0 1 2 3 4;sim;assets-main/models/opt/mega/227.glb
+mega-14;229;Mega;Houndoom Mega;Sombra;Fogo;;Terreno acidentado;land;1.9;49.5;75;90;90;140;90;115;210;0 1 2 3 4;sim;assets-main/models/opt/mega/229.glb
+mega-15;248;Mega;Tyranitar Mega;Terra;Sombra;;Montanha;land;2.5;255;100;164;150;95;120;71;315;0 1 2 3 4;sim;assets-main/models/opt/mega/248.glb
+mega-16;254;Mega;Sceptile Mega;Planta;Dragão;;Floresta;land;1.9;55.2;70;110;75;145;85;145;284;0 1 2 3 4;sim;assets-main/models/opt/mega/254.glb
+mega-17;257;Mega;Blaziken Mega;Fogo;Luta;;Pradaria;land;1.9;52;80;160;80;130;80;100;284;0 1 2 3 4;sim;assets-main/models/opt/mega/257.glb
+mega-18;260;Mega;Swampert Mega;Água;Terra;;Beira d’água;water;1.9;102;100;150;110;95;110;70;286;0 1 2 3 4;sim;assets-main/models/opt/mega/260.glb
+mega-19;282;Mega;Gardevoir Mega;Psíquico;Fada;;Povoado;land;1.6;48.4;68;85;65;165;135;100;278;0 1 2 3 4;sim;assets-main/models/opt/mega/282.glb
+mega-20;3;Mega;Venusaur Mega;Planta;Veneno;;Pradaria;land;2.4;155.5;80;100;123;122;120;80;281;0 1 2 3 4;sim;assets-main/models/opt/mega/3.glb
+mega-21;302;Mega;Sableye Mega;Sombra;Fantasma;;Caverna;land;0.5;161;50;85;125;85;115;20;168;0 1 2 3 4;sim;assets-main/models/opt/mega/302.glb
+mega-22;303;Mega;Mawile Mega;Metal;Fada;;Caverna;land;1;23.5;50;105;125;55;95;50;168;0 1 2 3 4;sim;assets-main/models/opt/mega/303.glb
+mega-23;306;Mega;Aggron Mega;Metal;;;Montanha;land;2.2;395;70;140;230;60;80;50;284;0 1 2 3 4;sim;assets-main/models/opt/mega/306.glb
+mega-24;308;Mega;Medicham Mega;Luta;Psíquico;;Montanha;land;1.3;31.5;60;100;85;80;85;100;179;0 1 2 3 4;sim;assets-main/models/opt/mega/308.glb
+mega-25;310;Mega;Manectric Mega;Elétrico;;;Pradaria;land;1.8;44;70;75;80;135;80;135;201;0 1 2 3 4;sim;assets-main/models/opt/mega/310.glb
+mega-26;319;Mega;Sharpedo Mega;Água;Sombra;;Mar;aquatic;2.5;130.3;70;140;70;110;65;105;196;0 1 2 3 4;sim;assets-main/models/opt/mega/319.glb
+mega-27;323;Mega;Camerupt Mega;Fogo;Terra;;Montanha;land;2.5;320.5;70;120;100;145;105;20;196;0 1 2 3 4;sim;assets-main/models/opt/mega/323.glb
+mega-28;334;Mega;Altaria Mega;Dragão;Fada;;Floresta;sky;1.5;20.6;75;110;110;110;105;80;207;0 1 2 3 4;sim;assets-main/models/opt/mega/334.glb
+mega-29;354;Mega;Banette Mega;Fantasma;;;Povoado;land;1.2;13;64;165;75;93;83;75;194;0 1 2 3 4;sim;assets-main/models/opt/mega/354.glb
+mega-30;359;Mega;Absol Mega;Sombra;;;Montanha;land;1.2;49;65;150;60;115;60;115;198;0 1 2 3 4;sim;assets-main/models/opt/mega/359.glb
+mega-31;362;Mega;Glalie Mega;Gelo;;;Caverna;land;2.1;350.2;80;120;80;120;80;100;203;0 1 2 3 4;sim;assets-main/models/opt/mega/362.glb
+mega-32;373;Mega;Salamence Mega;Dragão;Voador;;Terreno acidentado;sky;1.8;112.6;95;145;130;120;90;120;315;0 1 2 3 4;sim;assets-main/models/opt/mega/373.glb
+mega-33;376;Mega;Metagross Mega;Metal;Psíquico;;Terreno acidentado;land;2.5;942.9;80;145;150;105;110;110;315;0 1 2 3 4;sim;assets-main/models/opt/mega/376.glb
+mega-34;380;Mega;Latias Mega;Dragão;Psíquico;Lendário;Beira d’água;sky;1.8;52;80;100;120;140;150;110;315;0 1 2 3 4;sim;assets-main/models/opt/mega/380.glb
+mega-35;381;Mega;Latios Mega;Dragão;Psíquico;Lendário;Beira d’água;sky;2.3;70;80;130;100;160;120;110;315;0 1 2 3 4;sim;assets-main/models/opt/mega/381.glb
+mega-36;384;Mega;Rayquaza Mega;Dragão;Voador;Lendário;Raro;sky;10.8;392;105;180;100;180;100;115;351;0 1 2 3 4;sim;assets-main/models/opt/mega/384.glb
+mega-37;428;Mega;Lopunny Mega;Neutro;Luta;;;land;1.3;28.3;65;136;94;54;96;135;203;0 1 2 3 4;sim;assets-main/models/opt/mega/428.glb
+mega-38;445;Mega;Garchomp Mega;Dragão;Terra;;;burrow;1.9;95;108;170;115;120;95;92;315;0 1 2 3 4;sim;assets-main/models/opt/mega/445.glb
+mega-39;448;Mega;Lucario Mega;Luta;Metal;;;land;1.3;57.5;70;145;88;140;70;112;219;0 1 2 3 4;sim;assets-main/models/opt/mega/448.glb
+mega-40;460;Mega;Abomasnow Mega;Planta;Gelo;;;land;2.7;185;90;132;105;132;105;30;208;0 1 2 3 4;sim;assets-main/models/opt/mega/460.glb
+mega-41;475;Mega;Gallade Mega;Psíquico;Luta;;;land;1.6;56.4;68;165;95;65;115;110;278;0 1 2 3 4;sim;assets-main/models/opt/mega/475.glb
+mega-42;491;Mega;Darkrai Mega;Sombra;;Mítico;;land;3;240;70;120;130;165;130;85;;0 1 2 3 4;sim;assets-main/models/opt/mega/491.glb
+mega-43;530;Mega;Excadrill Mega;Terra;Metal;;;burrow;0.9;60;110;165;100;65;65;103;;0 1 2 3 4;sim;assets-main/models/opt/mega/530.glb
+mega-44;531;Mega;Audino Mega;Neutro;Fada;;;land;1.5;32;103;60;126;80;126;50;425;0 1 2 3 4;sim;assets-main/models/opt/mega/531.glb
+mega-45;604;Mega;Eelektross Mega;Elétrico;;;;land;3;180;85;145;80;135;90;80;;0 1 2 3 4;sim;assets-main/models/opt/mega/604.glb
+mega-46;65;Mega;Alakazam Mega;Psíquico;;;Povoado;land;1.2;48;55;50;65;175;105;150;270;0 1 2 3 4;sim;assets-main/models/opt/mega/65.glb
+mega-47;652;Mega;Chesnaught Mega;Planta;Luta;;;land;1.6;90;88;137;172;74;115;44;;0 1 2 3 4;sim;assets-main/models/opt/mega/652.glb
+mega-48;655;Mega;Delphox Mega;Fogo;Psíquico;;;land;1.5;39;75;69;72;159;125;134;;0 1 2 3 4;sim;assets-main/models/opt/mega/655.glb
+mega-49;658;Mega;Greninja Mega;Água;Sombra;;;water;1.5;40;72;125;77;133;81;142;;0 1 2 3 4;sim;assets-main/models/opt/mega/658.glb
+mega-50;670;Mega;Floette Mega;Fada;;;;land;0.2;100.8;74;85;87;155;148;102;;0 1 2 3 4;sim;assets-main/models/opt/mega/670.glb
+mega-51;718;Mega;Zygarde Mega;Dragão;Terra;Lendário;;land;5;305;108;100;121;81;95;95;270;0 1 2 3 4;sim;assets-main/models/opt/mega/718.glb
+mega-52;719;Mega;Diancie Mega;Terra;Fada;Mítico;;land;1.1;27.8;50;160;110;160;110;110;315;0 1 2 3 4;sim;assets-main/models/opt/mega/719.glb
+mega-53;720;Mega;Hoopa Mega;Psíquico;Fantasma;Mítico;;land;0.5;9;80;110;60;150;130;70;270;0 1 2 3 4;sim;assets-main/models/opt/mega/720.glb
+mega-54;80;Mega;Slowbro Mega;Água;Psíquico;;Beira d’água;water;2;120;95;75;180;130;80;30;207;0 1 2 3 4;sim;assets-main/models/opt/mega/80.glb
+mega-55;807;Mega;Zeraora Mega;Elétrico;;Mítico;;land;1.5;44.5;88;157;75;147;80;153;;0 1 2 3 4;sim;assets-main/models/opt/mega/807.glb
+mega-56;94;Mega;Gengar Mega;Fantasma;Veneno;;Caverna;land;1.4;40.5;60;65;80;170;95;130;270;0 1 2 3 4;sim;assets-main/models/opt/mega/94.glb
+megashiny;160;Mega Shiny;Feraligatr Mega Shiny;Água;;;Beira d’água;water;2.3;88.8;85;105;100;79;83;78;239;0 1 2 3 4;sim;assets-main/models/opt/megaShiny/160.glb
+megashiny-2;212;Mega Shiny;Scizor Mega Shiny;Inseto;Metal;;Pradaria;land;1.8;118;70;130;100;55;80;65;175;0 1 2 3 4;sim;assets-main/models/opt/megaShiny/212.glb
+megashiny-3;227;Mega Shiny;Skarmory Mega Shiny;Metal;Voador;;Terreno acidentado;sky;1.7;50.5;65;80;140;40;70;70;163;0 1 2 3 4;sim;assets-main/models/opt/megaShiny/227.glb
+megashiny-4;257;Mega Shiny;Blaziken Mega Shiny;Fogo;Luta;;Pradaria;land;1.9;52;80;120;70;110;70;80;239;0 1 2 3 4;sim;assets-main/models/opt/megaShiny/257.glb
+megashiny-5;260;Mega Shiny;Swampert Mega Shiny;Água;Terra;;Beira d’água;water;1.5;81.9;100;110;90;85;90;60;241;0 1 2 3 4;sim;assets-main/models/opt/megaShiny/260.glb
+megashiny-6;282;Mega Shiny;Gardevoir Mega Shiny;Psíquico;Fada;;Povoado;land;1.6;48.4;68;65;65;125;115;80;233;0 1 2 3 4;sim;assets-main/models/opt/megaShiny/282.glb
+megashiny-7;310;Mega Shiny;Manectric Mega Shiny;Elétrico;;;Pradaria;land;1.5;40.2;70;75;60;105;60;105;166;0 1 2 3 4;sim;assets-main/models/opt/megaShiny/310.glb
+megashiny-8;359;Mega Shiny;Absol Mega Shiny;Sombra;;;Montanha;land;1.2;47;65;130;60;75;60;75;163;0 1 2 3 4;sim;assets-main/models/opt/megaShiny/359.glb
+megashiny-9;384;Mega Shiny;Rayquaza Mega Shiny;Dragão;Voador;Lendário;Raro;sky;7;206.5;105;150;90;150;90;95;306;0 1 2 3 4;sim;assets-main/models/opt/megaShiny/384.glb
+megashiny-10;491;Mega Shiny;Darkrai Mega Shiny;Sombra;;Mítico;;land;1.5;50.5;70;90;90;135;90;125;270;0 1 2 3 4;sim;assets-main/models/opt/megaShiny/491.glb
+megashiny-11;655;Mega Shiny;Delphox Mega Shiny;Fogo;Psíquico;;;land;1.5;39;75;69;72;114;100;104;240;0 1 2 3 4;sim;assets-main/models/opt/megaShiny/655.glb
+megashiny-12;658;Mega Shiny;Greninja Mega Shiny;Água;Sombra;;;water;1.5;40;72;95;67;103;71;122;239;0 1 2 3 4;sim;assets-main/models/opt/megaShiny/658.glb
+megashiny-13;670;Mega Shiny;Floette Mega Shiny;Fada;;;;land;0.2;0.9;54;45;47;75;98;52;130;0 1 2 3 4;sim;assets-main/models/opt/megaShiny/670.glb
+megashiny-14;807;Mega Shiny;Zeraora Mega Shiny;Elétrico;;Mítico;;land;1.5;44.5;88;112;75;102;80;143;270;0 1 2 3 4;sim;assets-main/models/opt/megaShiny/807.glb
+megashiny-15;9;Mega Shiny;Blastoise Mega Shiny;Água;;;Beira d’água;water;25;1000;79;83;100;85;105;78;239;0 1 2 3 4;sim;assets-main/models/opt/megaShiny/9.glb
+multiform;128;Forma 1;Tauros;Neutro;;;Pradaria;land;1.4;88.4;75;100;95;40;70;110;172;0 1 2 3 4;sim;assets-main/models/opt/multiform/128-1.glb
+multiform-2;128;Forma 2;Tauros (Forma 2);Neutro;;;Pradaria;land;1.4;88.4;75;100;95;40;70;110;172;0 1 2 3 4;sim;assets-main/models/opt/multiform/128-2.glb
+multiform-3;128;Forma 3;Tauros (Forma 3);Neutro;;;Pradaria;land;1.4;88.4;75;100;95;40;70;110;172;0 1 2 3 4;sim;assets-main/models/opt/multiform/128-3.glb
+multiform-4;386;Forma 1;Deoxys;Psíquico;;Mítico;Raro;fly;1.7;60.8;50;150;50;150;50;150;270;0 1 2 3 4;sim;assets-main/models/opt/multiform/386-1.glb
+multiform-5;386;Forma 2;Deoxys (Forma 2);Psíquico;;Mítico;Raro;fly;1.7;60.8;50;150;50;150;50;150;270;0 1 2 3 4;sim;assets-main/models/opt/multiform/386-2.glb
+multiform-6;386;Forma 3;Deoxys (Forma 3);Psíquico;;Mítico;Raro;fly;1.7;60.8;50;150;50;150;50;150;270;0 1 2 3 4;sim;assets-main/models/opt/multiform/386-3.glb
+multiform-7;718;Forma 1;Zygarde;Dragão;Terra;Lendário;;land;5;305;108;100;121;81;95;95;270;0 1 2 3 4;sim;assets-main/models/opt/multiform/718_1.glb
+multiform-8;718;Forma 2;Zygarde (Forma 2);Dragão;Terra;Lendário;;land;5;305;108;100;121;81;95;95;270;0 1 2 3 4;sim;assets-main/models/opt/multiform/718_2.glb
+multiform-9;718;Forma 3;Zygarde (Forma 3);Dragão;Terra;Lendário;;land;5;305;108;100;121;81;95;95;270;0 1 2 3 4;sim;assets-main/models/opt/multiform/718_3.glb
+multiform-10;875;Forma;Eiscue (Forma);Gelo;;;;water;1.4;89;75;80;110;65;90;50;165;0 1 2 3 4;sim;assets-main/models/opt/multiform/875.glb
+multiform-11;999;Forma;Gimmighoul (Forma);Fantasma;;;;land;0.3;5;45;30;70;75;70;10;60;0 1 2 3 4;sim;assets-main/models/opt/multiform/999.glb
+archaludoncharging;;;Archaludon;Metal;Dragão;;;land;2;60;90;105;130;125;65;85;300;0 1 2 3 4;sim;assets-main/models/opt/multiform/ArchaludonCharging.glb
+basculinbluestripe;;;Basculin;Água;;;;aquatic;1;18;70;92;65;80;55;98;161;0 1 2 3 4;sim;assets-main/models/opt/multiform/BasculinBlueStripe.glb
+enamorustherian;;;Enamorus;Fada;Voador;Lendário;;land;1.6;48;74;115;110;135;100;46;116;0 1 2 3 4;sim;assets-main/models/opt/multiform/EnamorusTherian.glb
+koraidon-combat;;;Koraidon (Combat);Luta;Dragão;Lendário;;land;2.5;303;100;135;115;85;100;135;335;0 1 2 3 4;sim;assets-main/models/opt/multiform/Koraidon_Combat.glb
+koraidon-drive;;;Koraidon (Drive);Luta;Dragão;Lendário;;land;2.5;303;100;135;115;85;100;135;335;0 1 2 3 4;sim;assets-main/models/opt/multiform/Koraidon_Drive.glb
+lycanrocduskform;;;Lycanroc;Terra;;;;land;0.8;25;75;117;65;55;65;110;170;0 1 2 3 4;sim;assets-main/models/opt/multiform/LycanrocDuskForm.glb
+lycanrocmidnightform;;;Lycanroc;Terra;;;;land;1.1;25;85;115;75;55;75;82;170;0 1 2 3 4;sim;assets-main/models/opt/multiform/LycanrocMidnightForm.glb
+miraidon-aquatic;;;Miraidon (Aquático);Elétrico;Dragão;Lendário;;water;3.5;240;100;85;100;135;115;135;335;0 1 2 3 4;sim;assets-main/models/opt/multiform/Miraidon_Aquatic.glb
+rotomfan;;;Rotom;Elétrico;Voador;;;fly;0.3;0.3;50;65;107;105;107;86;182;0 1 2 3 4;sim;assets-main/models/opt/multiform/RotomFan.glb
+rotomfrost;;;Rotom;Elétrico;Gelo;;;fly;0.3;0.3;50;65;107;105;107;86;182;0 1 2 3 4;sim;assets-main/models/opt/multiform/RotomFrost.glb
+rotomheat;;;Rotom;Elétrico;Fogo;;;fly;0.3;0.3;50;65;107;105;107;86;182;0 1 2 3 4;sim;assets-main/models/opt/multiform/RotomHeat.glb
+rotommow;;;Rotom;Elétrico;Planta;;;fly;0.3;0.3;50;65;107;105;107;86;182;0 1 2 3 4;sim;assets-main/models/opt/multiform/RotomMow.glb
+shayminsky;;;Shaymin;Planta;Voador;Mítico;;fly;0.4;5.2;100;103;75;120;75;127;270;0 1 2 3 4;sim;assets-main/models/opt/multiform/ShayminSky.glb
+wishiwashischool;;;Wishiwashi;Água;;;;aquatic;8.2;78.6;45;140;130;140;135;30;217;0 1 2 3 4;sim;assets-main/models/opt/multiform/WishiwashiSchool.glb
+multishinyform;718;Forma Shiny 1;Zygarde (Forma Shiny 1);Dragão;Terra;Lendário;;land;5;305;108;100;121;81;95;95;270;0 1 2 3 4;sim;assets-main/models/opt/multiShinyForm/718_1.glb
+multishinyform-2;718;Forma Shiny 2;Zygarde (Forma Shiny 2);Dragão;Terra;Lendário;;land;5;305;108;100;121;81;95;95;270;0 1 2 3 4;sim;assets-main/models/opt/multiShinyForm/718_2.glb
+multishinyform-3;718;Forma Shiny 3;Zygarde (Forma Shiny 3);Dragão;Terra;Lendário;;land;5;305;108;100;121;81;95;95;270;0 1 2 3 4;sim;assets-main/models/opt/multiShinyForm/718_3.glb
+746-school;746;Forma Shiny school;Wishiwashi (Forma Shiny ;Água;;;;aquatic;0.2;0.3;45;20;20;25;25;40;61;0 1 2 3 4;sim;assets-main/models/opt/multiShinyForm/746_school.glb
+multishinyform-4;875;Forma Shiny;Eiscue (Forma Shiny);Gelo;;;;water;1.4;89;75;80;110;65;90;50;165;0 1 2 3 4;sim;assets-main/models/opt/multiShinyForm/875.glb
+multishinyform-5;999;Forma Shiny;Gimmighoul (Forma Shiny);Fantasma;;;;land;0.3;5;45;30;70;75;70;10;60;0 1 2 3 4;sim;assets-main/models/opt/multiShinyForm/999.glb
+deoxys-attack-form;;;Deoxys;Psíquico;;Mítico;Raro;fly;1.7;60.8;50;180;20;180;20;150;270;0 1 2 3 4;sim;assets-main/models/opt/multiShinyForm/Deoxys_Attack_Form.glb
+deoxys-defense-form;;;Deoxys;Psíquico;;Mítico;Raro;fly;1.7;60.8;50;70;160;70;160;90;270;0 1 2 3 4;sim;assets-main/models/opt/multiShinyForm/Deoxys_Defense_Form.glb
+deoxys-speed-form;;;Deoxys;Psíquico;;Mítico;Raro;fly;1.7;60.8;50;95;90;95;90;180;270;0 1 2 3 4;sim;assets-main/models/opt/multiShinyForm/Deoxys_Speed_Form.glb
+koraidon-combat-2;;;Koraidon (Combat);Luta;Dragão;Lendário;;land;2.5;303;100;135;115;85;100;135;335;0 1 2 3 4;sim;assets-main/models/opt/multiShinyForm/Koraidon_Combat.glb
+miraidon-aquatic-2;;;Miraidon (Aquático);Elétrico;Dragão;Lendário;;water;3.5;240;100;85;100;135;115;135;335;0 1 2 3 4;sim;assets-main/models/opt/multiShinyForm/Miraidon_Aquatic.glb
+origin;483;Origem;Dialga Forma Origem;Metal;Dragão;Lendário;;land;7;848.7;100;100;120;150;120;90;306;0 1 2 3 4;sim;assets-main/models/opt/origin/483.glb
+origin-2;484;Origem;Palkia Forma Origem;Água;Dragão;Lendário;;water;6.3;659;90;100;100;150;120;120;306;0 1 2 3 4;sim;assets-main/models/opt/origin/484.glb
+origin-3;487;Origem;Giratina Forma Origem;Fantasma;Dragão;Lendário;;sky;4.5;750;150;100;120;100;120;90;306;0 1 2 3 4;sim;assets-main/models/opt/origin/487.glb
+primal;382;Primal;Kyogre Primitivo;Água;;Lendário;Mar;aquatic;9.8;430;100;150;90;180;160;90;347;0 1 2 3 4;sim;assets-main/models/opt/primal/382.glb
+primal-2;383;Primal;Groudon Primitivo;Terra;Fogo;Lendário;Terreno acidentado;burrow;5;999.7;100;180;160;150;90;90;347;0 1 2 3 4;sim;assets-main/models/opt/primal/383.glb
+regular;1;Normal;Bulbasaur;Planta;Veneno;;Pradaria;land;0.7;6.9;45;49;49;65;65;45;64;0;;assets-main/models/opt/regular/1.glb
+regular-2;10;Normal;Caterpie;Inseto;;;Floresta;land;0.3;2.9;45;30;35;20;20;45;39;0 1 2 3 4;sim;assets-main/models/opt/regular/10.glb
+regular-3;100;Normal;Voltorb;Elétrico;;;Povoado;land;0.5;10.4;40;30;50;55;55;100;66;0 1 2 3 4;sim;assets-main/models/opt/regular/100.glb
+regular-4;1000;Normal;Gholdengo;Metal;Fantasma;;;land;1.2;30;87;60;95;133;91;84;275;0 1 2 3 4;sim;assets-main/models/opt/regular/1000.glb
+regular-5;1001;Normal;Wo-Chien;Sombra;Planta;Lendário;;land;1.5;74.2;85;85;100;95;135;70;285;0 1 2 3 4;sim;assets-main/models/opt/regular/1001.glb
+regular-6;1002;Normal;Chien-Pao;Sombra;Gelo;Lendário;;land;1.9;152.2;80;120;80;90;65;135;285;0 1 2 3 4;sim;assets-main/models/opt/regular/1002.glb
+regular-7;1003;Normal;Ting-Lu;Sombra;Terra;Lendário;;land;2.7;699.7;155;110;125;55;80;45;285;0 1 2 3 4;sim;assets-main/models/opt/regular/1003.glb
+regular-8;1004;Normal;Chi-Yu;Sombra;Fogo;Lendário;;land;0.4;4.9;55;80;80;135;120;100;285;0 1 2 3 4;sim;assets-main/models/opt/regular/1004.glb
+regular-9;1005;Normal;Roaring Moon;Dragão;Sombra;;;sky;2;380;105;139;71;55;101;119;295;0 1 2 3 4;sim;assets-main/models/opt/regular/1005.glb
+regular-10;1006;Normal;Iron Valiant;Fada;Luta;;;land;1.4;35;74;130;90;120;60;116;295;0 1 2 3 4;sim;assets-main/models/opt/regular/1006.glb
+regular-11;1007;Normal;Koraidon;Luta;Dragão;Lendário;;land;2.5;303;100;135;115;85;100;135;335;0 1 2 3 4;sim;assets-main/models/opt/regular/1007.glb
+regular-12;1008;Normal;Miraidon;Elétrico;Dragão;Lendário;;land;3.5;240;100;85;100;135;115;135;335;0 1 2 3 4;sim;assets-main/models/opt/regular/1008.glb
+regular-13;1009;Normal;Walking Wake;Água;Dragão;;;land;3.5;280;99;83;91;125;83;109;295;0 1 2 3 4;sim;assets-main/models/opt/regular/1009.glb
+regular-14;101;Normal;Electrode;Elétrico;;;Povoado;land;1.2;66.6;60;50;70;80;80;150;172;0 1 2 3 4;sim;assets-main/models/opt/regular/101.glb
+regular-15;1010;Normal;Iron Leaves;Planta;Psíquico;;;land;1.5;125;90;130;88;70;108;104;295;0 1 2 3 4;sim;assets-main/models/opt/regular/1010.glb
+regular-16;1014;Normal;Okidogi;Veneno;Luta;Lendário;;land;1.8;92.2;88;128;115;58;86;80;278;0 1 2 3 4;sim;assets-main/models/opt/regular/1014.glb
+regular-17;1015;Normal;Munkidori;Veneno;Psíquico;Lendário;;land;1;12.2;88;75;66;130;90;106;278;0 1 2 3 4;sim;assets-main/models/opt/regular/1015.glb
+regular-18;1016;Normal;Fezandipiti;Veneno;Fada;Lendário;;land;1.4;30.1;88;91;82;70;125;99;278;0 1 2 3 4;sim;assets-main/models/opt/regular/1016.glb
+regular-19;1017;Normal;Ogerpon;Planta;;Lendário;;land;1.2;39.8;80;120;84;60;96;110;275;0 1 2 3 4;sim;assets-main/models/opt/regular/1017.glb
+regular-20;1018;Normal;Archaludon;Metal;Dragão;;;land;2;60;90;105;130;125;65;85;300;0 1 2 3 4;sim;assets-main/models/opt/regular/1018.glb
+regular-21;1019;Normal;Hydrapple;Planta;Dragão;;;land;1.8;93;106;80;110;120;80;44;270;0 1 2 3 4;sim;assets-main/models/opt/regular/1019.glb
+regular-22;102;Normal;Exeggcute;Planta;Psíquico;;Floresta;land;0.4;2.5;60;40;80;60;45;40;65;0 1 2 3 4;sim;assets-main/models/opt/regular/102.glb
+regular-23;1020;Normal;Gouging Fire;Fogo;Dragão;;;land;3.5;590;105;115;121;65;93;91;295;0 1 2 3 4;sim;assets-main/models/opt/regular/1020.glb
+regular-24;1021;Normal;Raging Bolt;Elétrico;Dragão;;;land;5.2;480;125;73;91;137;89;75;295;0 1 2 3 4;sim;assets-main/models/opt/regular/1021.glb
+regular-25;1023;Normal;Iron Crown;Metal;Psíquico;;;land;1.6;156;90;72;100;122;108;98;295;0 1 2 3 4;sim;assets-main/models/opt/regular/1023.glb
+regular-26;1025;Normal;Pecharunt;Veneno;Fantasma;Mítico;;land;0.3;0.3;88;88;160;88;88;88;300;0 1 2 3 4;sim;assets-main/models/opt/regular/1025.glb
+regular-27;103;Normal;Exeggutor;Planta;Psíquico;;Floresta;land;2;120;95;95;85;125;75;55;186;0 1 2 3 4;sim;assets-main/models/opt/regular/103.glb
+regular-28;104;Normal;Cubone;Terra;;;Montanha;burrow;0.4;6.5;50;50;95;40;50;35;64;0 1 2 3 4;sim;assets-main/models/opt/regular/104.glb
+regular-29;105;Normal;Marowak;Terra;;;Montanha;burrow;1;45;60;80;110;50;80;45;149;0 1 2 3 4;sim;assets-main/models/opt/regular/105.glb
+regular-30;106;Normal;Hitmonlee;Luta;;;Povoado;land;1.5;49.8;50;120;53;35;110;87;159;0 1 2 3 4;sim;assets-main/models/opt/regular/106.glb
+regular-31;107;Normal;Hitmonchan;Luta;;;Povoado;land;1.4;50.2;50;105;79;35;110;76;159;0 1 2 3 4;sim;assets-main/models/opt/regular/107.glb
+regular-32;108;Normal;Lickitung;Neutro;;;Pradaria;land;1.2;65.5;90;55;75;60;75;30;77;0 1 2 3 4;sim;assets-main/models/opt/regular/108.glb
+regular-33;109;Normal;Koffing;Veneno;;;Povoado;fly;0.6;1;40;65;95;60;45;35;68;0 1 2 3 4;sim;assets-main/models/opt/regular/109.glb
+regular-34;11;Normal;Metapod;Inseto;;;Floresta;land;0.7;9.9;50;20;55;25;25;30;72;0 1 2 3 4;sim;assets-main/models/opt/regular/11.glb
+regular-35;110;Normal;Weezing;Veneno;;;Povoado;fly;1.2;9.5;65;90;120;85;70;60;172;0 1 2 3 4;sim;assets-main/models/opt/regular/110.glb
+regular-36;111;Normal;Rhyhorn;Terra;;;Terreno acidentado;burrow;1;115;80;85;95;30;30;25;69;0 1 2 3 4;sim;assets-main/models/opt/regular/111.glb
+regular-37;112;Normal;Rhydon;Terra;;;Terreno acidentado;burrow;1.9;120;105;130;120;45;45;40;170;0 1 2 3 4;sim;assets-main/models/opt/regular/112.glb
+regular-38;113;Normal;Chansey;Neutro;;;Povoado;land;1.1;34.6;250;5;5;35;105;50;395;0 1 2 3 4;sim;assets-main/models/opt/regular/113.glb
+regular-39;114;Normal;Tangela;Planta;;;Pradaria;land;1;35;65;55;115;100;40;60;87;0 1 2 3 4;sim;assets-main/models/opt/regular/114.glb
+regular-40;115;Normal;Kangaskhan;Neutro;;;Pradaria;land;2.2;80;105;95;80;40;80;90;172;0 1 2 3 4;sim;assets-main/models/opt/regular/115.glb
+regular-41;116;Normal;Horsea;Água;;;Mar;aquatic;0.4;8;30;40;70;70;25;60;59;0 1 2 3 4;sim;assets-main/models/opt/regular/116.glb
+regular-42;117;Normal;Seadra;Água;;;Mar;aquatic;1.2;25;55;65;95;95;45;85;154;0 1 2 3 4;sim;assets-main/models/opt/regular/117.glb
+regular-43;118;Normal;Goldeen;Água;;;Beira d’água;aquatic;0.6;15;45;67;60;35;50;63;64;0 1 2 3 4;sim;assets-main/models/opt/regular/118.glb
+regular-44;119;Normal;Seaking;Água;;;Beira d’água;aquatic;1.3;39;80;92;65;65;80;68;158;0 1 2 3 4;sim;assets-main/models/opt/regular/119.glb
+regular-45;12;Normal;Butterfree;Inseto;Voador;;Floresta;fly;1.1;32;60;45;50;90;80;70;178;0 1 2 3 4;sim;assets-main/models/opt/regular/12.glb
+regular-46;120;Normal;Staryu;Água;;;Mar;aquatic;0.8;34.5;30;45;55;70;55;85;68;0 1 2 3 4;sim;assets-main/models/opt/regular/120.glb
+regular-47;121;Normal;Starmie;Água;Psíquico;;Mar;aquatic;1.1;80;60;75;85;100;85;115;182;0 1 2 3 4;sim;assets-main/models/opt/regular/121.glb
+regular-48;122;Normal;Mr. Mime;Psíquico;Fada;;Povoado;land;1.3;54.5;40;45;65;100;120;90;161;0 1 2 3 4;sim;assets-main/models/opt/regular/122.glb
+regular-49;123;Normal;Scyther;Inseto;Voador;;Pradaria;fly;1.5;56;70;110;80;55;80;105;100;0 1 2 3 4;sim;assets-main/models/opt/regular/123.glb
+regular-50;124;Normal;Jynx;Gelo;Psíquico;;Povoado;land;1.4;40.6;65;50;35;115;95;95;159;0 1 2 3 4;sim;assets-main/models/opt/regular/124.glb
+regular-51;125;Normal;Electabuzz;Elétrico;;;Pradaria;land;1.1;30;65;83;57;95;85;105;172;0 1 2 3 4;sim;assets-main/models/opt/regular/125.glb
+regular-52;126;Normal;Magmar;Fogo;;;Montanha;land;1.3;44.5;65;95;57;100;85;93;173;0 1 2 3 4;sim;assets-main/models/opt/regular/126.glb
+regular-53;127;Normal;Pinsir;Inseto;;;Floresta;land;1.5;55;65;125;100;55;70;85;175;0 1 2 3 4;sim;assets-main/models/opt/regular/127.glb
+regular-54;128;Normal;Tauros;Neutro;;;Pradaria;land;1.4;88.4;75;100;95;40;70;110;172;0 1 2 3 4;sim;assets-main/models/opt/regular/128.glb
+regular-55;129;Normal;Magikarp;Água;;;Beira d’água;aquatic;0.9;10;20;10;55;15;20;80;40;0 1 2 3 4;sim;assets-main/models/opt/regular/129.glb
+regular-56;13;Normal;Weedle;Inseto;Veneno;;Floresta;land;0.3;3.2;40;35;30;20;20;50;39;0 1 2 3 4;sim;assets-main/models/opt/regular/13.glb
+regular-57;130;Normal;Gyarados;Água;Voador;;Beira d’água;aquatic;6.5;235;95;125;79;60;100;81;189;0 1 2 3 4;sim;assets-main/models/opt/regular/130.glb
+regular-58;131;Normal;Lapras;Água;Gelo;;Mar;aquatic;2.5;220;130;85;80;85;95;60;187;0 1 2 3 4;sim;assets-main/models/opt/regular/131.glb
+regular-59;132;Normal;Ditto;Neutro;;;Povoado;land;0.3;4;48;48;48;48;48;48;101;0 1 2 3 4;sim;assets-main/models/opt/regular/132.glb
+regular-60;133;Normal;Eevee;Neutro;;;Povoado;land;0.3;6.5;55;55;50;45;65;55;65;0 1 2 3 4;sim;assets-main/models/opt/regular/133.glb
+regular-61;134;Normal;Vaporeon;Água;;;Povoado;water;1;29;130;65;60;110;95;65;184;0 1 2 3 4;sim;assets-main/models/opt/regular/134.glb
+regular-62;135;Normal;Jolteon;Elétrico;;;Povoado;land;0.8;24.5;65;65;60;110;95;130;184;0 1 2 3 4;sim;assets-main/models/opt/regular/135.glb
+regular-63;136;Normal;Flareon;Fogo;;;Povoado;land;0.9;25;65;130;60;95;110;65;184;0 1 2 3 4;sim;assets-main/models/opt/regular/136.glb
+regular-64;137;Normal;Porygon;Neutro;;;Povoado;fly;0.8;36.5;65;60;70;85;75;40;79;0 1 2 3 4;sim;assets-main/models/opt/regular/137.glb
+regular-65;138;Normal;Omanyte;Terra;Água;;Mar;water;0.4;7.5;35;40;100;90;55;35;71;0 1 2 3 4;sim;assets-main/models/opt/regular/138.glb
+regular-66;139;Normal;Omastar;Terra;Água;;Mar;water;1;35;70;60;125;115;70;55;173;0 1 2 3 4;sim;assets-main/models/opt/regular/139.glb
+regular-67;14;Normal;Kakuna;Inseto;Veneno;;Floresta;land;0.6;10;45;25;50;25;25;35;72;0 1 2 3 4;sim;assets-main/models/opt/regular/14.glb
+regular-68;140;Normal;Kabuto;Terra;Água;;Mar;water;0.5;11.5;30;80;90;55;45;55;71;0 1 2 3 4;sim;assets-main/models/opt/regular/140.glb
+regular-69;141;Normal;Kabutops;Terra;Água;;Mar;water;1.3;40.5;60;115;105;65;70;80;173;0 1 2 3 4;sim;assets-main/models/opt/regular/141.glb
+regular-70;142;Normal;Aerodactyl;Terra;Voador;;Montanha;sky;1.8;59;80;105;65;60;75;130;180;0 1 2 3 4;sim;assets-main/models/opt/regular/142.glb
+regular-71;143;Normal;Snorlax;Neutro;;;Montanha;land;2.1;460;160;110;65;65;110;30;189;0 1 2 3 4;sim;assets-main/models/opt/regular/143.glb
+regular-72;144;Normal;Articuno;Gelo;Voador;Lendário;Raro;sky;1.7;55.4;90;85;100;95;125;85;261;0 1 2 3 4;sim;assets-main/models/opt/regular/144.glb
+regular-73;145;Normal;Zapdos;Elétrico;Voador;Lendário;Raro;sky;1.6;52.6;90;90;85;125;90;100;261;0 1 2 3 4;sim;assets-main/models/opt/regular/145.glb
+regular-74;146;Normal;Moltres;Fogo;Voador;Lendário;Raro;sky;2;60;90;100;90;125;85;90;261;0 1 2 3 4;sim;assets-main/models/opt/regular/146.glb
+regular-75;147;Normal;Dratini;Dragão;;;Beira d’água;water;1.8;3.3;41;64;45;50;50;50;60;0 1 2 3 4;sim;assets-main/models/opt/regular/147.glb
+regular-76;148;Normal;Dragonair;Dragão;;;Beira d’água;water;4;16.5;61;84;65;70;70;70;147;0 1 2 3 4;sim;assets-main/models/opt/regular/148.glb
+regular-77;149;Normal;Dragonite;Dragão;Voador;;Beira d’água;sky;2.2;210;91;134;95;100;100;80;270;0 1 2 3 4;sim;assets-main/models/opt/regular/149.glb
+regular-78;15;Normal;Beedrill;Inseto;Veneno;;Floresta;fly;1;29.5;65;90;40;45;80;75;178;0 1 2 3 4;sim;assets-main/models/opt/regular/15.glb
+regular-79;150;Normal;Mewtwo;Psíquico;;Lendário;Raro;sky;2;122;106;110;90;154;90;130;306;0 1 2 3 4;sim;assets-main/models/opt/regular/150.glb
+regular-80;151;Normal;Mew;Psíquico;;Mítico;Raro;fly;0.4;4;100;100;100;100;100;100;270;0 1 2 3 4;sim;assets-main/models/opt/regular/151.glb
+regular-81;152;Normal;Chikorita;Planta;;;Pradaria;land;0.9;6.4;45;49;65;49;65;45;64;0 1 2 3 4;sim;assets-main/models/opt/regular/152.glb
+regular-82;153;Normal;Bayleef;Planta;;;Pradaria;land;1.2;15.8;60;62;80;63;80;60;142;0 1 2 3 4;sim;assets-main/models/opt/regular/153.glb
+regular-83;154;Normal;Meganium;Planta;;;Pradaria;land;1.8;100.5;80;82;100;83;100;80;236;0 1 2 3 4;sim;assets-main/models/opt/regular/154.glb
+regular-84;155;Normal;Cyndaquil;Fogo;;;Pradaria;land;0.5;7.9;39;52;43;60;50;65;62;0 1 2 3 4;sim;assets-main/models/opt/regular/155.glb
+regular-85;156;Normal;Quilava;Fogo;;;Pradaria;land;0.9;19;58;64;58;80;65;80;142;0 1 2 3 4;sim;assets-main/models/opt/regular/156.glb
+regular-86;157;Normal;Typhlosion;Fogo;;;Pradaria;land;1.7;79.5;78;84;78;109;85;100;240;0 1 2 3 4;sim;assets-main/models/opt/regular/157.glb
+regular-87;158;Normal;Totodile;Água;;;Beira d’água;water;0.6;9.5;50;65;64;44;48;43;63;0 1 2 3 4;sim;assets-main/models/opt/regular/158.glb
+regular-88;159;Normal;Croconaw;Água;;;Beira d’água;water;1.1;25;65;80;80;59;63;58;142;0 1 2 3 4;sim;assets-main/models/opt/regular/159.glb
+regular-89;16;Normal;Pidgey;Neutro;Voador;;Floresta;fly;0.3;1.8;40;45;40;35;35;56;50;0 1 2 3 4;sim;assets-main/models/opt/regular/16.glb
+regular-90;160;Normal;Feraligatr;Água;;;Beira d’água;water;2.3;88.8;85;105;100;79;83;78;239;0 1 2 3 4;sim;assets-main/models/opt/regular/160.glb
+regular-91;161;Normal;Sentret;Neutro;;;Pradaria;land;0.8;6;35;46;34;35;45;20;43;0 1 2 3 4;sim;assets-main/models/opt/regular/161.glb
+regular-92;162;Normal;Furret;Neutro;;;Pradaria;land;1.8;32.5;85;76;64;45;55;90;145;0 1 2 3 4;sim;assets-main/models/opt/regular/162.glb
+regular-93;163;Normal;Hoothoot;Neutro;Voador;;Floresta;fly;0.7;21.2;60;30;30;36;56;50;52;0 1 2 3 4;sim;assets-main/models/opt/regular/163.glb
+regular-94;164;Normal;Noctowl;Neutro;Voador;;Floresta;fly;1.6;40.8;100;50;50;86;96;70;158;0 1 2 3 4;sim;assets-main/models/opt/regular/164.glb
+regular-95;165;Normal;Ledyba;Inseto;Voador;;Floresta;fly;1;10.8;40;20;30;40;80;55;53;0 1 2 3 4;sim;assets-main/models/opt/regular/165.glb
+regular-96;166;Normal;Ledian;Inseto;Voador;;Floresta;fly;1.4;35.6;55;35;50;55;110;85;137;0 1 2 3 4;sim;assets-main/models/opt/regular/166.glb
+regular-97;167;Normal;Spinarak;Inseto;Veneno;;Floresta;land;0.5;8.5;40;60;40;40;40;30;50;0 1 2 3 4;sim;assets-main/models/opt/regular/167.glb
+regular-98;168;Normal;Ariados;Inseto;Veneno;;Floresta;land;1.1;33.5;70;90;70;60;70;40;140;0 1 2 3 4;sim;assets-main/models/opt/regular/168.glb
+regular-99;169;Normal;Crobat;Veneno;Voador;;Caverna;sky;1.8;75;85;90;80;70;80;130;241;0 1 2 3 4;sim;assets-main/models/opt/regular/169.glb
+regular-100;17;Normal;Pidgeotto;Neutro;Voador;;Floresta;fly;1.1;30;63;60;55;50;50;71;122;0 1 2 3 4;sim;assets-main/models/opt/regular/17.glb
+regular-101;170;Normal;Chinchou;Água;Elétrico;;Mar;aquatic;0.5;12;75;38;38;56;56;67;66;0 1 2 3 4;sim;assets-main/models/opt/regular/170.glb
+regular-102;171;Normal;Lanturn;Água;Elétrico;;Mar;aquatic;1.2;22.5;125;58;58;76;76;67;161;0 1 2 3 4;sim;assets-main/models/opt/regular/171.glb
+regular-103;172;Normal;Pichu;Elétrico;;;Floresta;land;0.3;2;20;40;15;35;35;60;41;0 1 2 3 4;sim;assets-main/models/opt/regular/172.glb
+regular-104;173;Normal;Cleffa;Fada;;;Montanha;land;0.3;3;50;25;28;45;55;15;44;0 1 2 3 4;sim;assets-main/models/opt/regular/173.glb
+regular-105;174;Normal;Igglybuff;Neutro;Fada;;Pradaria;land;0.3;1;90;30;15;40;20;15;42;0 1 2 3 4;sim;assets-main/models/opt/regular/174.glb
+regular-106;175;Normal;Togepi;Fada;;;Floresta;land;0.3;1.5;35;20;65;40;65;20;49;0 1 2 3 4;sim;assets-main/models/opt/regular/175.glb
+regular-107;176;Normal;Togetic;Fada;Voador;;Floresta;fly;0.6;3.2;55;40;85;80;105;40;142;0 1 2 3 4;sim;assets-main/models/opt/regular/176.glb
+regular-108;177;Normal;Natu;Psíquico;Voador;;Floresta;fly;0.2;2;40;50;45;70;45;70;64;0 1 2 3 4;sim;assets-main/models/opt/regular/177.glb
+regular-109;178;Normal;Xatu;Psíquico;Voador;;Floresta;fly;1.5;15;65;75;70;95;70;95;165;0 1 2 3 4;sim;assets-main/models/opt/regular/178.glb
+regular-110;179;Normal;Mareep;Elétrico;;;Pradaria;land;0.6;7.8;55;40;40;65;45;35;56;0 1 2 3 4;sim;assets-main/models/opt/regular/179.glb
+regular-111;18;Normal;Pidgeot;Neutro;Voador;;Floresta;sky;1.5;39.5;83;80;75;70;70;101;216;0 1 2 3 4;sim;assets-main/models/opt/regular/18.glb
+regular-112;180;Normal;Flaaffy;Elétrico;;;Pradaria;land;0.8;13.3;70;55;55;80;60;45;128;0 1 2 3 4;sim;assets-main/models/opt/regular/180.glb
+regular-113;181;Normal;Ampharos;Elétrico;;;Pradaria;land;1.4;61.5;90;75;85;115;90;55;230;0 1 2 3 4;sim;assets-main/models/opt/regular/181.glb
+regular-114;182;Normal;Bellossom;Planta;;;Pradaria;land;0.4;5.8;75;80;95;90;100;50;221;0 1 2 3 4;sim;assets-main/models/opt/regular/182.glb
+regular-115;183;Normal;Marill;Água;Fada;;Beira d’água;water;0.4;8.5;70;20;50;20;50;40;88;0 1 2 3 4;sim;assets-main/models/opt/regular/183.glb
+regular-116;184;Normal;Azumarill;Água;Fada;;Beira d’água;water;0.8;28.5;100;50;80;60;80;50;189;0 1 2 3 4;sim;assets-main/models/opt/regular/184.glb
+regular-117;185;Normal;Sudowoodo;Terra;;;Floresta;land;1.2;38;70;100;115;30;65;30;144;0 1 2 3 4;sim;assets-main/models/opt/regular/185.glb
+regular-118;186;Normal;Politoed;Água;;;Beira d’água;water;1.1;33.9;90;75;75;90;100;70;225;0 1 2 3 4;sim;assets-main/models/opt/regular/186.glb
+regular-119;187;Normal;Hoppip;Planta;Voador;;Pradaria;fly;0.4;0.5;35;35;40;35;55;50;50;0 1 2 3 4;sim;assets-main/models/opt/regular/187.glb
+regular-120;188;Normal;Skiploom;Planta;Voador;;Pradaria;fly;0.6;1;55;45;50;45;65;80;119;0 1 2 3 4;sim;assets-main/models/opt/regular/188.glb
+regular-121;189;Normal;Jumpluff;Planta;Voador;;Pradaria;fly;0.8;3;75;55;70;55;95;110;207;0 1 2 3 4;sim;assets-main/models/opt/regular/189.glb
+regular-122;19;Normal;Rattata;Neutro;;;Pradaria;land;0.3;3.5;30;56;35;25;35;72;51;0 1 2 3 4;sim;assets-main/models/opt/regular/19.glb
+regular-123;190;Normal;Aipom;Neutro;;;Floresta;land;0.8;11.5;55;70;55;40;55;85;72;0 1 2 3 4;sim;assets-main/models/opt/regular/190.glb
+regular-124;191;Normal;Sunkern;Planta;;;Pradaria;land;0.3;1.8;30;30;30;30;30;30;36;0 1 2 3 4;sim;assets-main/models/opt/regular/191.glb
+regular-125;192;Normal;Sunflora;Planta;;;Pradaria;land;0.8;8.5;75;75;55;105;85;30;149;0 1 2 3 4;sim;assets-main/models/opt/regular/192.glb
+regular-126;193;Normal;Yanma;Inseto;Voador;;Floresta;fly;1.2;38;65;65;45;75;45;95;78;0 1 2 3 4;sim;assets-main/models/opt/regular/193.glb
+regular-127;194;Normal;Wooper;Água;Terra;;Beira d’água;water;0.4;8.5;55;45;45;25;25;15;42;0 1 2 3 4;sim;assets-main/models/opt/regular/194.glb
+regular-128;195;Normal;Quagsire;Água;Terra;;Beira d’água;water;1.4;75;95;85;85;65;65;35;151;0 1 2 3 4;sim;assets-main/models/opt/regular/195.glb
+regular-129;196;Normal;Espeon;Psíquico;;;Povoado;land;0.9;26.5;65;65;60;130;95;110;184;0 1 2 3 4;sim;assets-main/models/opt/regular/196.glb
+regular-130;197;Normal;Umbreon;Sombra;;;Povoado;land;1;27;95;65;110;60;130;65;184;0 1 2 3 4;sim;assets-main/models/opt/regular/197.glb
+regular-131;198;Normal;Murkrow;Sombra;Voador;;Floresta;fly;0.5;2.1;60;85;42;85;42;91;81;0 1 2 3 4;sim;assets-main/models/opt/regular/198.glb
+regular-132;199;Normal;Slowking;Água;Psíquico;;Beira d’água;water;2;79.5;95;75;80;100;110;30;172;0 1 2 3 4;sim;assets-main/models/opt/regular/199.glb
+regular-133;2;Normal;Ivysaur;Planta;Veneno;;Pradaria;land;1;13;60;62;63;80;80;60;142;0 1 2 3 4;sim;assets-main/models/opt/regular/2.glb
+regular-134;20;Normal;Raticate;Neutro;;;Pradaria;land;0.7;18.5;55;81;60;50;70;97;145;0 1 2 3 4;sim;assets-main/models/opt/regular/20.glb
+regular-135;200;Normal;Misdreavus;Fantasma;;;Caverna;fly;0.7;1;60;60;60;85;85;85;87;0 1 2 3 4;sim;assets-main/models/opt/regular/200.glb
+regular-136;201;Normal;Unown;Psíquico;;;Raro;fly;0.5;5;48;72;48;72;48;48;118;0 1 2 3 4;sim;assets-main/models/opt/regular/201.glb
+regular-137;202;Normal;Wobbuffet;Psíquico;;;Caverna;land;1.3;28.5;190;33;58;33;58;33;142;0 1 2 3 4;sim;assets-main/models/opt/regular/202.glb
+regular-138;203;Normal;Girafarig;Neutro;Psíquico;;Pradaria;land;1.5;41.5;70;80;65;90;65;85;159;0 1 2 3 4;sim;assets-main/models/opt/regular/203.glb
+regular-139;204;Normal;Pineco;Inseto;;;Floresta;land;0.6;7.2;50;65;90;35;35;15;58;0 1 2 3 4;sim;assets-main/models/opt/regular/204.glb
+regular-140;205;Normal;Forretress;Inseto;Metal;;Floresta;land;1.2;125.8;75;90;140;60;60;40;163;0 1 2 3 4;sim;assets-main/models/opt/regular/205.glb
+regular-141;206;Normal;Dunsparce;Neutro;;;Caverna;burrow;1.5;14;100;70;70;65;65;45;145;0 1 2 3 4;sim;assets-main/models/opt/regular/206.glb
+regular-142;207;Normal;Gligar;Terra;Voador;;Montanha;fly;1.1;64.8;65;75;105;35;65;85;86;0 1 2 3 4;sim;assets-main/models/opt/regular/207.glb
+regular-143;208;Normal;Steelix;Metal;Terra;;Caverna;burrow;9.2;400;75;85;200;55;65;30;179;0 1 2 3 4;sim;assets-main/models/opt/regular/208.glb
+regular-144;209;Normal;Snubbull;Fada;;;Povoado;land;0.6;7.8;60;80;50;40;40;30;60;0 1 2 3 4;sim;assets-main/models/opt/regular/209.glb
+regular-145;21;Normal;Spearow;Neutro;Voador;;Terreno acidentado;fly;0.3;2;40;60;30;31;31;70;52;0 1 2 3 4;sim;assets-main/models/opt/regular/21.glb
+regular-146;210;Normal;Granbull;Fada;;;Povoado;land;1.4;48.7;90;120;75;60;60;45;158;0 1 2 3 4;sim;assets-main/models/opt/regular/210.glb
+regular-147;211;Normal;Qwilfish;Água;Veneno;;Mar;aquatic;0.5;3.9;65;95;85;55;55;85;88;0 1 2 3 4;sim;assets-main/models/opt/regular/211.glb
+regular-148;212;Normal;Scizor;Inseto;Metal;;Pradaria;land;1.8;118;70;130;100;55;80;65;175;0 1 2 3 4;sim;assets-main/models/opt/regular/212.glb
+regular-149;213;Normal;Shuckle;Inseto;Terra;;Montanha;land;0.6;20.5;20;10;230;10;230;5;177;0 1 2 3 4;sim;assets-main/models/opt/regular/213.glb
+regular-150;214;Normal;Heracross;Inseto;Luta;;Floresta;land;1.5;54;80;125;75;40;95;85;175;0 1 2 3 4;sim;assets-main/models/opt/regular/214.glb
+regular-151;215;Normal;Sneasel;Sombra;Gelo;;Floresta;land;0.9;28;55;95;55;35;75;115;86;0 1 2 3 4;sim;assets-main/models/opt/regular/215.glb
+regular-152;216;Normal;Teddiursa;Neutro;;;Montanha;land;0.6;8.8;60;80;50;50;50;40;66;0 1 2 3 4;sim;assets-main/models/opt/regular/216.glb
+regular-153;217;Normal;Ursaring;Neutro;;;Montanha;land;1.8;125.8;90;130;75;75;75;55;175;0 1 2 3 4;sim;assets-main/models/opt/regular/217.glb
+regular-154;218;Normal;Slugma;Fogo;;;Montanha;land;0.7;35;40;40;40;70;40;20;50;0 1 2 3 4;sim;assets-main/models/opt/regular/218.glb
+regular-155;219;Normal;Magcargo;Fogo;Terra;;Montanha;land;0.8;55;60;50;120;90;80;30;151;0 1 2 3 4;sim;assets-main/models/opt/regular/219.glb
+regular-156;22;Normal;Fearow;Neutro;Voador;;Terreno acidentado;sky;1.2;38;65;90;65;61;61;100;155;0 1 2 3 4;sim;assets-main/models/opt/regular/22.glb
+regular-157;220;Normal;Swinub;Gelo;Terra;;Caverna;land;0.4;6.5;50;50;40;30;30;50;50;0 1 2 3 4;sim;assets-main/models/opt/regular/220.glb
+regular-158;221;Normal;Piloswine;Gelo;Terra;;Caverna;land;1.1;55.8;100;100;80;60;60;50;158;0 1 2 3 4;sim;assets-main/models/opt/regular/221.glb
+regular-159;222;Normal;Corsola;Água;Terra;;Mar;aquatic;0.6;5;65;55;95;65;95;35;144;0 1 2 3 4;sim;assets-main/models/opt/regular/222.glb
+regular-160;223;Normal;Remoraid;Água;;;Mar;aquatic;0.6;12;35;65;35;65;35;65;60;0 1 2 3 4;sim;assets-main/models/opt/regular/223.glb
+regular-161;224;Normal;Octillery;Água;;;Mar;aquatic;0.9;28.5;75;105;75;105;75;45;168;0 1 2 3 4;sim;assets-main/models/opt/regular/224.glb
+regular-162;225;Normal;Delibird;Gelo;Voador;;Montanha;fly;0.9;16;45;55;45;65;45;75;116;0 1 2 3 4;sim;assets-main/models/opt/regular/225.glb
+regular-163;226;Normal;Mantine;Água;Voador;;Mar;aquatic;2.1;220;85;40;70;80;140;70;170;0 1 2 3 4;sim;assets-main/models/opt/regular/226.glb
+regular-164;227;Normal;Skarmory;Metal;Voador;;Terreno acidentado;sky;1.7;50.5;65;80;140;40;70;70;163;0 1 2 3 4;sim;assets-main/models/opt/regular/227.glb
+regular-165;228;Normal;Houndour;Sombra;Fogo;;Terreno acidentado;land;0.6;10.8;45;60;30;80;50;65;66;0 1 2 3 4;sim;assets-main/models/opt/regular/228.glb
+regular-166;229;Normal;Houndoom;Sombra;Fogo;;Terreno acidentado;land;1.4;35;75;90;50;110;80;95;175;0 1 2 3 4;sim;assets-main/models/opt/regular/229.glb
+regular-167;23;Normal;Ekans;Veneno;;;Pradaria;land;2;6.9;35;60;44;40;54;55;58;0 1 2 3 4;sim;assets-main/models/opt/regular/23.glb
+regular-168;230;Normal;Kingdra;Água;Dragão;;Mar;aquatic;1.8;152;75;95;95;95;95;85;243;0 1 2 3 4;sim;assets-main/models/opt/regular/230.glb
+regular-169;231;Normal;Phanpy;Terra;;;Terreno acidentado;burrow;0.5;33.5;90;60;60;40;40;40;66;0 1 2 3 4;sim;assets-main/models/opt/regular/231.glb
+regular-170;232;Normal;Donphan;Terra;;;Terreno acidentado;burrow;1.1;120;90;120;120;60;60;50;175;0 1 2 3 4;sim;assets-main/models/opt/regular/232.glb
+regular-171;233;Normal;Porygon2;Neutro;;;Povoado;fly;0.6;32.5;85;80;90;105;95;60;180;0 1 2 3 4;sim;assets-main/models/opt/regular/233.glb
+regular-172;234;Normal;Stantler;Neutro;;;Floresta;land;1.4;71.2;73;95;62;85;65;85;163;0 1 2 3 4;sim;assets-main/models/opt/regular/234.glb
+regular-173;235;Normal;Smeargle;Neutro;;;Povoado;land;1.2;58;55;20;35;20;45;75;88;0 1 2 3 4;sim;assets-main/models/opt/regular/235.glb
+regular-174;236;Normal;Tyrogue;Luta;;;Povoado;land;0.7;21;35;35;35;35;35;35;42;0 1 2 3 4;sim;assets-main/models/opt/regular/236.glb
+regular-175;237;Normal;Hitmontop;Luta;;;Povoado;land;1.4;48;50;95;95;35;110;70;159;0 1 2 3 4;sim;assets-main/models/opt/regular/237.glb
+regular-176;238;Normal;Smoochum;Gelo;Psíquico;;Povoado;land;0.4;6;45;30;15;85;65;65;61;0 1 2 3 4;sim;assets-main/models/opt/regular/238.glb
+regular-177;239;Normal;Elekid;Elétrico;;;Pradaria;land;0.6;23.5;45;63;37;65;55;95;72;0 1 2 3 4;sim;assets-main/models/opt/regular/239.glb
+regular-178;24;Normal;Arbok;Veneno;;;Pradaria;land;3.5;65;60;95;69;65;79;80;157;0 1 2 3 4;sim;assets-main/models/opt/regular/24.glb
+regular-179;240;Normal;Magby;Fogo;;;Montanha;land;0.7;21.4;45;75;37;70;55;83;73;0 1 2 3 4;sim;assets-main/models/opt/regular/240.glb
+regular-180;241;Normal;Miltank;Neutro;;;Pradaria;land;1.2;75.5;95;80;105;40;70;100;172;0 1 2 3 4;sim;assets-main/models/opt/regular/241.glb
+regular-181;242;Normal;Blissey;Neutro;;;Povoado;land;1.5;46.8;255;10;10;75;135;55;608;0 1 2 3 4;sim;assets-main/models/opt/regular/242.glb
+regular-182;243;Normal;Raikou;Elétrico;;Lendário;Pradaria;land;1.9;178;90;85;75;115;100;115;261;0 1 2 3 4;sim;assets-main/models/opt/regular/243.glb
+regular-183;244;Normal;Entei;Fogo;;Lendário;Pradaria;land;2.1;198;115;115;85;90;75;100;261;0 1 2 3 4;sim;assets-main/models/opt/regular/244.glb
+regular-184;245;Normal;Suicune;Água;;Lendário;Pradaria;water;2;187;100;75;115;90;115;85;261;0 1 2 3 4;sim;assets-main/models/opt/regular/245.glb
+regular-185;246;Normal;Larvitar;Terra;;;Montanha;burrow;0.6;72;50;64;50;45;50;41;60;0 1 2 3 4;sim;assets-main/models/opt/regular/246.glb
+regular-186;247;Normal;Pupitar;Terra;;;Montanha;burrow;1.2;152;70;84;70;65;70;51;144;0 1 2 3 4;sim;assets-main/models/opt/regular/247.glb
+regular-187;248;Normal;Tyranitar;Terra;Sombra;;Montanha;land;2;202;100;134;110;95;100;61;270;0 1 2 3 4;sim;assets-main/models/opt/regular/248.glb
+regular-188;249;Normal;Lugia;Psíquico;Voador;Lendário;Raro;sky;5.2;216;106;90;130;90;154;110;306;0 1 2 3 4;sim;assets-main/models/opt/regular/249.glb
+regular-189;25;Normal;Pikachu;Elétrico;;;Floresta;land;0.4;6;35;55;40;50;50;90;112;0 1 2 3 4;sim;assets-main/models/opt/regular/25.glb
+regular-190;250;Normal;Ho-Oh;Fogo;Voador;Lendário;Raro;sky;3.8;199;106;130;90;110;154;90;306;0 1 2 3 4;sim;assets-main/models/opt/regular/250.glb
+regular-191;251;Normal;Celebi;Psíquico;Planta;Mítico;Floresta;fly;0.6;5;100;100;100;100;100;100;270;0 1 2 3 4;sim;assets-main/models/opt/regular/251.glb
+regular-192;252;Normal;Treecko;Planta;;;Floresta;land;0.5;5;40;45;35;65;55;70;62;0 1 2 3 4;sim;assets-main/models/opt/regular/252.glb
+regular-193;253;Normal;Grovyle;Planta;;;Floresta;land;0.9;21.6;50;65;45;85;65;95;142;0 1 2 3 4;sim;assets-main/models/opt/regular/253.glb
+regular-194;254;Normal;Sceptile;Planta;;;Floresta;land;1.7;52.2;70;85;65;105;85;120;239;0 1 2 3 4;sim;assets-main/models/opt/regular/254.glb
+regular-195;255;Normal;Torchic;Fogo;;;Pradaria;land;0.4;2.5;45;60;40;70;50;45;62;0 1 2 3 4;sim;assets-main/models/opt/regular/255.glb
+regular-196;256;Normal;Combusken;Fogo;Luta;;Pradaria;land;0.9;19.5;60;85;60;85;60;55;142;0 1 2 3 4;sim;assets-main/models/opt/regular/256.glb
+regular-197;257;Normal;Blaziken;Fogo;Luta;;Pradaria;land;1.9;52;80;120;70;110;70;80;239;0 1 2 3 4;sim;assets-main/models/opt/regular/257.glb
+regular-198;258;Normal;Mudkip;Água;;;Beira d’água;water;0.4;7.6;50;70;50;50;50;40;62;0 1 2 3 4;sim;assets-main/models/opt/regular/258.glb
+regular-199;259;Normal;Marshtomp;Água;Terra;;Beira d’água;water;0.7;28;70;85;70;60;70;50;142;0 1 2 3 4;sim;assets-main/models/opt/regular/259.glb
+regular-200;26;Normal;Raichu;Elétrico;;;Floresta;land;0.8;30;60;90;55;90;80;110;218;0 1 2 3 4;sim;assets-main/models/opt/regular/26.glb
+regular-201;260;Normal;Swampert;Água;Terra;;Beira d’água;water;1.5;81.9;100;110;90;85;90;60;241;0 1 2 3 4;sim;assets-main/models/opt/regular/260.glb
+regular-202;261;Normal;Poochyena;Sombra;;;Pradaria;land;0.5;13.6;35;55;35;30;30;35;56;0 1 2 3 4;sim;assets-main/models/opt/regular/261.glb
+regular-203;262;Normal;Mightyena;Sombra;;;Pradaria;land;1;37;70;90;70;60;60;70;147;0 1 2 3 4;sim;assets-main/models/opt/regular/262.glb
+regular-204;263;Normal;Zigzagoon;Neutro;;;Pradaria;land;0.4;17.5;38;30;41;30;41;60;56;0 1 2 3 4;sim;assets-main/models/opt/regular/263.glb
+regular-205;264;Normal;Linoone;Neutro;;;Pradaria;land;0.5;32.5;78;70;61;50;61;100;147;0 1 2 3 4;sim;assets-main/models/opt/regular/264.glb
+regular-206;265;Normal;Wurmple;Inseto;;;Floresta;land;0.3;3.6;45;45;35;20;30;20;56;0 1 2 3 4;sim;assets-main/models/opt/regular/265.glb
+regular-207;266;Normal;Silcoon;Inseto;;;Floresta;land;0.6;10;50;35;55;25;25;15;72;0 1 2 3 4;sim;assets-main/models/opt/regular/266.glb
+regular-208;267;Normal;Beautifly;Inseto;Voador;;Floresta;fly;1;28.4;60;70;50;100;50;65;178;0 1 2 3 4;sim;assets-main/models/opt/regular/267.glb
+regular-209;268;Normal;Cascoon;Inseto;;;Floresta;land;0.7;11.5;50;35;55;25;25;15;72;0 1 2 3 4;sim;assets-main/models/opt/regular/268.glb
+regular-210;269;Normal;Dustox;Inseto;Veneno;;Floresta;fly;1.2;31.6;60;50;70;50;90;65;173;0 1 2 3 4;sim;assets-main/models/opt/regular/269.glb
+regular-211;27;Normal;Sandshrew;Terra;;;Terreno acidentado;burrow;0.6;12;50;75;85;20;30;40;60;0 1 2 3 4;sim;assets-main/models/opt/regular/27.glb
+regular-212;270;Normal;Lotad;Água;Planta;;Beira d’água;water;0.5;2.6;40;30;30;40;50;30;44;0 1 2 3 4;sim;assets-main/models/opt/regular/270.glb
+regular-213;271;Normal;Lombre;Água;Planta;;Beira d’água;water;1.2;32.5;60;50;50;60;70;50;119;0 1 2 3 4;sim;assets-main/models/opt/regular/271.glb
+regular-214;272;Normal;Ludicolo;Água;Planta;;Beira d’água;water;1.5;55;80;70;70;90;100;70;216;0 1 2 3 4;sim;assets-main/models/opt/regular/272.glb
+regular-215;273;Normal;Seedot;Planta;;;Floresta;land;0.5;4;40;40;50;30;30;30;44;0 1 2 3 4;sim;assets-main/models/opt/regular/273.glb
+regular-216;274;Normal;Nuzleaf;Planta;Sombra;;Floresta;land;1;28;70;70;40;60;40;60;119;0 1 2 3 4;sim;assets-main/models/opt/regular/274.glb
+regular-217;275;Normal;Shiftry;Planta;Sombra;;Floresta;land;1.3;59.6;90;100;60;90;60;80;216;0 1 2 3 4;sim;assets-main/models/opt/regular/275.glb
+regular-218;276;Normal;Taillow;Neutro;Voador;;Pradaria;fly;0.3;2.3;40;55;30;30;30;85;54;0 1 2 3 4;sim;assets-main/models/opt/regular/276.glb
+regular-219;277;Normal;Swellow;Neutro;Voador;;Pradaria;sky;0.7;19.8;60;85;60;75;50;125;159;0 1 2 3 4;sim;assets-main/models/opt/regular/277.glb
+regular-220;278;Normal;Wingull;Água;Voador;;Mar;fly;0.6;9.5;40;30;30;55;30;85;54;0 1 2 3 4;sim;assets-main/models/opt/regular/278.glb
+regular-221;279;Normal;Pelipper;Água;Voador;;Mar;fly;1.2;28;60;50;100;95;70;65;154;0 1 2 3 4;sim;assets-main/models/opt/regular/279.glb
+regular-222;28;Normal;Sandslash;Terra;;;Terreno acidentado;burrow;1;29.5;75;100;110;45;55;65;158;0 1 2 3 4;sim;assets-main/models/opt/regular/28.glb
+regular-223;280;Normal;Ralts;Psíquico;Fada;;Povoado;land;0.4;6.6;28;25;25;45;35;40;40;0 1 2 3 4;sim;assets-main/models/opt/regular/280.glb
+regular-224;281;Normal;Kirlia;Psíquico;Fada;;Povoado;land;0.8;20.2;38;35;35;65;55;50;97;0 1 2 3 4;sim;assets-main/models/opt/regular/281.glb
+regular-225;282;Normal;Gardevoir;Psíquico;Fada;;Povoado;land;1.6;48.4;68;65;65;125;115;80;233;0 1 2 3 4;sim;assets-main/models/opt/regular/282.glb
+regular-226;283;Normal;Surskit;Inseto;Água;;Beira d’água;water;0.5;1.7;40;30;32;50;52;65;54;0 1 2 3 4;sim;assets-main/models/opt/regular/283.glb
+regular-227;284;Normal;Masquerain;Inseto;Voador;;Beira d’água;fly;0.8;3.6;70;60;62;100;82;80;159;0 1 2 3 4;sim;assets-main/models/opt/regular/284.glb
+regular-228;285;Normal;Shroomish;Planta;;;Floresta;land;0.4;4.5;60;40;60;40;60;35;59;0 1 2 3 4;sim;assets-main/models/opt/regular/285.glb
+regular-229;286;Normal;Breloom;Planta;Luta;;Floresta;land;1.2;39.2;60;130;80;60;60;70;161;0 1 2 3 4;sim;assets-main/models/opt/regular/286.glb
+regular-230;287;Normal;Slakoth;Neutro;;;Floresta;land;0.8;24;60;60;60;35;35;30;56;0 1 2 3 4;sim;assets-main/models/opt/regular/287.glb
+regular-231;288;Normal;Vigoroth;Neutro;;;Floresta;land;1.4;46.5;80;80;80;55;55;90;154;0 1 2 3 4;sim;assets-main/models/opt/regular/288.glb
+regular-232;289;Normal;Slaking;Neutro;;;Floresta;land;2;130.5;150;160;100;95;65;100;252;0 1 2 3 4;sim;assets-main/models/opt/regular/289.glb
+regular-233;29;Normal;Nidoran♀;Veneno;;;Pradaria;land;0.4;7;55;47;52;40;40;41;55;0 1 2 3 4;sim;assets-main/models/opt/regular/29.glb
+regular-234;290;Normal;Nincada;Inseto;Terra;;Floresta;burrow;0.5;5.5;31;45;90;30;30;40;53;0 1 2 3 4;sim;assets-main/models/opt/regular/290.glb
+regular-235;291;Normal;Ninjask;Inseto;Voador;;Floresta;fly;0.8;12;61;90;45;50;50;160;160;0 1 2 3 4;sim;assets-main/models/opt/regular/291.glb
+regular-236;292;Normal;Shedinja;Inseto;Fantasma;;Floresta;land;0.8;1.2;1;90;45;30;30;40;83;0 1 2 3 4;sim;assets-main/models/opt/regular/292.glb
+regular-237;293;Normal;Whismur;Neutro;;;Caverna;land;0.6;16.3;64;51;23;51;23;28;48;0 1 2 3 4;sim;assets-main/models/opt/regular/293.glb
+regular-238;294;Normal;Loudred;Neutro;;;Caverna;land;1;40.5;84;71;43;71;43;48;126;0 1 2 3 4;sim;assets-main/models/opt/regular/294.glb
+regular-239;295;Normal;Exploud;Neutro;;;Caverna;land;1.5;84;104;91;63;91;73;68;221;0 1 2 3 4;sim;assets-main/models/opt/regular/295.glb
+regular-240;296;Normal;Makuhita;Luta;;;Montanha;land;1;86.4;72;60;30;20;30;25;47;0 1 2 3 4;sim;assets-main/models/opt/regular/296.glb
+regular-241;297;Normal;Hariyama;Luta;;;Montanha;land;2.3;253.8;144;120;60;40;60;50;166;0 1 2 3 4;sim;assets-main/models/opt/regular/297.glb
+regular-242;298;Normal;Azurill;Neutro;Fada;;Beira d’água;land;0.2;2;50;20;40;20;40;20;38;0 1 2 3 4;sim;assets-main/models/opt/regular/298.glb
+regular-243;299;Normal;Nosepass;Terra;;;Caverna;land;1;97;30;45;135;45;90;30;75;0 1 2 3 4;sim;assets-main/models/opt/regular/299.glb
+regular-244;3;Normal;Venusaur;Planta;Veneno;;Pradaria;land;2;100;80;82;83;100;100;80;236;0 1 2 3 4;sim;assets-main/models/opt/regular/3.glb
+regular-245;30;Normal;Nidorina;Veneno;;;Pradaria;land;0.8;20;70;62;67;55;55;56;128;0 1 2 3 4;sim;assets-main/models/opt/regular/30.glb
+regular-246;300;Normal;Skitty;Neutro;;;Floresta;land;0.6;11;50;45;45;35;35;50;52;0 1 2 3 4;sim;assets-main/models/opt/regular/300.glb
+regular-247;301;Normal;Delcatty;Neutro;;;Floresta;land;1.1;32.6;70;65;65;55;55;90;140;0 1 2 3 4;sim;assets-main/models/opt/regular/301.glb
+regular-248;302;Normal;Sableye;Sombra;Fantasma;;Caverna;land;0.5;11;50;75;75;65;65;50;133;0 1 2 3 4;sim;assets-main/models/opt/regular/302.glb
+regular-249;303;Normal;Mawile;Metal;Fada;;Caverna;land;0.6;11.5;50;85;85;55;55;50;133;0 1 2 3 4;sim;assets-main/models/opt/regular/303.glb
+regular-250;304;Normal;Aron;Metal;Terra;;Montanha;land;0.4;60;50;70;100;40;40;30;66;0 1 2 3 4;sim;assets-main/models/opt/regular/304.glb
+regular-251;305;Normal;Lairon;Metal;Terra;;Montanha;land;0.9;120;60;90;140;50;50;40;151;0 1 2 3 4;sim;assets-main/models/opt/regular/305.glb
+regular-252;306;Normal;Aggron;Metal;Terra;;Montanha;land;2.1;360;70;110;180;60;60;50;239;0 1 2 3 4;sim;assets-main/models/opt/regular/306.glb
+regular-253;307;Normal;Meditite;Luta;Psíquico;;Montanha;land;0.6;11.2;30;40;55;40;55;60;56;0 1 2 3 4;sim;assets-main/models/opt/regular/307.glb
+regular-254;308;Normal;Medicham;Luta;Psíquico;;Montanha;land;1.3;31.5;60;60;75;60;75;80;144;0 1 2 3 4;sim;assets-main/models/opt/regular/308.glb
+regular-255;309;Normal;Electrike;Elétrico;;;Pradaria;land;0.6;15.2;40;45;40;65;40;65;59;0 1 2 3 4;sim;assets-main/models/opt/regular/309.glb
+regular-256;31;Normal;Nidoqueen;Veneno;Terra;;Pradaria;land;1.3;60;90;92;87;75;85;76;227;0 1 2 3 4;sim;assets-main/models/opt/regular/31.glb
+regular-257;310;Normal;Manectric;Elétrico;;;Pradaria;land;1.5;40.2;70;75;60;105;60;105;166;0 1 2 3 4;sim;assets-main/models/opt/regular/310.glb
+regular-258;311;Normal;Plusle;Elétrico;;;Pradaria;land;0.4;4.2;60;50;40;85;75;95;142;0 1 2 3 4;sim;assets-main/models/opt/regular/311.glb
+regular-259;312;Normal;Minun;Elétrico;;;Pradaria;land;0.4;4.2;60;40;50;75;85;95;142;0 1 2 3 4;sim;assets-main/models/opt/regular/312.glb
+regular-260;313;Normal;Volbeat;Inseto;;;Floresta;land;0.7;17.7;65;73;75;47;85;85;151;0 1 2 3 4;sim;assets-main/models/opt/regular/313.glb
+regular-261;314;Normal;Illumise;Inseto;;;Floresta;land;0.6;17.7;65;47;75;73;85;85;151;0 1 2 3 4;sim;assets-main/models/opt/regular/314.glb
+regular-262;315;Normal;Roselia;Planta;Veneno;;Pradaria;land;0.3;2;50;60;45;100;80;65;140;0 1 2 3 4;sim;assets-main/models/opt/regular/315.glb
+regular-263;316;Normal;Gulpin;Veneno;;;Pradaria;land;0.4;10.3;70;43;53;43;53;40;60;0 1 2 3 4;sim;assets-main/models/opt/regular/316.glb
+regular-264;317;Normal;Swalot;Veneno;;;Pradaria;land;1.7;80;100;73;83;73;83;55;163;0 1 2 3 4;sim;assets-main/models/opt/regular/317.glb
+regular-265;318;Normal;Carvanha;Água;Sombra;;Mar;aquatic;0.8;20.8;45;90;20;65;20;65;61;0 1 2 3 4;sim;assets-main/models/opt/regular/318.glb
+regular-266;319;Normal;Sharpedo;Água;Sombra;;Mar;aquatic;1.8;88.8;70;120;40;95;40;95;161;0 1 2 3 4;sim;assets-main/models/opt/regular/319.glb
+regular-267;32;Normal;Nidoran♂;Veneno;;;Pradaria;land;0.5;9;46;57;40;40;40;50;55;0 1 2 3 4;sim;assets-main/models/opt/regular/32.glb
+regular-268;320;Normal;Wailmer;Água;;;Mar;aquatic;2;130;130;70;35;70;35;60;80;0 1 2 3 4;sim;assets-main/models/opt/regular/320.glb
+regular-269;321;Normal;Wailord;Água;;;Mar;aquatic;14.5;398;170;90;45;90;45;60;175;0 1 2 3 4;sim;assets-main/models/opt/regular/321.glb
+regular-270;322;Normal;Numel;Fogo;Terra;;Montanha;land;0.7;24;60;60;40;65;45;35;61;0 1 2 3 4;sim;assets-main/models/opt/regular/322.glb
+regular-271;323;Normal;Camerupt;Fogo;Terra;;Montanha;land;1.9;220;70;100;70;105;75;40;161;0 1 2 3 4;sim;assets-main/models/opt/regular/323.glb
+regular-272;324;Normal;Torkoal;Fogo;;;Montanha;land;0.5;80.4;70;85;140;85;70;20;165;0 1 2 3 4;sim;assets-main/models/opt/regular/324.glb
+regular-273;325;Normal;Spoink;Psíquico;;;Montanha;land;0.7;30.6;60;25;35;70;80;60;66;0 1 2 3 4;sim;assets-main/models/opt/regular/325.glb
+regular-274;326;Normal;Grumpig;Psíquico;;;Montanha;land;0.9;71.5;80;45;65;90;110;80;165;0 1 2 3 4;sim;assets-main/models/opt/regular/326.glb
+regular-275;327;Normal;Spinda;Neutro;;;Montanha;land;1.1;5;60;60;60;60;60;60;126;0 1 2 3 4;sim;assets-main/models/opt/regular/327.glb
+regular-276;328;Normal;Trapinch;Terra;;;Terreno acidentado;burrow;0.7;15;45;100;45;45;45;10;58;0 1 2 3 4;sim;assets-main/models/opt/regular/328.glb
+regular-277;329;Normal;Vibrava;Terra;Dragão;;Terreno acidentado;fly;1.1;15.3;50;70;50;50;50;70;119;0 1 2 3 4;sim;assets-main/models/opt/regular/329.glb
+regular-278;33;Normal;Nidorino;Veneno;;;Pradaria;land;0.9;19.5;61;72;57;55;55;65;128;0 1 2 3 4;sim;assets-main/models/opt/regular/33.glb
+regular-279;330;Normal;Flygon;Terra;Dragão;;Terreno acidentado;sky;2;82;80;100;80;80;80;100;234;0 1 2 3 4;sim;assets-main/models/opt/regular/330.glb
+regular-280;331;Normal;Cacnea;Planta;;;Terreno acidentado;land;0.4;51.3;50;85;40;85;40;35;67;0 1 2 3 4;sim;assets-main/models/opt/regular/331.glb
+regular-281;332;Normal;Cacturne;Planta;Sombra;;Terreno acidentado;land;1.3;77.4;70;115;60;115;60;55;166;0 1 2 3 4;sim;assets-main/models/opt/regular/332.glb
+regular-282;333;Normal;Swablu;Neutro;Voador;;Floresta;fly;0.4;1.2;45;40;60;40;75;50;62;0 1 2 3 4;sim;assets-main/models/opt/regular/333.glb
+regular-283;334;Normal;Altaria;Dragão;Voador;;Floresta;sky;1.1;20.6;75;70;90;70;105;80;172;0 1 2 3 4;sim;assets-main/models/opt/regular/334.glb
+regular-284;335;Normal;Zangoose;Neutro;;;Pradaria;land;1.3;40.3;73;115;60;60;60;90;160;0 1 2 3 4;sim;assets-main/models/opt/regular/335.glb
+regular-285;336;Normal;Seviper;Veneno;;;Pradaria;land;2.7;52.5;73;100;60;100;60;65;160;0 1 2 3 4;sim;assets-main/models/opt/regular/336.glb
+regular-286;337;Normal;Lunatone;Terra;Psíquico;;Caverna;fly;1;168;90;55;65;95;85;70;161;0 1 2 3 4;sim;assets-main/models/opt/regular/337.glb
+regular-287;338;Normal;Solrock;Terra;Psíquico;;Caverna;fly;1.2;154;90;95;85;55;65;70;161;0 1 2 3 4;sim;assets-main/models/opt/regular/338.glb
+regular-288;339;Normal;Barboach;Água;Terra;;Beira d’água;aquatic;0.4;1.9;50;48;43;46;41;60;58;0 1 2 3 4;sim;assets-main/models/opt/regular/339.glb
+regular-289;34;Normal;Nidoking;Veneno;Terra;;Pradaria;land;1.4;62;81;102;77;85;75;85;227;0 1 2 3 4;sim;assets-main/models/opt/regular/34.glb
+regular-290;340;Normal;Whiscash;Água;Terra;;Beira d’água;aquatic;0.9;23.6;110;78;73;76;71;60;164;0 1 2 3 4;sim;assets-main/models/opt/regular/340.glb
+regular-291;341;Normal;Corphish;Água;;;Beira d’água;water;0.6;11.5;43;80;65;50;35;35;62;0 1 2 3 4;sim;assets-main/models/opt/regular/341.glb
+regular-292;342;Normal;Crawdaunt;Água;Sombra;;Beira d’água;water;1.1;32.8;63;120;85;90;55;55;164;0 1 2 3 4;sim;assets-main/models/opt/regular/342.glb
+regular-293;343;Normal;Baltoy;Terra;Psíquico;;Terreno acidentado;land;0.5;21.5;40;40;55;40;70;55;60;0 1 2 3 4;sim;assets-main/models/opt/regular/343.glb
+regular-294;344;Normal;Claydol;Terra;Psíquico;;Terreno acidentado;fly;1.5;108;60;70;105;70;120;75;175;0 1 2 3 4;sim;assets-main/models/opt/regular/344.glb
+regular-295;345;Normal;Lileep;Terra;Planta;;Mar;land;1;23.8;66;41;77;61;87;23;71;0 1 2 3 4;sim;assets-main/models/opt/regular/345.glb
+regular-296;346;Normal;Cradily;Terra;Planta;;Mar;land;1.5;60.4;86;81;97;81;107;43;173;0 1 2 3 4;sim;assets-main/models/opt/regular/346.glb
+regular-297;347;Normal;Anorith;Terra;Inseto;;Beira d’água;land;0.7;12.5;45;95;50;40;50;75;71;0 1 2 3 4;sim;assets-main/models/opt/regular/347.glb
+regular-298;348;Normal;Armaldo;Terra;Inseto;;Beira d’água;land;1.5;68.2;75;125;100;70;80;45;173;0 1 2 3 4;sim;assets-main/models/opt/regular/348.glb
+regular-299;349;Normal;Feebas;Água;;;Beira d’água;aquatic;0.6;7.4;20;15;20;10;55;80;40;0 1 2 3 4;sim;assets-main/models/opt/regular/349.glb
+regular-300;35;Normal;Clefairy;Fada;;;Montanha;land;0.6;7.5;70;45;48;60;65;35;113;0 1 2 3 4;sim;assets-main/models/opt/regular/35.glb
+regular-301;350;Normal;Milotic;Água;;;Beira d’água;aquatic;6.2;162;95;60;79;100;125;81;189;0 1 2 3 4;sim;assets-main/models/opt/regular/350.glb
+regular-302;351;Normal;Castform;Neutro;;;Pradaria;fly;0.3;0.8;70;70;70;70;70;70;147;0 1 2 3 4;sim;assets-main/models/opt/regular/351.glb
+regular-303;352;Normal;Kecleon;Neutro;;;Floresta;land;1;22;60;90;70;60;120;40;154;0 1 2 3 4;sim;assets-main/models/opt/regular/352.glb
+regular-304;353;Normal;Shuppet;Fantasma;;;Povoado;land;0.6;2.3;44;75;35;63;33;45;59;0 1 2 3 4;sim;assets-main/models/opt/regular/353.glb
+regular-305;354;Normal;Banette;Fantasma;;;Povoado;land;1.1;12.5;64;115;65;83;63;65;159;0 1 2 3 4;sim;assets-main/models/opt/regular/354.glb
+regular-306;355;Normal;Duskull;Fantasma;;;Floresta;fly;0.8;15;20;40;90;30;90;25;59;0 1 2 3 4;sim;assets-main/models/opt/regular/355.glb
+regular-307;356;Normal;Dusclops;Fantasma;;;Floresta;land;1.6;30.6;40;70;130;60;130;25;159;0 1 2 3 4;sim;assets-main/models/opt/regular/356.glb
+regular-308;357;Normal;Tropius;Planta;Voador;;Floresta;fly;2;100;99;68;83;72;87;51;161;0 1 2 3 4;sim;assets-main/models/opt/regular/357.glb
+regular-309;358;Normal;Chimecho;Psíquico;;;Pradaria;fly;0.6;1;75;50;80;95;90;65;159;0 1 2 3 4;sim;assets-main/models/opt/regular/358.glb
+regular-310;359;Normal;Absol;Sombra;;;Montanha;land;1.2;47;65;130;60;75;60;75;163;0 1 2 3 4;sim;assets-main/models/opt/regular/359.glb
+regular-311;36;Normal;Clefable;Fada;;;Montanha;land;1.3;40;95;70;73;95;90;60;217;0 1 2 3 4;sim;assets-main/models/opt/regular/36.glb
+regular-312;360;Normal;Wynaut;Psíquico;;;Caverna;land;0.6;14;95;23;48;23;48;23;52;0 1 2 3 4;sim;assets-main/models/opt/regular/360.glb
+regular-313;361;Normal;Snorunt;Gelo;;;Caverna;land;0.7;16.8;50;50;50;50;50;50;60;0 1 2 3 4;sim;assets-main/models/opt/regular/361.glb
+regular-314;362;Normal;Glalie;Gelo;;;Caverna;land;1.5;256.5;80;80;80;80;80;80;168;0 1 2 3 4;sim;assets-main/models/opt/regular/362.glb
+regular-315;363;Normal;Spheal;Gelo;Água;;Mar;water;0.8;39.5;70;40;50;55;50;25;58;0 1 2 3 4;sim;assets-main/models/opt/regular/363.glb
+regular-316;364;Normal;Sealeo;Gelo;Água;;Mar;water;1.1;87.6;90;60;70;75;70;45;144;0 1 2 3 4;sim;assets-main/models/opt/regular/364.glb
+regular-317;365;Normal;Walrein;Gelo;Água;;Mar;water;1.4;150.6;110;80;90;95;90;65;239;0 1 2 3 4;sim;assets-main/models/opt/regular/365.glb
+regular-318;366;Normal;Clamperl;Água;;;Mar;aquatic;0.4;52.5;35;64;85;74;55;32;69;0 1 2 3 4;sim;assets-main/models/opt/regular/366.glb
+regular-319;367;Normal;Huntail;Água;;;Mar;aquatic;1.7;27;55;104;105;94;75;52;170;0 1 2 3 4;sim;assets-main/models/opt/regular/367.glb
+regular-320;368;Normal;Gorebyss;Água;;;Mar;aquatic;1.8;22.6;55;84;105;114;75;52;170;0 1 2 3 4;sim;assets-main/models/opt/regular/368.glb
+regular-321;369;Normal;Relicanth;Água;Terra;;Mar;aquatic;1;23.4;100;90;130;45;65;55;170;0 1 2 3 4;sim;assets-main/models/opt/regular/369.glb
+regular-322;37;Normal;Vulpix;Fogo;;;Pradaria;land;0.6;9.9;38;41;40;50;65;65;60;0 1 2 3 4;sim;assets-main/models/opt/regular/37.glb
+regular-323;370;Normal;Luvdisc;Água;;;Mar;aquatic;0.6;8.7;43;30;55;40;65;97;116;0 1 2 3 4;sim;assets-main/models/opt/regular/370.glb
+regular-324;371;Normal;Bagon;Dragão;;;Terreno acidentado;land;0.6;42.1;45;75;60;40;30;50;60;0 1 2 3 4;sim;assets-main/models/opt/regular/371.glb
+regular-325;372;Normal;Shelgon;Dragão;;;Terreno acidentado;land;1.1;110.5;65;95;100;60;50;50;147;0 1 2 3 4;sim;assets-main/models/opt/regular/372.glb
+regular-326;373;Normal;Salamence;Dragão;Voador;;Terreno acidentado;sky;1.5;102.6;95;135;80;110;80;100;270;0 1 2 3 4;sim;assets-main/models/opt/regular/373.glb
+regular-327;374;Normal;Beldum;Metal;Psíquico;;Terreno acidentado;fly;0.6;95.2;40;55;80;35;60;30;60;0 1 2 3 4;sim;assets-main/models/opt/regular/374.glb
+regular-328;375;Normal;Metang;Metal;Psíquico;;Terreno acidentado;fly;1.2;202.5;60;75;100;55;80;50;147;0 1 2 3 4;sim;assets-main/models/opt/regular/375.glb
+regular-329;376;Normal;Metagross;Metal;Psíquico;;Terreno acidentado;land;1.6;550;80;135;130;95;90;70;270;0 1 2 3 4;sim;assets-main/models/opt/regular/376.glb
+regular-330;377;Normal;Regirock;Terra;;Lendário;Caverna;land;1.7;230;80;100;200;50;100;50;261;0 1 2 3 4;sim;assets-main/models/opt/regular/377.glb
+regular-331;378;Normal;Regice;Gelo;;Lendário;Caverna;land;1.8;175;80;50;100;100;200;50;261;0 1 2 3 4;sim;assets-main/models/opt/regular/378.glb
+regular-332;379;Normal;Registeel;Metal;;Lendário;Caverna;land;1.9;205;80;75;150;75;150;50;261;0 1 2 3 4;sim;assets-main/models/opt/regular/379.glb
+regular-333;38;Normal;Ninetales;Fogo;;;Pradaria;land;1.1;19.9;73;76;75;81;100;100;177;0 1 2 3 4;sim;assets-main/models/opt/regular/38.glb
+regular-334;380;Normal;Latias;Dragão;Psíquico;Lendário;Beira d’água;sky;1.4;40;80;80;90;110;130;110;270;0 1 2 3 4;sim;assets-main/models/opt/regular/380.glb
+regular-335;381;Normal;Latios;Dragão;Psíquico;Lendário;Beira d’água;sky;2;60;80;90;80;130;110;110;270;0 1 2 3 4;sim;assets-main/models/opt/regular/381.glb
+regular-336;382;Normal;Kyogre;Água;;Lendário;Mar;aquatic;4.5;352;100;100;90;150;140;90;302;0 1 2 3 4;sim;assets-main/models/opt/regular/382.glb
+regular-337;383;Normal;Groudon;Terra;;Lendário;Terreno acidentado;burrow;3.5;950;100;150;140;100;90;90;302;0 1 2 3 4;sim;assets-main/models/opt/regular/383.glb
+regular-338;384;Normal;Rayquaza;Dragão;Voador;Lendário;Raro;sky;7;206.5;105;150;90;150;90;95;306;0 1 2 3 4;sim;assets-main/models/opt/regular/384.glb
+regular-339;385;Normal;Jirachi;Metal;Psíquico;Mítico;Montanha;fly;0.3;1.1;100;100;100;100;100;100;270;0 1 2 3 4;sim;assets-main/models/opt/regular/385.glb
+regular-340;386;Normal;Deoxys;Psíquico;;Mítico;Raro;fly;1.7;60.8;50;150;50;150;50;150;270;0 1 2 3 4;sim;assets-main/models/opt/regular/386.glb
+regular-341;387;Normal;Turtwig;Planta;;;;land;0.4;10.2;55;68;64;45;55;31;64;0 1 2 3 4;sim;assets-main/models/opt/regular/387.glb
+regular-342;388;Normal;Grotle;Planta;;;;land;1.1;97;75;89;85;55;65;36;142;0 1 2 3 4;sim;assets-main/models/opt/regular/388.glb
+regular-343;389;Normal;Torterra;Planta;Terra;;;land;2.2;310;95;109;105;75;85;56;236;0 1 2 3 4;sim;assets-main/models/opt/regular/389.glb
+regular-344;39;Normal;Jigglypuff;Neutro;Fada;;Pradaria;land;0.5;5.5;115;45;20;45;25;20;95;0 1 2 3 4;sim;assets-main/models/opt/regular/39.glb
+regular-345;390;Normal;Chimchar;Fogo;;;;land;0.5;6.2;44;58;44;58;44;61;62;0 1 2 3 4;sim;assets-main/models/opt/regular/390.glb
+regular-346;391;Normal;Monferno;Fogo;Luta;;;land;0.9;22;64;78;52;78;52;81;142;0 1 2 3 4;sim;assets-main/models/opt/regular/391.glb
+regular-347;392;Normal;Infernape;Fogo;Luta;;;land;1.2;55;76;104;71;104;71;108;240;0 1 2 3 4;sim;assets-main/models/opt/regular/392.glb
+regular-348;393;Normal;Piplup;Água;;;;water;0.4;5.2;53;51;53;61;56;40;63;0 1 2 3 4;sim;assets-main/models/opt/regular/393.glb
+regular-349;394;Normal;Prinplup;Água;;;;water;0.8;23;64;66;68;81;76;50;142;0 1 2 3 4;sim;assets-main/models/opt/regular/394.glb
+regular-350;395;Normal;Empoleon;Água;Metal;;;water;1.7;84.5;84;86;88;111;101;60;239;0 1 2 3 4;sim;assets-main/models/opt/regular/395.glb
+regular-351;396;Normal;Starly;Neutro;Voador;;;fly;0.3;2;40;55;30;30;30;60;49;0 1 2 3 4;sim;assets-main/models/opt/regular/396.glb
+regular-352;397;Normal;Staravia;Neutro;Voador;;;fly;0.6;15.5;55;75;50;40;40;80;119;0 1 2 3 4;sim;assets-main/models/opt/regular/397.glb
+regular-353;398;Normal;Staraptor;Neutro;Voador;;;sky;1.2;24.9;85;120;70;50;60;100;218;0 1 2 3 4;sim;assets-main/models/opt/regular/398.glb
+regular-354;399;Normal;Bidoof;Neutro;;;;land;0.5;20;59;45;40;35;40;31;50;0 1 2 3 4;sim;assets-main/models/opt/regular/399.glb
+regular-355;4;Normal;Charmander;Fogo;;;Montanha;land;0.6;8.5;39;52;43;60;50;65;62;0 1 2 3 4;sim;assets-main/models/opt/regular/4.glb
+regular-356;40;Normal;Wigglytuff;Neutro;Fada;;Pradaria;land;1;12;140;70;45;85;50;45;196;0 1 2 3 4;sim;assets-main/models/opt/regular/40.glb
+regular-357;400;Normal;Bibarel;Neutro;Água;;;water;1;31.5;79;85;60;55;60;71;144;0 1 2 3 4;sim;assets-main/models/opt/regular/400.glb
+regular-358;401;Normal;Kricketot;Inseto;;;;land;0.3;2.2;37;25;41;25;41;25;39;0 1 2 3 4;sim;assets-main/models/opt/regular/401.glb
+regular-359;402;Normal;Kricketune;Inseto;;;;land;1;25.5;77;85;51;55;51;65;134;0 1 2 3 4;sim;assets-main/models/opt/regular/402.glb
+regular-360;403;Normal;Shinx;Elétrico;;;;land;0.5;9.5;45;65;34;40;34;45;53;0 1 2 3 4;sim;assets-main/models/opt/regular/403.glb
+regular-361;404;Normal;Luxio;Elétrico;;;;land;0.9;30.5;60;85;49;60;49;60;127;0 1 2 3 4;sim;assets-main/models/opt/regular/404.glb
+regular-362;405;Normal;Luxray;Elétrico;;;;land;1.4;42;80;120;79;95;79;70;235;0 1 2 3 4;sim;assets-main/models/opt/regular/405.glb
+regular-363;406;Normal;Budew;Planta;Veneno;;;land;0.2;1.2;40;30;35;50;70;55;56;0 1 2 3 4;sim;assets-main/models/opt/regular/406.glb
+regular-364;407;Normal;Roserade;Planta;Veneno;;;land;0.9;14.5;60;70;65;125;105;90;232;0 1 2 3 4;sim;assets-main/models/opt/regular/407.glb
+regular-365;408;Normal;Cranidos;Terra;;;;land;0.9;31.5;67;125;40;30;30;58;70;0 1 2 3 4;sim;assets-main/models/opt/regular/408.glb
+regular-366;409;Normal;Rampardos;Terra;;;;land;1.6;102.5;97;165;60;65;50;58;173;0 1 2 3 4;sim;assets-main/models/opt/regular/409.glb
+regular-367;41;Normal;Zubat;Veneno;Voador;;Caverna;fly;0.8;7.5;40;45;35;30;40;55;49;0 1 2 3 4;sim;assets-main/models/opt/regular/41.glb
+regular-368;410;Normal;Shieldon;Terra;Metal;;;land;0.5;57;30;42;118;42;88;30;70;0 1 2 3 4;sim;assets-main/models/opt/regular/410.glb
+regular-369;411;Normal;Bastiodon;Terra;Metal;;;land;1.3;149.5;60;52;168;47;138;30;173;0 1 2 3 4;sim;assets-main/models/opt/regular/411.glb
+regular-370;412;Normal;Burmy;Inseto;;;;land;0.2;3.4;40;29;45;29;45;36;45;0 1 2 3 4;sim;assets-main/models/opt/regular/412.glb
+regular-371;413;Normal;Wormadam;Inseto;Planta;;;land;0.5;6.5;60;59;85;79;105;36;148;0 1 2 3 4;sim;assets-main/models/opt/regular/413.glb
+regular-372;414;Normal;Mothim;Inseto;Voador;;;fly;0.9;23.3;70;94;50;94;50;66;148;0 1 2 3 4;sim;assets-main/models/opt/regular/414.glb
+regular-373;415;Normal;Combee;Inseto;Voador;;;fly;0.3;5.5;30;30;42;30;42;70;49;0 1 2 3 4;sim;assets-main/models/opt/regular/415.glb
+regular-374;416;Normal;Vespiquen;Inseto;Voador;;;fly;1.2;38.5;70;80;102;80;102;40;166;0 1 2 3 4;sim;assets-main/models/opt/regular/416.glb
+regular-375;417;Normal;Pachirisu;Elétrico;;;;land;0.4;3.9;60;45;70;45;90;95;142;0 1 2 3 4;sim;assets-main/models/opt/regular/417.glb
+regular-376;418;Normal;Buizel;Água;;;;water;0.7;29.5;55;65;35;60;30;85;66;0 1 2 3 4;sim;assets-main/models/opt/regular/418.glb
+regular-377;419;Normal;Floatzel;Água;;;;water;1.1;33.5;85;105;55;85;50;115;173;0 1 2 3 4;sim;assets-main/models/opt/regular/419.glb
+regular-378;42;Normal;Golbat;Veneno;Voador;;Caverna;fly;1.6;55;75;80;70;65;75;90;159;0 1 2 3 4;sim;assets-main/models/opt/regular/42.glb
+regular-379;420;Normal;Cherubi;Planta;;;;land;0.4;3.3;45;35;45;62;53;35;55;0 1 2 3 4;sim;assets-main/models/opt/regular/420.glb
+regular-380;421;Normal;Cherrim;Planta;;;;land;0.5;9.3;70;60;70;87;78;85;158;0 1 2 3 4;sim;assets-main/models/opt/regular/421.glb
+regular-381;422;Normal;Shellos;Água;;;;water;0.3;6.3;76;48;48;57;62;34;65;0 1 2 3 4;sim;assets-main/models/opt/regular/422.glb
+regular-382;423;Normal;Gastrodon;Água;Terra;;;water;0.9;29.9;111;83;68;92;82;39;166;0 1 2 3 4;sim;assets-main/models/opt/regular/423.glb
+regular-383;424;Normal;Ambipom;Neutro;;;;land;1.2;20.3;75;100;66;60;66;115;169;0 1 2 3 4;sim;assets-main/models/opt/regular/424.glb
+regular-384;425;Normal;Drifloon;Fantasma;Voador;;;fly;0.4;1.2;90;50;34;60;44;70;70;0 1 2 3 4;sim;assets-main/models/opt/regular/425.glb
+regular-385;426;Normal;Drifblim;Fantasma;Voador;;;fly;1.2;15;150;80;44;90;54;80;174;0 1 2 3 4;sim;assets-main/models/opt/regular/426.glb
+regular-386;427;Normal;Buneary;Neutro;;;;land;0.4;5.5;55;66;44;44;56;85;70;0 1 2 3 4;sim;assets-main/models/opt/regular/427.glb
+regular-387;428;Normal;Lopunny;Neutro;;;;land;1.2;33.3;65;76;84;54;96;105;168;0 1 2 3 4;sim;assets-main/models/opt/regular/428.glb
+regular-388;429;Normal;Mismagius;Fantasma;;;;fly;0.9;4.4;60;60;60;105;105;105;173;0 1 2 3 4;sim;assets-main/models/opt/regular/429.glb
+regular-389;43;Normal;Oddish;Planta;Veneno;;Pradaria;land;0.5;5.4;45;50;55;75;65;30;64;0 1 2 3 4;sim;assets-main/models/opt/regular/43.glb
+regular-390;430;Normal;Honchkrow;Sombra;Voador;;;fly;0.9;27.3;100;125;52;105;52;71;177;0 1 2 3 4;sim;assets-main/models/opt/regular/430.glb
+regular-391;431;Normal;Glameow;Neutro;;;;land;0.5;3.9;49;55;42;42;37;85;62;0 1 2 3 4;sim;assets-main/models/opt/regular/431.glb
+regular-392;432;Normal;Purugly;Neutro;;;;land;1;43.8;71;82;64;64;59;112;158;0 1 2 3 4;sim;assets-main/models/opt/regular/432.glb
+regular-393;433;Normal;Chingling;Psíquico;;;;fly;0.2;0.6;45;30;50;65;50;45;57;0 1 2 3 4;sim;assets-main/models/opt/regular/433.glb
+regular-394;434;Normal;Stunky;Veneno;Sombra;;;land;0.4;19.2;63;63;47;41;41;74;66;0 1 2 3 4;sim;assets-main/models/opt/regular/434.glb
+regular-395;435;Normal;Skuntank;Veneno;Sombra;;;land;1;38;103;93;67;71;61;84;168;0 1 2 3 4;sim;assets-main/models/opt/regular/435.glb
+regular-396;436;Normal;Bronzor;Metal;Psíquico;;;fly;0.5;60.5;57;24;86;24;86;23;60;0 1 2 3 4;sim;assets-main/models/opt/regular/436.glb
+regular-397;437;Normal;Bronzong;Metal;Psíquico;;;fly;1.3;187;67;89;116;79;116;33;175;0 1 2 3 4;sim;assets-main/models/opt/regular/437.glb
+regular-398;438;Normal;Bonsly;Terra;;;;land;0.5;15;50;80;95;10;45;10;58;0 1 2 3 4;sim;assets-main/models/opt/regular/438.glb
+regular-399;439;Normal;Mime Jr.;Psíquico;Fada;;;land;0.6;13;20;25;45;70;90;60;62;0 1 2 3 4;sim;assets-main/models/opt/regular/439.glb
+regular-400;44;Normal;Gloom;Planta;Veneno;;Pradaria;land;0.8;8.6;60;65;70;85;75;40;138;0 1 2 3 4;sim;assets-main/models/opt/regular/44.glb
+regular-401;440;Normal;Happiny;Neutro;;;;land;0.6;24.4;100;5;5;15;65;30;110;0 1 2 3 4;sim;assets-main/models/opt/regular/440.glb
+regular-402;441;Normal;Chatot;Neutro;Voador;;;fly;0.5;1.9;76;65;45;92;42;91;144;0 1 2 3 4;sim;assets-main/models/opt/regular/441.glb
+regular-403;442;Normal;Spiritomb;Fantasma;Sombra;;;land;1;108;50;92;108;92;108;35;170;0 1 2 3 4;sim;assets-main/models/opt/regular/442.glb
+regular-404;443;Normal;Gible;Dragão;Terra;;;burrow;0.7;20.5;58;70;45;40;45;42;60;0 1 2 3 4;sim;assets-main/models/opt/regular/443.glb
+regular-405;444;Normal;Gabite;Dragão;Terra;;;burrow;1.4;56;68;90;65;50;55;82;144;0 1 2 3 4;sim;assets-main/models/opt/regular/444.glb
+regular-406;445;Normal;Garchomp;Dragão;Terra;;;burrow;1.9;95;108;130;95;80;85;102;270;0 1 2 3 4;sim;assets-main/models/opt/regular/445.glb
+regular-407;446;Normal;Munchlax;Neutro;;;;land;0.6;105;135;85;40;40;85;5;78;0 1 2 3 4;sim;assets-main/models/opt/regular/446.glb
+regular-408;447;Normal;Riolu;Luta;;;;land;0.7;20.2;40;70;40;35;40;60;57;0 1 2 3 4;sim;assets-main/models/opt/regular/447.glb
+regular-409;448;Normal;Lucario;Luta;Metal;;;land;1.2;54;70;110;70;115;70;90;184;0 1 2 3 4;sim;assets-main/models/opt/regular/448.glb
+regular-410;449;Normal;Hippopotas;Terra;;;;burrow;0.8;49.5;68;72;78;38;42;32;66;0 1 2 3 4;sim;assets-main/models/opt/regular/449.glb
+regular-411;45;Normal;Vileplume;Planta;Veneno;;Pradaria;land;1.2;18.6;75;80;85;110;90;50;221;0 1 2 3 4;sim;assets-main/models/opt/regular/45.glb
+regular-412;450;Normal;Hippowdon;Terra;;;;burrow;2;300;108;112;118;68;72;47;184;0 1 2 3 4;sim;assets-main/models/opt/regular/450.glb
+regular-413;451;Normal;Skorupi;Veneno;Inseto;;;land;0.8;12;40;50;90;30;55;65;66;0 1 2 3 4;sim;assets-main/models/opt/regular/451.glb
+regular-414;452;Normal;Drapion;Veneno;Sombra;;;land;1.3;61.5;70;90;110;60;75;95;175;0 1 2 3 4;sim;assets-main/models/opt/regular/452.glb
+regular-415;453;Normal;Croagunk;Veneno;Luta;;;land;0.7;23;48;61;40;61;40;50;60;0 1 2 3 4;sim;assets-main/models/opt/regular/453.glb
+regular-416;454;Normal;Toxicroak;Veneno;Luta;;;land;1.3;44.4;83;106;65;86;65;85;172;0 1 2 3 4;sim;assets-main/models/opt/regular/454.glb
+regular-417;455;Normal;Carnivine;Planta;;;;land;1.4;27;74;100;72;90;72;46;159;0 1 2 3 4;sim;assets-main/models/opt/regular/455.glb
+regular-418;456;Normal;Finneon;Água;;;;aquatic;0.4;7;49;49;56;49;61;66;66;0 1 2 3 4;sim;assets-main/models/opt/regular/456.glb
+regular-419;457;Normal;Lumineon;Água;;;;aquatic;1.2;24;69;69;76;69;86;91;161;0 1 2 3 4;sim;assets-main/models/opt/regular/457.glb
+regular-420;458;Normal;Mantyke;Água;Voador;;;aquatic;1;65;45;20;50;60;120;50;69;0 1 2 3 4;sim;assets-main/models/opt/regular/458.glb
+regular-421;459;Normal;Snover;Planta;Gelo;;;land;1;50.5;60;62;50;62;60;40;67;0 1 2 3 4;sim;assets-main/models/opt/regular/459.glb
+regular-422;46;Normal;Paras;Inseto;Planta;;Floresta;land;0.3;5.4;35;70;55;45;55;25;57;0 1 2 3 4;sim;assets-main/models/opt/regular/46.glb
+regular-423;460;Normal;Abomasnow;Planta;Gelo;;;land;2.2;135.5;90;92;75;92;85;60;173;0 1 2 3 4;sim;assets-main/models/opt/regular/460.glb
+regular-424;461;Normal;Weavile;Sombra;Gelo;;;land;1.1;34;70;120;65;45;85;125;179;0 1 2 3 4;sim;assets-main/models/opt/regular/461.glb
+regular-425;462;Normal;Magnezone;Elétrico;Metal;;;fly;1.2;180;70;70;115;130;90;60;241;0 1 2 3 4;sim;assets-main/models/opt/regular/462.glb
+regular-426;463;Normal;Lickilicky;Neutro;;;;land;1.7;140;110;85;95;80;95;50;180;0 1 2 3 4;sim;assets-main/models/opt/regular/463.glb
+regular-427;464;Normal;Rhyperior;Terra;;;;land;2.4;282.8;115;140;130;55;55;40;241;0 1 2 3 4;sim;assets-main/models/opt/regular/464.glb
+regular-428;465;Normal;Tangrowth;Planta;;;;land;2;128.6;100;100;125;110;50;50;187;0 1 2 3 4;sim;assets-main/models/opt/regular/465.glb
+regular-429;466;Normal;Electivire;Elétrico;;;;land;1.8;138.6;75;123;67;95;85;95;243;0 1 2 3 4;sim;assets-main/models/opt/regular/466.glb
+regular-430;467;Normal;Magmortar;Fogo;;;;land;1.6;68;75;95;67;125;95;83;243;0 1 2 3 4;sim;assets-main/models/opt/regular/467.glb
+regular-431;468;Normal;Togekiss;Fada;Voador;;;sky;1.5;38;85;50;95;120;115;80;245;0 1 2 3 4;sim;assets-main/models/opt/regular/468.glb
+regular-432;469;Normal;Yanmega;Inseto;Voador;;;fly;1.9;51.5;86;76;86;116;56;95;180;0 1 2 3 4;sim;assets-main/models/opt/regular/469.glb
+regular-433;47;Normal;Parasect;Inseto;Planta;;Floresta;land;1;29.5;60;95;80;60;80;30;142;0 1 2 3 4;sim;assets-main/models/opt/regular/47.glb
+regular-434;470;Normal;Leafeon;Planta;;;;land;1;25.5;65;110;130;60;65;95;184;0 1 2 3 4;sim;assets-main/models/opt/regular/470.glb
+regular-435;471;Normal;Glaceon;Gelo;;;;land;0.8;25.9;65;60;110;130;95;65;184;0 1 2 3 4;sim;assets-main/models/opt/regular/471.glb
+regular-436;472;Normal;Gliscor;Terra;Voador;;;fly;2;42.5;75;95;125;45;75;95;179;0 1 2 3 4;sim;assets-main/models/opt/regular/472.glb
+regular-437;473;Normal;Mamoswine;Gelo;Terra;;;land;2.5;291;110;130;80;70;60;80;239;0 1 2 3 4;sim;assets-main/models/opt/regular/473.glb
+regular-438;474;Normal;Porygon-Z;Neutro;;;;fly;0.9;34;85;80;70;135;75;90;241;0 1 2 3 4;sim;assets-main/models/opt/regular/474.glb
+regular-439;475;Normal;Gallade;Psíquico;Luta;;;land;1.6;52;68;125;65;65;115;80;233;0 1 2 3 4;sim;assets-main/models/opt/regular/475.glb
+regular-440;476;Normal;Probopass;Terra;Metal;;;land;1.4;340;60;55;145;75;150;40;184;0 1 2 3 4;sim;assets-main/models/opt/regular/476.glb
+regular-441;477;Normal;Dusknoir;Fantasma;;;;land;2.2;106.6;45;100;135;65;135;45;236;0 1 2 3 4;sim;assets-main/models/opt/regular/477.glb
+regular-442;478;Normal;Froslass;Gelo;Fantasma;;;land;1.3;26.6;70;80;70;80;70;110;168;0 1 2 3 4;sim;assets-main/models/opt/regular/478.glb
+regular-443;479;Normal;Rotom;Elétrico;Fantasma;;;fly;0.3;0.3;50;50;77;95;77;91;154;0 1 2 3 4;sim;assets-main/models/opt/regular/479.glb
+regular-444;48;Normal;Venonat;Inseto;Veneno;;Floresta;land;1;30;60;55;50;40;55;45;61;0 1 2 3 4;sim;assets-main/models/opt/regular/48.glb
+regular-445;480;Normal;Uxie;Psíquico;;Lendário;;fly;0.3;0.3;75;75;130;75;130;95;261;0 1 2 3 4;sim;assets-main/models/opt/regular/480.glb
+regular-446;481;Normal;Mesprit;Psíquico;;Lendário;;fly;0.3;0.3;80;105;105;105;105;80;261;0 1 2 3 4;sim;assets-main/models/opt/regular/481.glb
+regular-447;482;Normal;Azelf;Psíquico;;Lendário;;fly;0.3;0.3;75;125;70;125;70;115;261;0 1 2 3 4;sim;assets-main/models/opt/regular/482.glb
+regular-448;483;Normal;Dialga;Metal;Dragão;Lendário;;land;5.4;683;100;120;120;150;100;90;306;0 1 2 3 4;sim;assets-main/models/opt/regular/483.glb
+regular-449;484;Normal;Palkia;Água;Dragão;Lendário;;water;4.2;336;90;120;100;150;120;100;306;0 1 2 3 4;sim;assets-main/models/opt/regular/484.glb
+regular-450;485;Normal;Heatran;Fogo;Metal;Lendário;;land;1.7;430;91;90;106;130;106;77;270;0 1 2 3 4;sim;assets-main/models/opt/regular/485.glb
+regular-451;486;Normal;Regigigas;Neutro;;Lendário;;land;3.7;420;110;160;110;80;110;100;302;0 1 2 3 4;sim;assets-main/models/opt/regular/486.glb
+regular-452;487;Normal;Giratina;Fantasma;Dragão;Lendário;;sky;4.5;750;150;100;120;100;120;90;306;0 1 2 3 4;sim;assets-main/models/opt/regular/487.glb
+regular-453;488;Normal;Cresselia;Psíquico;;Lendário;;fly;1.5;85.6;120;70;110;75;120;85;270;0 1 2 3 4;sim;assets-main/models/opt/regular/488.glb
+regular-454;489;Normal;Phione;Água;;Mítico;;aquatic;0.4;3.1;80;80;80;80;80;80;216;0 1 2 3 4;sim;assets-main/models/opt/regular/489.glb
+regular-455;49;Normal;Venomoth;Inseto;Veneno;;Floresta;fly;1.5;12.5;70;65;60;90;75;90;158;0 1 2 3 4;sim;assets-main/models/opt/regular/49.glb
+regular-456;490;Normal;Manaphy;Água;;Mítico;;aquatic;0.3;1.4;100;100;100;100;100;100;270;0 1 2 3 4;sim;assets-main/models/opt/regular/490.glb
+regular-457;491;Normal;Darkrai;Sombra;;Mítico;;land;1.5;50.5;70;90;90;135;90;125;270;0 1 2 3 4;sim;assets-main/models/opt/regular/491.glb
+regular-458;492;Normal;Shaymin;Planta;;Mítico;;land;0.2;2.1;100;100;100;100;100;100;270;0 1 2 3 4;sim;assets-main/models/opt/regular/492.glb
+regular-459;493;Normal;Arceus;Neutro;;Mítico;;land;3.2;320;120;120;120;120;120;120;324;0 1 2 3 4;sim;assets-main/models/opt/regular/493.glb
+regular-460;494;Normal;Victini;Psíquico;Fogo;Mítico;;fly;0.4;4;100;100;100;100;100;100;270;0 1 2 3 4;sim;assets-main/models/opt/regular/494.glb
+regular-461;495;Normal;Snivy;Planta;;;;land;0.6;8.1;45;45;55;45;55;63;62;0 1 2 3 4;sim;assets-main/models/opt/regular/495.glb
+regular-462;496;Normal;Servine;Planta;;;;land;0.8;16;60;60;75;60;75;83;145;0 1 2 3 4;sim;assets-main/models/opt/regular/496.glb
+regular-463;497;Normal;Serperior;Planta;;;;land;3.3;63;75;75;95;75;95;113;238;0 1 2 3 4;sim;assets-main/models/opt/regular/497.glb
+regular-464;498;Normal;Tepig;Fogo;;;;land;0.5;9.9;65;63;45;45;45;45;62;0 1 2 3 4;sim;assets-main/models/opt/regular/498.glb
+regular-465;499;Normal;Pignite;Fogo;Luta;;;land;1;55.5;90;93;55;70;55;55;146;0 1 2 3 4;sim;assets-main/models/opt/regular/499.glb
+regular-466;5;Normal;Charmeleon;Fogo;;;Montanha;land;1.1;19;58;64;58;80;65;80;142;0 1 2 3 4;sim;assets-main/models/opt/regular/5.glb
+regular-467;50;Normal;Diglett;Terra;;;Caverna;burrow;0.2;0.8;10;55;25;35;45;95;53;0 1 2 3 4;sim;assets-main/models/opt/regular/50.glb
+regular-468;500;Normal;Emboar;Fogo;Luta;;;land;1.6;150;110;123;65;100;65;65;238;0 1 2 3 4;sim;assets-main/models/opt/regular/500.glb
+regular-469;501;Normal;Oshawott;Água;;;;water;0.5;5.9;55;55;45;63;45;45;62;0 1 2 3 4;sim;assets-main/models/opt/regular/501.glb
+regular-470;502;Normal;Dewott;Água;;;;water;0.8;24.5;75;75;60;83;60;60;145;0 1 2 3 4;sim;assets-main/models/opt/regular/502.glb
+regular-471;503;Normal;Samurott;Água;;;;water;1.5;94.6;95;100;85;108;70;70;238;0 1 2 3 4;sim;assets-main/models/opt/regular/503.glb
+regular-472;504;Normal;Patrat;Neutro;;;;land;0.5;11.6;45;55;39;35;39;42;51;0 1 2 3 4;sim;assets-main/models/opt/regular/504.glb
+regular-473;505;Normal;Watchog;Neutro;;;;land;1.1;27;60;85;69;60;69;77;147;0 1 2 3 4;sim;assets-main/models/opt/regular/505.glb
+regular-474;506;Normal;Lillipup;Neutro;;;;land;0.4;4.1;45;60;45;25;45;55;55;0 1 2 3 4;sim;assets-main/models/opt/regular/506.glb
+regular-475;507;Normal;Herdier;Neutro;;;;land;0.9;14.7;65;80;65;35;65;60;130;0 1 2 3 4;sim;assets-main/models/opt/regular/507.glb
+regular-476;508;Normal;Stoutland;Neutro;;;;land;1.2;61;85;110;90;45;90;80;225;0 1 2 3 4;sim;assets-main/models/opt/regular/508.glb
+regular-477;509;Normal;Purrloin;Sombra;;;;land;0.4;10.1;41;50;37;50;37;66;56;0 1 2 3 4;sim;assets-main/models/opt/regular/509.glb
+regular-478;51;Normal;Dugtrio;Terra;;;Caverna;burrow;0.7;33.3;35;100;50;50;70;120;149;0 1 2 3 4;sim;assets-main/models/opt/regular/51.glb
+regular-479;510;Normal;Liepard;Sombra;;;;land;1.1;37.5;64;88;50;88;50;106;156;0 1 2 3 4;sim;assets-main/models/opt/regular/510.glb
+regular-480;511;Normal;Pansage;Planta;;;;land;0.6;10.5;50;53;48;53;48;64;63;0 1 2 3 4;sim;assets-main/models/opt/regular/511.glb
+regular-481;512;Normal;Simisage;Planta;;;;land;1.1;30.5;75;98;63;98;63;101;174;0 1 2 3 4;sim;assets-main/models/opt/regular/512.glb
+regular-482;513;Normal;Pansear;Fogo;;;;land;0.6;11;50;53;48;53;48;64;63;0 1 2 3 4;sim;assets-main/models/opt/regular/513.glb
+regular-483;514;Normal;Simisear;Fogo;;;;land;1;28;75;98;63;98;63;101;174;0 1 2 3 4;sim;assets-main/models/opt/regular/514.glb
+regular-484;515;Normal;Panpour;Água;;;;water;0.6;13.5;50;53;48;53;48;64;63;0 1 2 3 4;sim;assets-main/models/opt/regular/515.glb
+regular-485;516;Normal;Simipour;Água;;;;water;1;29;75;98;63;98;63;101;174;0 1 2 3 4;sim;assets-main/models/opt/regular/516.glb
+regular-486;517;Normal;Munna;Psíquico;;;;land;0.6;23.3;76;25;45;67;55;24;58;0 1 2 3 4;sim;assets-main/models/opt/regular/517.glb
+regular-487;518;Normal;Musharna;Psíquico;;;;land;1.1;60.5;116;55;85;107;95;29;170;0 1 2 3 4;sim;assets-main/models/opt/regular/518.glb
+regular-488;519;Normal;Pidove;Neutro;Voador;;;fly;0.3;2.1;50;55;50;36;30;43;53;0 1 2 3 4;sim;assets-main/models/opt/regular/519.glb
+regular-489;52;Normal;Meowth;Neutro;;;Povoado;land;0.4;4.2;40;45;35;40;40;90;58;0 1 2 3 4;sim;assets-main/models/opt/regular/52.glb
+regular-490;520;Normal;Tranquill;Neutro;Voador;;;fly;0.6;15;62;77;62;50;42;65;125;0 1 2 3 4;sim;assets-main/models/opt/regular/520.glb
+521-f;521;F;Unfezant (fêmea);Neutro;Voador;;;sky;1.2;29;80;115;80;65;55;93;220;0 1 2 3 4;sim;assets-main/models/opt/regular/521-F.glb
+521-m;521;M;Unfezant (macho);Neutro;Voador;;;sky;1.2;29;80;115;80;65;55;93;220;0 1 2 3 4;sim;assets-main/models/opt/regular/521-M.glb
+regular-491;522;Normal;Blitzle;Elétrico;;;;land;0.8;29.8;45;60;32;50;32;76;59;0 1 2 3 4;sim;assets-main/models/opt/regular/522.glb
+regular-492;523;Normal;Zebstrika;Elétrico;;;;land;1.6;79.5;75;100;63;80;63;116;174;0 1 2 3 4;sim;assets-main/models/opt/regular/523.glb
+regular-493;524;Normal;Roggenrola;Terra;;;;land;0.4;18;55;75;85;25;25;15;56;0 1 2 3 4;sim;assets-main/models/opt/regular/524.glb
+regular-494;525;Normal;Boldore;Terra;;;;land;0.9;102;70;105;105;50;40;20;137;0 1 2 3 4;sim;assets-main/models/opt/regular/525.glb
+regular-495;526;Normal;Gigalith;Terra;;;;land;1.7;260;85;135;130;60;80;25;232;0 1 2 3 4;sim;assets-main/models/opt/regular/526.glb
+regular-496;527;Normal;Woobat;Psíquico;Voador;;;fly;0.4;2.1;65;45;43;55;43;72;65;0 1 2 3 4;sim;assets-main/models/opt/regular/527.glb
+regular-497;528;Normal;Swoobat;Psíquico;Voador;;;fly;0.9;10.5;67;57;55;77;55;114;149;0 1 2 3 4;sim;assets-main/models/opt/regular/528.glb
+regular-498;529;Normal;Drilbur;Terra;;;;burrow;0.3;8.5;60;85;40;30;45;68;66;0 1 2 3 4;sim;assets-main/models/opt/regular/529.glb
+regular-499;53;Normal;Persian;Neutro;;;Povoado;land;1;32;65;70;60;65;65;115;154;0 1 2 3 4;sim;assets-main/models/opt/regular/53.glb
+regular-500;530;Normal;Excadrill;Terra;Metal;;;burrow;0.7;40.4;110;135;60;50;65;88;178;0 1 2 3 4;sim;assets-main/models/opt/regular/530.glb
+regular-501;531;Normal;Audino;Neutro;;;;land;1.1;31;103;60;86;60;86;50;390;0 1 2 3 4;sim;assets-main/models/opt/regular/531.glb
+regular-502;532;Normal;Timburr;Luta;;;;land;0.6;12.5;75;80;55;25;35;35;61;0 1 2 3 4;sim;assets-main/models/opt/regular/532.glb
+regular-503;533;Normal;Gurdurr;Luta;;;;land;1.2;40;85;105;85;40;50;40;142;0 1 2 3 4;sim;assets-main/models/opt/regular/533.glb
+regular-504;534;Normal;Conkeldurr;Luta;;;;land;1.4;87;105;140;95;55;65;45;227;0 1 2 3 4;sim;assets-main/models/opt/regular/534.glb
+regular-505;535;Normal;Tympole;Água;;;;water;0.5;4.5;50;50;40;50;40;64;59;0 1 2 3 4;sim;assets-main/models/opt/regular/535.glb
+regular-506;536;Normal;Palpitoad;Água;Terra;;;water;0.8;17;75;65;55;65;55;69;134;0 1 2 3 4;sim;assets-main/models/opt/regular/536.glb
+regular-507;537;Normal;Seismitoad;Água;Terra;;;water;1.5;62;105;95;75;85;75;74;229;0 1 2 3 4;sim;assets-main/models/opt/regular/537.glb
+regular-508;538;Normal;Throh;Luta;;;;land;1.3;55.5;120;100;85;30;85;45;163;0 1 2 3 4;sim;assets-main/models/opt/regular/538.glb
+regular-509;539;Normal;Sawk;Luta;;;;land;1.4;51;75;125;75;30;75;85;163;0 1 2 3 4;sim;assets-main/models/opt/regular/539.glb
+regular-510;54;Normal;Psyduck;Água;;;Beira d’água;water;0.8;19.6;50;52;48;65;50;55;64;0 1 2 3 4;sim;assets-main/models/opt/regular/54.glb
+regular-511;540;Normal;Sewaddle;Inseto;Planta;;;land;0.3;2.5;45;53;70;40;60;42;62;0 1 2 3 4;sim;assets-main/models/opt/regular/540.glb
+regular-512;541;Normal;Swadloon;Inseto;Planta;;;land;0.5;7.3;55;63;90;50;80;42;133;0 1 2 3 4;sim;assets-main/models/opt/regular/541.glb
+regular-513;542;Normal;Leavanny;Inseto;Planta;;;land;1.2;20.5;75;103;80;70;80;92;225;0 1 2 3 4;sim;assets-main/models/opt/regular/542.glb
+regular-514;543;Normal;Venipede;Inseto;Veneno;;;land;0.4;5.3;30;45;59;30;39;57;52;0 1 2 3 4;sim;assets-main/models/opt/regular/543.glb
+regular-515;544;Normal;Whirlipede;Inseto;Veneno;;;land;1.2;58.5;40;55;99;40;79;47;126;0 1 2 3 4;sim;assets-main/models/opt/regular/544.glb
+regular-516;545;Normal;Scolipede;Inseto;Veneno;;;land;2.5;200.5;60;100;89;55;69;112;218;0 1 2 3 4;sim;assets-main/models/opt/regular/545.glb
+regular-517;546;Normal;Cottonee;Planta;Fada;;;land;0.3;0.6;40;27;60;37;50;66;56;0 1 2 3 4;sim;assets-main/models/opt/regular/546.glb
+regular-518;547;Normal;Whimsicott;Planta;Fada;;;land;0.7;6.6;60;67;85;77;75;116;168;0 1 2 3 4;sim;assets-main/models/opt/regular/547.glb
+regular-519;548;Normal;Petilil;Planta;;;;land;0.5;6.6;45;35;50;70;50;30;56;0 1 2 3 4;sim;assets-main/models/opt/regular/548.glb
+regular-520;549;Normal;Lilligant;Planta;;;;land;1.1;16.3;70;60;75;110;75;90;168;0 1 2 3 4;sim;assets-main/models/opt/regular/549.glb
+regular-521;55;Normal;Golduck;Água;;;Beira d’água;water;1.7;76.6;80;82;78;95;80;85;175;0 1 2 3 4;sim;assets-main/models/opt/regular/55.glb
+regular-522;550;Normal;Basculin;Água;;;;aquatic;1;18;70;92;65;80;55;98;161;0 1 2 3 4;sim;assets-main/models/opt/regular/550.glb
+regular-523;551;Normal;Sandile;Terra;Sombra;;;burrow;0.7;15.2;50;72;35;35;35;65;58;0 1 2 3 4;sim;assets-main/models/opt/regular/551.glb
+regular-524;552;Normal;Krokorok;Terra;Sombra;;;burrow;1;33.4;60;82;45;45;45;74;123;0 1 2 3 4;sim;assets-main/models/opt/regular/552.glb
+regular-525;553;Normal;Krookodile;Terra;Sombra;;;burrow;1.5;96.3;95;117;80;65;70;92;234;0 1 2 3 4;sim;assets-main/models/opt/regular/553.glb
+regular-526;554;Normal;Darumaka;Fogo;;;;land;0.6;37.5;70;90;45;15;45;50;63;0 1 2 3 4;sim;assets-main/models/opt/regular/554.glb
+regular-527;555;Normal;Darmanitan;Fogo;;;;land;1.3;92.9;105;140;55;30;55;95;168;0 1 2 3 4;sim;assets-main/models/opt/regular/555.glb
+regular-528;556;Normal;Maractus;Planta;;;;land;1;28;75;86;67;106;67;60;161;0 1 2 3 4;sim;assets-main/models/opt/regular/556.glb
+regular-529;557;Normal;Dwebble;Inseto;Terra;;;land;0.3;14.5;50;65;85;35;35;55;65;0 1 2 3 4;sim;assets-main/models/opt/regular/557.glb
+regular-530;558;Normal;Crustle;Inseto;Terra;;;land;1.4;200;70;105;125;65;75;45;170;0 1 2 3 4;sim;assets-main/models/opt/regular/558.glb
+regular-531;559;Normal;Scraggy;Sombra;Luta;;;land;0.6;11.8;50;75;70;35;70;48;70;0 1 2 3 4;sim;assets-main/models/opt/regular/559.glb
+regular-532;56;Normal;Mankey;Luta;;;Montanha;land;0.5;28;40;80;35;35;45;70;61;0 1 2 3 4;sim;assets-main/models/opt/regular/56.glb
+regular-533;560;Normal;Scrafty;Sombra;Luta;;;land;1.1;30;65;90;115;45;115;58;171;0 1 2 3 4;sim;assets-main/models/opt/regular/560.glb
+regular-534;561;Normal;Sigilyph;Psíquico;Voador;;;fly;1.4;14;72;58;80;103;80;97;172;0 1 2 3 4;sim;assets-main/models/opt/regular/561.glb
+regular-535;562;Normal;Yamask;Fantasma;;;;land;0.5;1.5;38;30;85;55;65;30;61;0 1 2 3 4;sim;assets-main/models/opt/regular/562.glb
+regular-536;563;Normal;Cofagrigus;Fantasma;;;;land;1.7;76.5;58;50;145;95;105;30;169;0 1 2 3 4;sim;assets-main/models/opt/regular/563.glb
+regular-537;564;Normal;Tirtouga;Água;Terra;;;water;0.7;16.5;54;78;103;53;45;22;71;0 1 2 3 4;sim;assets-main/models/opt/regular/564.glb
+regular-538;565;Normal;Carracosta;Água;Terra;;;water;1.2;81;74;108;133;83;65;32;173;0 1 2 3 4;sim;assets-main/models/opt/regular/565.glb
+regular-539;566;Normal;Archen;Terra;Voador;;;land;0.5;9.5;55;112;45;74;45;70;71;0 1 2 3 4;sim;assets-main/models/opt/regular/566.glb
+regular-540;567;Normal;Archeops;Terra;Voador;;;sky;1.4;32;75;140;65;112;65;110;177;0 1 2 3 4;sim;assets-main/models/opt/regular/567.glb
+regular-541;568;Normal;Trubbish;Veneno;;;;land;0.6;31;50;50;62;40;62;65;66;0 1 2 3 4;sim;assets-main/models/opt/regular/568.glb
+regular-542;569;Normal;Garbodor;Veneno;;;;land;1.9;107.3;80;95;82;60;82;75;166;0 1 2 3 4;sim;assets-main/models/opt/regular/569.glb
+regular-543;57;Normal;Primeape;Luta;;;Montanha;land;1;32;65;105;60;60;70;95;159;0 1 2 3 4;sim;assets-main/models/opt/regular/57.glb
+regular-544;570;Normal;Zorua;Sombra;;;;land;0.7;12.5;40;65;40;80;40;65;66;0 1 2 3 4;sim;assets-main/models/opt/regular/570.glb
+regular-545;571;Normal;Zoroark;Sombra;;;;land;1.6;81.1;60;105;60;120;60;105;179;0 1 2 3 4;sim;assets-main/models/opt/regular/571.glb
+regular-546;572;Normal;Minccino;Neutro;;;;land;0.4;5.8;55;50;40;40;40;75;60;0 1 2 3 4;sim;assets-main/models/opt/regular/572.glb
+regular-547;573;Normal;Cinccino;Neutro;;;;land;0.5;7.5;75;95;60;65;60;115;165;0 1 2 3 4;sim;assets-main/models/opt/regular/573.glb
+regular-548;574;Normal;Gothita;Psíquico;;;;land;0.4;5.8;45;30;50;55;65;45;58;0 1 2 3 4;sim;assets-main/models/opt/regular/574.glb
+regular-549;575;Normal;Gothorita;Psíquico;;;;land;0.7;18;60;45;70;75;85;55;137;0 1 2 3 4;sim;assets-main/models/opt/regular/575.glb
+regular-550;576;Normal;Gothitelle;Psíquico;;;;land;1.5;44;70;55;95;95;110;65;221;0 1 2 3 4;sim;assets-main/models/opt/regular/576.glb
+regular-551;577;Normal;Solosis;Psíquico;;;;fly;0.3;1;45;30;40;105;50;20;58;0 1 2 3 4;sim;assets-main/models/opt/regular/577.glb
+regular-552;578;Normal;Duosion;Psíquico;;;;fly;0.6;8;65;40;50;125;60;30;130;0 1 2 3 4;sim;assets-main/models/opt/regular/578.glb
+regular-553;579;Normal;Reuniclus;Psíquico;;;;fly;1;20.1;110;65;75;125;85;30;221;0 1 2 3 4;sim;assets-main/models/opt/regular/579.glb
+regular-554;58;Normal;Growlithe;Fogo;;;Pradaria;land;0.7;19;55;70;45;70;50;60;70;0 1 2 3 4;sim;assets-main/models/opt/regular/58.glb
+regular-555;580;Normal;Ducklett;Água;Voador;;;fly;0.5;5.5;62;44;50;44;50;55;61;0 1 2 3 4;sim;assets-main/models/opt/regular/580.glb
+regular-556;581;Normal;Swanna;Água;Voador;;;fly;1.3;24.2;75;87;63;87;63;98;166;0 1 2 3 4;sim;assets-main/models/opt/regular/581.glb
+regular-557;582;Normal;Vanillite;Gelo;;;;land;0.4;5.7;36;50;50;65;60;44;61;0 1 2 3 4;sim;assets-main/models/opt/regular/582.glb
+regular-558;583;Normal;Vanillish;Gelo;;;;land;1.1;41;51;65;65;80;75;59;138;0 1 2 3 4;sim;assets-main/models/opt/regular/583.glb
+regular-559;584;Normal;Vanilluxe;Gelo;;;;land;1.3;57.5;71;95;85;110;95;79;241;0 1 2 3 4;sim;assets-main/models/opt/regular/584.glb
+regular-560;585;Normal;Deerling;Neutro;Planta;;;land;0.6;19.5;60;60;50;40;50;75;67;0 1 2 3 4;sim;assets-main/models/opt/regular/585.glb
+regular-561;586;Normal;Sawsbuck;Neutro;Planta;;;land;1.9;92.5;80;100;70;60;70;95;166;0 1 2 3 4;sim;assets-main/models/opt/regular/586.glb
+regular-562;587;Normal;Emolga;Elétrico;Voador;;;fly;0.4;5;55;75;60;75;60;103;150;0 1 2 3 4;sim;assets-main/models/opt/regular/587.glb
+regular-563;588;Normal;Karrablast;Inseto;;;;land;0.5;5.9;50;75;45;40;45;60;63;0 1 2 3 4;sim;assets-main/models/opt/regular/588.glb
+regular-564;589;Normal;Escavalier;Inseto;Metal;;;land;1;33;70;135;105;60;105;20;173;0 1 2 3 4;sim;assets-main/models/opt/regular/589.glb
+regular-565;59;Normal;Arcanine;Fogo;;;Pradaria;land;1.9;155;90;110;80;100;80;95;194;0 1 2 3 4;sim;assets-main/models/opt/regular/59.glb
+regular-566;590;Normal;Foongus;Planta;Veneno;;;land;0.2;1;69;55;45;55;55;15;59;0 1 2 3 4;sim;assets-main/models/opt/regular/590.glb
+regular-567;591;Normal;Amoonguss;Planta;Veneno;;;land;0.6;10.5;114;85;70;85;80;30;162;0 1 2 3 4;sim;assets-main/models/opt/regular/591.glb
+regular-568;592;Normal;Frillish;Água;Fantasma;;;aquatic;1.2;33;55;40;50;65;85;40;67;0 1 2 3 4;sim;assets-main/models/opt/regular/592.glb
+regular-569;593;Normal;Jellicent;Água;Fantasma;;;aquatic;2.2;135;100;60;70;85;105;60;168;0 1 2 3 4;sim;assets-main/models/opt/regular/593.glb
+regular-570;594;Normal;Alomomola;Água;;;;aquatic;1.2;31.6;165;75;80;40;45;65;165;0 1 2 3 4;sim;assets-main/models/opt/regular/594.glb
+regular-571;595;Normal;Joltik;Inseto;Elétrico;;;land;0.1;0.6;50;47;50;57;50;65;64;0 1 2 3 4;sim;assets-main/models/opt/regular/595.glb
+regular-572;596;Normal;Galvantula;Inseto;Elétrico;;;land;0.8;14.3;70;77;60;97;60;108;165;0 1 2 3 4;sim;assets-main/models/opt/regular/596.glb
+regular-573;597;Normal;Ferroseed;Planta;Metal;;;land;0.6;18.8;44;50;91;24;86;10;61;0 1 2 3 4;sim;assets-main/models/opt/regular/597.glb
+regular-574;598;Normal;Ferrothorn;Planta;Metal;;;land;1;110;74;94;131;54;116;20;171;0 1 2 3 4;sim;assets-main/models/opt/regular/598.glb
+regular-575;599;Normal;Klink;Metal;;;;land;0.3;21;40;55;70;45;60;30;60;0 1 2 3 4;sim;assets-main/models/opt/regular/599.glb
+regular-576;6;Normal;Charizard;Fogo;Voador;;Montanha;sky;1.7;90.5;78;84;78;109;85;100;240;0 1 2 3 4;sim;assets-main/models/opt/regular/6.glb
+regular-577;60;Normal;Poliwag;Água;;;Beira d’água;water;0.6;12.4;40;50;40;40;40;90;60;0 1 2 3 4;sim;assets-main/models/opt/regular/60.glb
+regular-578;600;Normal;Klang;Metal;;;;land;0.6;51;60;80;95;70;85;50;154;0 1 2 3 4;sim;assets-main/models/opt/regular/600.glb
+regular-579;601;Normal;Klinklang;Metal;;;;land;0.6;81;60;100;115;70;85;90;234;0 1 2 3 4;sim;assets-main/models/opt/regular/601.glb
+regular-580;602;Normal;Tynamo;Elétrico;;;;land;0.2;0.3;35;55;40;45;40;60;55;0 1 2 3 4;sim;assets-main/models/opt/regular/602.glb
+regular-581;603;Normal;Eelektrik;Elétrico;;;;land;1.2;22;65;85;70;75;70;40;142;0 1 2 3 4;sim;assets-main/models/opt/regular/603.glb
+regular-582;604;Normal;Eelektross;Elétrico;;;;land;2.1;80.5;85;115;80;105;80;50;232;0 1 2 3 4;sim;assets-main/models/opt/regular/604.glb
+regular-583;605;Normal;Elgyem;Psíquico;;;;land;0.5;9;55;55;55;85;55;30;67;0 1 2 3 4;sim;assets-main/models/opt/regular/605.glb
+regular-584;606;Normal;Beheeyem;Psíquico;;;;land;1;34.5;75;75;75;125;95;40;170;0 1 2 3 4;sim;assets-main/models/opt/regular/606.glb
+regular-585;607;Normal;Litwick;Fantasma;Fogo;;;land;0.3;3.1;50;30;55;65;55;20;55;0 1 2 3 4;sim;assets-main/models/opt/regular/607.glb
+regular-586;608;Normal;Lampent;Fantasma;Fogo;;;fly;0.6;13;60;40;60;95;60;55;130;0 1 2 3 4;sim;assets-main/models/opt/regular/608.glb
+regular-587;609;Normal;Chandelure;Fantasma;Fogo;;;fly;1;34.3;60;55;90;145;90;80;234;0 1 2 3 4;sim;assets-main/models/opt/regular/609.glb
+regular-588;61;Normal;Poliwhirl;Água;;;Beira d’água;water;1;20;65;65;65;50;50;90;135;0 1 2 3 4;sim;assets-main/models/opt/regular/61.glb
+regular-589;610;Normal;Axew;Dragão;;;;land;0.6;18;46;87;60;30;40;57;64;0 1 2 3 4;sim;assets-main/models/opt/regular/610.glb
+regular-590;611;Normal;Fraxure;Dragão;;;;land;1;36;66;117;70;40;50;67;144;0 1 2 3 4;sim;assets-main/models/opt/regular/611.glb
+regular-591;612;Normal;Haxorus;Dragão;;;;land;1.8;105.5;76;147;90;60;70;97;243;0 1 2 3 4;sim;assets-main/models/opt/regular/612.glb
+regular-592;613;Normal;Cubchoo;Gelo;;;;land;0.5;8.5;55;70;40;60;40;40;61;0 1 2 3 4;sim;assets-main/models/opt/regular/613.glb
+regular-593;614;Normal;Beartic;Gelo;;;;land;2.6;260;95;130;80;70;80;50;177;0 1 2 3 4;sim;assets-main/models/opt/regular/614.glb
+regular-594;615;Normal;Cryogonal;Gelo;;;;fly;1.1;148;80;50;50;95;135;105;180;0 1 2 3 4;sim;assets-main/models/opt/regular/615.glb
+regular-595;616;Normal;Shelmet;Inseto;;;;land;0.4;7.7;50;40;85;40;65;25;61;0 1 2 3 4;sim;assets-main/models/opt/regular/616.glb
+regular-596;617;Normal;Accelgor;Inseto;;;;land;0.8;25.3;80;70;40;100;60;145;173;0 1 2 3 4;sim;assets-main/models/opt/regular/617.glb
+regular-597;618;Normal;Stunfisk;Terra;Elétrico;;;burrow;0.7;11;109;66;84;81;99;32;165;0 1 2 3 4;sim;assets-main/models/opt/regular/618.glb
+regular-598;619;Normal;Mienfoo;Luta;;;;land;0.9;20;45;85;50;55;50;65;70;0 1 2 3 4;sim;assets-main/models/opt/regular/619.glb
+regular-599;62;Normal;Poliwrath;Água;Luta;;Beira d’água;water;1.3;54;90;95;95;70;90;70;230;0 1 2 3 4;sim;assets-main/models/opt/regular/62.glb
+regular-600;620;Normal;Mienshao;Luta;;;;land;1.4;35.5;65;125;60;95;60;105;179;0 1 2 3 4;sim;assets-main/models/opt/regular/620.glb
+regular-601;621;Normal;Druddigon;Dragão;;;;land;1.6;139;77;120;90;60;90;48;170;0 1 2 3 4;sim;assets-main/models/opt/regular/621.glb
+regular-602;622;Normal;Golett;Terra;Fantasma;;;burrow;1;92;59;74;50;35;50;35;61;0 1 2 3 4;sim;assets-main/models/opt/regular/622.glb
+regular-603;623;Normal;Golurk;Terra;Fantasma;;;burrow;2.8;330;89;124;80;55;80;55;169;0 1 2 3 4;sim;assets-main/models/opt/regular/623.glb
+regular-604;624;Normal;Pawniard;Sombra;Metal;;;land;0.5;10.2;45;85;70;40;40;60;68;0 1 2 3 4;sim;assets-main/models/opt/regular/624.glb
+regular-605;625;Normal;Bisharp;Sombra;Metal;;;land;1.6;70;65;125;100;60;70;70;172;0 1 2 3 4;sim;assets-main/models/opt/regular/625.glb
+regular-606;626;Normal;Bouffalant;Neutro;;;;land;1.6;94.6;95;110;95;40;95;55;172;0 1 2 3 4;sim;assets-main/models/opt/regular/626.glb
+regular-607;627;Normal;Rufflet;Neutro;Voador;;;fly;0.5;10.5;70;83;50;37;50;60;70;0 1 2 3 4;sim;assets-main/models/opt/regular/627.glb
+regular-608;628;Normal;Braviary;Neutro;Voador;;;sky;1.5;41;100;123;75;57;75;80;179;0 1 2 3 4;sim;assets-main/models/opt/regular/628.glb
+regular-609;629;Normal;Vullaby;Sombra;Voador;;;fly;0.5;9;70;55;75;45;65;60;74;0 1 2 3 4;sim;assets-main/models/opt/regular/629.glb
+regular-610;63;Normal;Abra;Psíquico;;;Povoado;land;0.9;19.5;25;20;15;105;55;90;62;0 1 2 3 4;sim;assets-main/models/opt/regular/63.glb
+regular-611;630;Normal;Mandibuzz;Sombra;Voador;;;sky;1.2;39.5;110;65;105;55;95;80;179;0 1 2 3 4;sim;assets-main/models/opt/regular/630.glb
+regular-612;631;Normal;Heatmor;Fogo;;;;land;1.4;58;85;97;66;105;66;65;169;0 1 2 3 4;sim;assets-main/models/opt/regular/631.glb
+regular-613;632;Normal;Durant;Inseto;Metal;;;land;0.3;33;58;109;112;48;48;109;169;0 1 2 3 4;sim;assets-main/models/opt/regular/632.glb
+regular-614;633;Normal;Deino;Sombra;Dragão;;;land;0.8;17.3;52;65;50;45;50;38;60;0 1 2 3 4;sim;assets-main/models/opt/regular/633.glb
+regular-615;634;Normal;Zweilous;Sombra;Dragão;;;land;1.4;50;72;85;70;65;70;58;147;0 1 2 3 4;sim;assets-main/models/opt/regular/634.glb
+regular-616;635;Normal;Hydreigon;Sombra;Dragão;;;sky;1.8;160;92;105;90;125;90;98;270;0 1 2 3 4;sim;assets-main/models/opt/regular/635.glb
+regular-617;636;Normal;Larvesta;Inseto;Fogo;;;land;1.1;28.8;55;85;55;50;55;60;72;0 1 2 3 4;sim;assets-main/models/opt/regular/636.glb
+regular-618;637;Normal;Volcarona;Inseto;Fogo;;;land;1.6;46;85;60;65;135;105;100;248;0 1 2 3 4;sim;assets-main/models/opt/regular/637.glb
+regular-619;638;Normal;Cobalion;Metal;Luta;Lendário;;land;2.1;250;91;90;129;90;72;108;261;0 1 2 3 4;sim;assets-main/models/opt/regular/638.glb
+regular-620;639;Normal;Terrakion;Terra;Luta;Lendário;;land;1.9;260;91;129;90;72;90;108;261;0 1 2 3 4;sim;assets-main/models/opt/regular/639.glb
+regular-621;64;Normal;Kadabra;Psíquico;;;Povoado;land;1.3;56.5;40;35;30;120;70;105;140;0 1 2 3 4;sim;assets-main/models/opt/regular/64.glb
+regular-622;640;Normal;Virizion;Planta;Luta;Lendário;;land;2;200;91;90;72;90;129;108;261;0 1 2 3 4;sim;assets-main/models/opt/regular/640.glb
+regular-623;641;Normal;Tornadus;Voador;;Lendário;;sky;1.5;63;79;115;70;125;80;111;261;0 1 2 3 4;sim;assets-main/models/opt/regular/641.glb
+regular-624;642;Normal;Thundurus;Elétrico;Voador;Lendário;;sky;1.5;61;79;115;70;125;80;111;261;0 1 2 3 4;sim;assets-main/models/opt/regular/642.glb
+regular-625;643;Normal;Reshiram;Dragão;Fogo;Lendário;;sky;3.2;330;100;120;100;150;120;90;306;0 1 2 3 4;sim;assets-main/models/opt/regular/643.glb
+regular-626;644;Normal;Zekrom;Dragão;Elétrico;Lendário;;sky;2.9;345;100;150;120;120;100;90;306;0 1 2 3 4;sim;assets-main/models/opt/regular/644.glb
+regular-627;645;Normal;Landorus;Terra;Voador;Lendário;;sky;1.5;68;89;125;90;115;80;101;270;0 1 2 3 4;sim;assets-main/models/opt/regular/645.glb
+regular-628;646;Normal;Kyurem;Dragão;Gelo;Lendário;;sky;3;325;125;130;90;130;90;95;297;0 1 2 3 4;sim;assets-main/models/opt/regular/646.glb
+regular-629;647;Normal;Keldeo;Água;Luta;Mítico;;water;1.4;48.5;91;72;90;129;90;108;261;0 1 2 3 4;sim;assets-main/models/opt/regular/647.glb
+regular-630;648;Normal;Meloetta;Neutro;Psíquico;Mítico;;land;0.6;6.5;100;77;77;128;128;90;270;0 1 2 3 4;sim;assets-main/models/opt/regular/648.glb
+regular-631;649;Normal;Genesect;Inseto;Metal;Mítico;;land;1.5;82.5;71;120;95;120;95;99;270;0 1 2 3 4;sim;assets-main/models/opt/regular/649.glb
+regular-632;65;Normal;Alakazam;Psíquico;;;Povoado;land;1.5;48;55;50;45;135;95;120;225;0 1 2 3 4;sim;assets-main/models/opt/regular/65.glb
+regular-633;650;Normal;Chespin;Planta;;;;land;0.4;9;56;61;65;48;45;38;63;0 1 2 3 4;sim;assets-main/models/opt/regular/650.glb
+regular-634;651;Normal;Quilladin;Planta;;;;land;0.7;29;61;78;95;56;58;57;142;0 1 2 3 4;sim;assets-main/models/opt/regular/651.glb
+regular-635;652;Normal;Chesnaught;Planta;Luta;;;land;1.6;90;88;107;122;74;75;64;239;0 1 2 3 4;sim;assets-main/models/opt/regular/652.glb
+regular-636;653;Normal;Fennekin;Fogo;;;;land;0.4;9.4;40;45;40;62;60;60;61;0 1 2 3 4;sim;assets-main/models/opt/regular/653.glb
+regular-637;654;Normal;Braixen;Fogo;;;;land;1;14.5;59;59;58;90;70;73;143;0 1 2 3 4;sim;assets-main/models/opt/regular/654.glb
+regular-638;655;Normal;Delphox;Fogo;Psíquico;;;land;1.5;39;75;69;72;114;100;104;240;0 1 2 3 4;sim;assets-main/models/opt/regular/655.glb
+regular-639;656;Normal;Froakie;Água;;;;water;0.3;7;41;56;40;62;44;71;63;0 1 2 3 4;sim;assets-main/models/opt/regular/656.glb
+regular-640;657;Normal;Frogadier;Água;;;;water;0.6;10.9;54;63;52;83;56;97;142;0 1 2 3 4;sim;assets-main/models/opt/regular/657.glb
+regular-641;658;Normal;Greninja;Água;Sombra;;;water;1.5;40;72;95;67;103;71;122;239;0 1 2 3 4;sim;assets-main/models/opt/regular/658.glb
+regular-642;659;Normal;Bunnelby;Neutro;;;;burrow;0.4;5;38;36;38;32;36;57;47;0 1 2 3 4;sim;assets-main/models/opt/regular/659.glb
+regular-643;66;Normal;Machop;Luta;;;Montanha;land;0.8;19.5;70;80;50;35;35;35;61;0 1 2 3 4;sim;assets-main/models/opt/regular/66.glb
+regular-644;660;Normal;Diggersby;Neutro;Terra;;;burrow;1;42.4;85;56;77;50;77;78;148;0 1 2 3 4;sim;assets-main/models/opt/regular/660.glb
+regular-645;661;Normal;Fletchling;Neutro;Voador;;;fly;0.3;1.7;45;50;43;40;38;62;56;0 1 2 3 4;sim;assets-main/models/opt/regular/661.glb
+regular-646;662;Normal;Fletchinder;Fogo;Voador;;;sky;0.7;16;62;73;55;56;52;84;134;0 1 2 3 4;sim;assets-main/models/opt/regular/662.glb
+regular-647;663;Normal;Talonflame;Fogo;Voador;;;sky;1.2;24.5;78;81;71;74;69;126;175;0 1 2 3 4;sim;assets-main/models/opt/regular/663.glb
+regular-648;664;Normal;Scatterbug;Inseto;;;;land;0.3;2.5;38;35;40;27;25;35;40;0 1 2 3 4;sim;assets-main/models/opt/regular/664.glb
+regular-649;665;Normal;Spewpa;Inseto;;;;land;0.3;8.4;45;22;60;27;30;29;75;0 1 2 3 4;sim;assets-main/models/opt/regular/665.glb
+regular-650;666;Normal;Vivillon;Inseto;Voador;;;fly;1.2;17;80;52;50;90;50;89;185;0 1 2 3 4;sim;assets-main/models/opt/regular/666.glb
+regular-651;667;Normal;Litleo;Fogo;Neutro;;;land;0.6;13.5;62;50;58;73;54;72;74;0 1 2 3 4;sim;assets-main/models/opt/regular/667.glb
+668-f;668;F;Pyroar (fêmea);Fogo;Neutro;;;land;1.5;81.5;86;68;72;109;66;106;177;0 1 2 3 4;sim;assets-main/models/opt/regular/668-F.glb
+668-m;668;M;Pyroar (macho);Fogo;Neutro;;;land;1.5;81.5;86;68;72;109;66;106;177;0 1 2 3 4;sim;assets-main/models/opt/regular/668-M.glb
+regular-652;669;Normal;Flabébé;Fada;;;;land;0.1;0.1;44;38;39;61;79;42;61;0 1 2 3 4;sim;assets-main/models/opt/regular/669.glb
+regular-653;67;Normal;Machoke;Luta;;;Montanha;land;1.5;70.5;80;100;70;50;60;45;142;0 1 2 3 4;sim;assets-main/models/opt/regular/67.glb
+regular-654;670;Normal;Floette;Fada;;;;land;0.2;0.9;54;45;47;75;98;52;130;0 1 2 3 4;sim;assets-main/models/opt/regular/670.glb
+regular-655;671;Normal;Florges;Fada;;;;land;1.1;10;78;65;68;112;154;75;248;0 1 2 3 4;sim;assets-main/models/opt/regular/671.glb
+regular-656;672;Normal;Skiddo;Planta;;;;land;0.9;31;66;65;48;62;57;52;70;0 1 2 3 4;sim;assets-main/models/opt/regular/672.glb
+regular-657;673;Normal;Gogoat;Planta;;;;land;1.7;91;123;100;62;97;81;68;186;0 1 2 3 4;sim;assets-main/models/opt/regular/673.glb
+regular-658;674;Normal;Pancham;Luta;;;;land;0.6;8;67;82;62;46;48;43;70;0 1 2 3 4;sim;assets-main/models/opt/regular/674.glb
+regular-659;675;Normal;Pangoro;Luta;Sombra;;;land;2.1;136;95;124;78;69;71;58;173;0 1 2 3 4;sim;assets-main/models/opt/regular/675.glb
+regular-660;676;Normal;Furfrou;Neutro;;;;land;1.2;28;75;80;60;65;90;102;165;0 1 2 3 4;sim;assets-main/models/opt/regular/676.glb
+regular-661;677;Normal;Espurr;Psíquico;;;;land;0.3;3.5;62;48;54;63;60;68;71;0 1 2 3 4;sim;assets-main/models/opt/regular/677.glb
+regular-662;678;Normal;Meowstic;Psíquico;;;;land;0.6;8.5;74;48;76;83;81;104;163;0 1 2 3 4;sim;assets-main/models/opt/regular/678.glb
+regular-663;679;Normal;Honedge;Metal;Fantasma;;;land;0.8;2;45;80;100;35;37;28;65;0 1 2 3 4;sim;assets-main/models/opt/regular/679.glb
+regular-664;68;Normal;Machamp;Luta;;;Montanha;land;1.6;130;90;130;80;65;85;55;227;0 1 2 3 4;sim;assets-main/models/opt/regular/68.glb
+regular-665;680;Normal;Doublade;Metal;Fantasma;;;land;0.8;4.5;59;110;150;45;49;35;157;0 1 2 3 4;sim;assets-main/models/opt/regular/680.glb
+regular-666;681;Normal;Aegislash;Metal;Fantasma;;;land;1.7;53;60;50;140;50;140;60;234;0 1 2 3 4;sim;assets-main/models/opt/regular/681.glb
+regular-667;682;Normal;Spritzee;Fada;;;;land;0.2;0.5;78;52;60;63;65;23;68;0 1 2 3 4;sim;assets-main/models/opt/regular/682.glb
+regular-668;683;Normal;Aromatisse;Fada;;;;land;0.8;15.5;101;72;72;99;89;29;162;0 1 2 3 4;sim;assets-main/models/opt/regular/683.glb
+regular-669;684;Normal;Swirlix;Fada;;;;land;0.4;3.5;62;48;66;59;57;49;68;0 1 2 3 4;sim;assets-main/models/opt/regular/684.glb
+regular-670;685;Normal;Slurpuff;Fada;;;;land;0.8;5;82;80;86;85;75;72;168;0 1 2 3 4;sim;assets-main/models/opt/regular/685.glb
+regular-671;686;Normal;Inkay;Sombra;Psíquico;;;land;0.4;3.5;53;54;53;37;46;45;58;0 1 2 3 4;sim;assets-main/models/opt/regular/686.glb
+regular-672;687;Normal;Malamar;Sombra;Psíquico;;;land;1.5;47;86;92;88;68;75;73;169;0 1 2 3 4;sim;assets-main/models/opt/regular/687.glb
+regular-673;688;Normal;Binacle;Terra;Água;;;water;0.5;31;42;52;67;39;56;50;61;0 1 2 3 4;sim;assets-main/models/opt/regular/688.glb
+regular-674;689;Normal;Barbaracle;Terra;Água;;;water;1.3;96;72;105;115;54;86;68;175;0 1 2 3 4;sim;assets-main/models/opt/regular/689.glb
+regular-675;69;Normal;Bellsprout;Planta;Veneno;;Floresta;land;0.7;4;50;75;35;70;30;40;60;0 1 2 3 4;sim;assets-main/models/opt/regular/69.glb
+regular-676;690;Normal;Skrelp;Veneno;Água;;;aquatic;0.5;7.3;50;60;60;60;60;30;64;0 1 2 3 4;sim;assets-main/models/opt/regular/690.glb
+regular-677;691;Normal;Dragalge;Veneno;Dragão;;;aquatic;1.8;81.5;65;75;90;97;123;44;173;0 1 2 3 4;sim;assets-main/models/opt/regular/691.glb
+regular-678;692;Normal;Clauncher;Água;;;;water;0.5;8.3;50;53;62;58;63;44;66;0 1 2 3 4;sim;assets-main/models/opt/regular/692.glb
+regular-679;693;Normal;Clawitzer;Água;;;;water;1.3;35.3;71;73;88;120;89;59;100;0 1 2 3 4;sim;assets-main/models/opt/regular/693.glb
+regular-680;694;Normal;Helioptile;Elétrico;Neutro;;;land;0.5;6;44;38;33;61;43;70;58;0 1 2 3 4;sim;assets-main/models/opt/regular/694.glb
+regular-681;695;Normal;Heliolisk;Elétrico;Neutro;;;land;1;21;62;55;52;109;94;109;168;0 1 2 3 4;sim;assets-main/models/opt/regular/695.glb
+regular-682;696;Normal;Tyrunt;Terra;Dragão;;;land;0.8;26;58;89;77;45;45;48;72;0 1 2 3 4;sim;assets-main/models/opt/regular/696.glb
+regular-683;697;Normal;Tyrantrum;Terra;Dragão;;;land;2.5;270;82;121;119;69;59;71;182;0 1 2 3 4;sim;assets-main/models/opt/regular/697.glb
+regular-684;698;Normal;Amaura;Terra;Gelo;;;land;1.3;25.2;77;59;50;67;63;46;72;0 1 2 3 4;sim;assets-main/models/opt/regular/698.glb
+regular-685;699;Normal;Aurorus;Terra;Gelo;;;land;2.7;225;123;77;72;99;92;58;104;0 1 2 3 4;sim;assets-main/models/opt/regular/699.glb
+regular-686;7;Normal;Squirtle;Água;;;Beira d’água;water;0.5;9;44;48;65;50;64;43;63;0 1 2 3 4;sim;assets-main/models/opt/regular/7.glb
+regular-687;70;Normal;Weepinbell;Planta;Veneno;;Floresta;land;1;6.4;65;90;50;85;45;55;137;0 1 2 3 4;sim;assets-main/models/opt/regular/70.glb
+regular-688;700;Normal;Sylveon;Fada;;;;land;1;23.5;95;65;65;110;130;60;184;0 1 2 3 4;sim;assets-main/models/opt/regular/700.glb
+regular-689;701;Normal;Hawlucha;Luta;Voador;;;fly;0.8;21.5;78;92;75;74;63;118;175;0 1 2 3 4;sim;assets-main/models/opt/regular/701.glb
+regular-690;702;Normal;Dedenne;Elétrico;Fada;;;land;0.2;2.2;67;58;57;81;67;101;151;0 1 2 3 4;sim;assets-main/models/opt/regular/702.glb
+regular-691;703;Normal;Carbink;Terra;Fada;;;land;0.3;5.7;50;50;150;50;150;50;100;0 1 2 3 4;sim;assets-main/models/opt/regular/703.glb
+regular-692;704;Normal;Goomy;Dragão;;;;land;0.3;2.8;45;50;35;55;75;40;60;0 1 2 3 4;sim;assets-main/models/opt/regular/704.glb
+regular-693;705;Normal;Sliggoo;Dragão;;;;land;0.8;17.5;68;75;53;83;113;60;158;0 1 2 3 4;sim;assets-main/models/opt/regular/705.glb
+regular-694;706;Normal;Goodra;Dragão;;;;land;2;150.5;90;100;70;110;150;80;270;0 1 2 3 4;sim;assets-main/models/opt/regular/706.glb
+regular-695;707;Normal;Klefki;Metal;Fada;;;fly;0.2;3;57;80;91;80;87;75;165;0 1 2 3 4;sim;assets-main/models/opt/regular/707.glb
+regular-696;708;Normal;Phantump;Fantasma;Planta;;;land;0.4;7;43;70;48;50;60;38;62;0 1 2 3 4;sim;assets-main/models/opt/regular/708.glb
+regular-697;709;Normal;Trevenant;Fantasma;Planta;;;land;1.5;71;85;110;76;65;82;56;166;0 1 2 3 4;sim;assets-main/models/opt/regular/709.glb
+regular-698;71;Normal;Victreebel;Planta;Veneno;;Floresta;land;1.7;15.5;80;105;65;100;70;70;221;0 1 2 3 4;sim;assets-main/models/opt/regular/71.glb
+regular-699;710;Normal;Pumpkaboo;Fantasma;Planta;;;land;0.4;5;49;66;70;44;55;51;67;0 1 2 3 4;sim;assets-main/models/opt/regular/710.glb
+regular-700;711;Normal;Gourgeist;Fantasma;Planta;;;land;0.9;12.5;65;90;122;58;75;84;173;0 1 2 3 4;sim;assets-main/models/opt/regular/711.glb
+regular-701;712;Normal;Bergmite;Gelo;;;;land;1;99.5;55;69;85;32;35;28;61;0 1 2 3 4;sim;assets-main/models/opt/regular/712.glb
+regular-702;713;Normal;Avalugg;Gelo;;;;land;2;505;95;117;184;44;46;28;180;0 1 2 3 4;sim;assets-main/models/opt/regular/713.glb
+regular-703;714;Normal;Noibat;Voador;Dragão;;;fly;0.5;8;40;30;35;45;40;55;49;0 1 2 3 4;sim;assets-main/models/opt/regular/714.glb
+regular-704;715;Normal;Noivern;Voador;Dragão;;;sky;1.5;85;85;70;80;97;80;123;187;0 1 2 3 4;sim;assets-main/models/opt/regular/715.glb
+regular-705;716;Normal;Xerneas;Fada;;Lendário;;sky;3;215;126;131;95;131;98;99;306;0 1 2 3 4;sim;assets-main/models/opt/regular/716.glb
+regular-706;717;Normal;Yveltal;Sombra;Voador;Lendário;;sky;5.8;203;126;131;95;131;98;99;306;0 1 2 3 4;sim;assets-main/models/opt/regular/717.glb
+regular-707;718;Normal;Zygarde;Dragão;Terra;Lendário;;land;5;305;108;100;121;81;95;95;270;0 1 2 3 4;sim;assets-main/models/opt/regular/718.glb
+regular-708;719;Normal;Diancie;Terra;Fada;Mítico;;land;0.7;8.8;50;100;150;100;150;50;270;0 1 2 3 4;sim;assets-main/models/opt/regular/719.glb
+regular-709;72;Normal;Tentacool;Água;Veneno;;Mar;aquatic;0.9;45.5;40;40;35;50;100;70;67;0 1 2 3 4;sim;assets-main/models/opt/regular/72.glb
+regular-710;720;Normal;Hoopa;Psíquico;Fantasma;Mítico;;land;0.5;9;80;110;60;150;130;70;270;0 1 2 3 4;sim;assets-main/models/opt/regular/720.glb
+regular-711;721;Normal;Volcanion;Fogo;Água;Mítico;;land;1.7;195;80;110;120;130;90;70;270;0 1 2 3 4;sim;assets-main/models/opt/regular/721.glb
+regular-712;722;Normal;Rowlet;Planta;Voador;;;fly;0.3;1.5;68;55;55;50;50;42;64;0 1 2 3 4;sim;assets-main/models/opt/regular/722.glb
+regular-713;723;Normal;Dartrix;Planta;Voador;;;fly;0.7;16;78;75;75;70;70;52;147;0 1 2 3 4;sim;assets-main/models/opt/regular/723.glb
+regular-714;724;Normal;Decidueye;Planta;Fantasma;;;land;1.6;36.6;78;107;75;100;100;70;239;0 1 2 3 4;sim;assets-main/models/opt/regular/724.glb
+regular-715;725;Normal;Litten;Fogo;;;;land;0.4;4.3;45;65;40;60;40;70;64;0 1 2 3 4;sim;assets-main/models/opt/regular/725.glb
+regular-716;726;Normal;Torracat;Fogo;;;;land;0.7;25;65;85;50;80;50;90;147;0 1 2 3 4;sim;assets-main/models/opt/regular/726.glb
+regular-717;727;Normal;Incineroar;Fogo;Sombra;;;land;1.8;83;95;115;90;80;90;60;239;0 1 2 3 4;sim;assets-main/models/opt/regular/727.glb
+regular-718;728;Normal;Popplio;Água;;;;water;0.4;7.5;50;54;54;66;56;40;64;0 1 2 3 4;sim;assets-main/models/opt/regular/728.glb
+regular-719;729;Normal;Brionne;Água;;;;water;0.6;17.5;60;69;69;91;81;50;147;0 1 2 3 4;sim;assets-main/models/opt/regular/729.glb
+regular-720;73;Normal;Tentacruel;Água;Veneno;;Mar;aquatic;1.6;55;80;70;65;80;120;100;180;0 1 2 3 4;sim;assets-main/models/opt/regular/73.glb
+regular-721;730;Normal;Primarina;Água;Fada;;;water;1.8;44;80;74;74;126;116;60;239;0 1 2 3 4;sim;assets-main/models/opt/regular/730.glb
+regular-722;731;Normal;Pikipek;Neutro;Voador;;;fly;0.3;1.2;35;75;30;30;30;65;53;0 1 2 3 4;sim;assets-main/models/opt/regular/731.glb
+regular-723;732;Normal;Trumbeak;Neutro;Voador;;;fly;0.6;14.8;55;85;50;40;50;75;124;0 1 2 3 4;sim;assets-main/models/opt/regular/732.glb
+regular-724;733;Normal;Toucannon;Neutro;Voador;;;fly;1.1;26;80;120;75;75;75;60;218;0 1 2 3 4;sim;assets-main/models/opt/regular/733.glb
+regular-725;734;Normal;Yungoos;Neutro;;;;land;0.4;6;48;70;30;30;30;45;51;0 1 2 3 4;sim;assets-main/models/opt/regular/734.glb
+regular-726;735;Normal;Gumshoos;Neutro;;;;land;0.7;14.2;88;110;60;55;60;45;146;0 1 2 3 4;sim;assets-main/models/opt/regular/735.glb
+regular-727;736;Normal;Grubbin;Inseto;;;;land;0.4;4.4;47;62;45;55;45;46;60;0 1 2 3 4;sim;assets-main/models/opt/regular/736.glb
+regular-728;737;Normal;Charjabug;Inseto;Elétrico;;;land;0.5;10.5;57;82;95;55;75;36;140;0 1 2 3 4;sim;assets-main/models/opt/regular/737.glb
+regular-729;738;Normal;Vikavolt;Inseto;Elétrico;;;fly;1.5;45;77;70;90;145;75;43;225;0 1 2 3 4;sim;assets-main/models/opt/regular/738.glb
+regular-730;739;Normal;Crabrawler;Luta;;;;land;0.6;7;47;82;57;42;47;63;68;0 1 2 3 4;sim;assets-main/models/opt/regular/739.glb
+regular-731;74;Normal;Geodude;Terra;;;Montanha;burrow;0.4;20;40;80;100;30;30;20;60;0 1 2 3 4;sim;assets-main/models/opt/regular/74.glb
+regular-732;740;Normal;Crabominable;Luta;Gelo;;;land;1.7;180;97;132;77;62;67;43;167;0 1 2 3 4;sim;assets-main/models/opt/regular/740.glb
+regular-733;741;Normal;Oricorio;Fogo;Voador;;;fly;0.6;3.4;75;70;70;98;70;93;167;0 1 2 3 4;sim;assets-main/models/opt/regular/741.glb
+regular-734;742;Normal;Cutiefly;Inseto;Fada;;;fly;0.1;0.2;40;45;40;55;40;84;61;0 1 2 3 4;sim;assets-main/models/opt/regular/742.glb
+regular-735;743;Normal;Ribombee;Inseto;Fada;;;fly;0.2;0.5;60;55;60;95;70;124;162;0 1 2 3 4;sim;assets-main/models/opt/regular/743.glb
+regular-736;744;Normal;Rockruff;Terra;;;;land;0.5;9.2;45;65;40;30;40;60;56;0 1 2 3 4;sim;assets-main/models/opt/regular/744.glb
+regular-737;745;Normal;Lycanroc;Terra;;;;land;0.8;25;75;115;65;55;65;112;170;0 1 2 3 4;sim;assets-main/models/opt/regular/745.glb
+regular-738;746;Normal;Wishiwashi;Água;;;;aquatic;0.2;0.3;45;20;20;25;25;40;61;0 1 2 3 4;sim;assets-main/models/opt/regular/746.glb
+regular-739;747;Normal;Mareanie;Veneno;Água;;;aquatic;0.4;8;50;53;62;43;52;45;61;0 1 2 3 4;sim;assets-main/models/opt/regular/747.glb
+regular-740;748;Normal;Toxapex;Veneno;Água;;;aquatic;0.7;14.5;50;63;152;53;142;35;173;0 1 2 3 4;sim;assets-main/models/opt/regular/748.glb
+regular-741;749;Normal;Mudbray;Terra;;;;burrow;1;110;70;100;70;45;55;45;77;0 1 2 3 4;sim;assets-main/models/opt/regular/749.glb
+regular-742;75;Normal;Graveler;Terra;;;Montanha;burrow;1;105;55;95;115;45;45;35;137;0 1 2 3 4;sim;assets-main/models/opt/regular/75.glb
+regular-743;750;Normal;Mudsdale;Terra;;;;burrow;2.5;920;100;125;100;55;85;35;175;0 1 2 3 4;sim;assets-main/models/opt/regular/750.glb
+regular-744;751;Normal;Dewpider;Água;Inseto;;;water;0.3;4;38;40;52;40;72;27;54;0 1 2 3 4;sim;assets-main/models/opt/regular/751.glb
+regular-745;752;Normal;Araquanid;Água;Inseto;;;water;1.8;82;68;70;92;50;132;42;159;0 1 2 3 4;sim;assets-main/models/opt/regular/752.glb
+regular-746;753;Normal;Fomantis;Planta;;;;land;0.3;1.5;40;55;35;50;35;35;50;0 1 2 3 4;sim;assets-main/models/opt/regular/753.glb
+regular-747;754;Normal;Lurantis;Planta;;;;land;0.9;18.5;70;105;90;80;90;45;168;0 1 2 3 4;sim;assets-main/models/opt/regular/754.glb
+regular-748;755;Normal;Morelull;Planta;Fada;;;land;0.2;1.5;40;35;55;65;75;15;57;0 1 2 3 4;sim;assets-main/models/opt/regular/755.glb
+regular-749;756;Normal;Shiinotic;Planta;Fada;;;land;1;11.5;60;45;80;90;100;30;142;0 1 2 3 4;sim;assets-main/models/opt/regular/756.glb
+regular-750;757;Normal;Salandit;Veneno;Fogo;;;land;0.6;4.8;48;44;40;71;40;77;64;0 1 2 3 4;sim;assets-main/models/opt/regular/757.glb
+regular-751;758;Normal;Salazzle;Veneno;Fogo;;;land;1.2;22.2;68;64;60;111;60;117;168;0 1 2 3 4;sim;assets-main/models/opt/regular/758.glb
+regular-752;759;Normal;Stufful;Neutro;Luta;;;land;0.5;6.8;70;75;50;45;50;50;68;0 1 2 3 4;sim;assets-main/models/opt/regular/759.glb
+regular-753;76;Normal;Golem;Terra;;;Montanha;burrow;1.4;300;80;120;130;55;65;45;223;0 1 2 3 4;sim;assets-main/models/opt/regular/76.glb
+regular-754;760;Normal;Bewear;Neutro;Luta;;;land;2.1;135;120;125;80;55;60;60;175;0 1 2 3 4;sim;assets-main/models/opt/regular/760.glb
+regular-755;761;Normal;Bounsweet;Planta;;;;land;0.3;3.2;42;30;38;30;38;32;42;0 1 2 3 4;sim;assets-main/models/opt/regular/761.glb
+regular-756;762;Normal;Steenee;Planta;;;;land;0.7;8.2;52;40;48;40;48;62;102;0 1 2 3 4;sim;assets-main/models/opt/regular/762.glb
+regular-757;763;Normal;Tsareena;Planta;;;;land;1.2;21.4;72;120;98;50;98;72;230;0 1 2 3 4;sim;assets-main/models/opt/regular/763.glb
+regular-758;764;Normal;Comfey;Fada;;;;land;0.1;0.3;51;52;90;82;110;100;170;0 1 2 3 4;sim;assets-main/models/opt/regular/764.glb
+regular-759;765;Normal;Oranguru;Neutro;Psíquico;;;land;1.5;76;90;60;80;90;110;60;172;0 1 2 3 4;sim;assets-main/models/opt/regular/765.glb
+regular-760;766;Normal;Passimian;Luta;;;;land;2;82.8;100;120;90;40;60;80;172;0 1 2 3 4;sim;assets-main/models/opt/regular/766.glb
+regular-761;767;Normal;Wimpod;Inseto;Água;;;water;0.5;12;25;35;40;20;30;80;46;0 1 2 3 4;sim;assets-main/models/opt/regular/767.glb
+regular-762;768;Normal;Golisopod;Inseto;Água;;;water;2;108;75;125;140;60;90;40;186;0 1 2 3 4;sim;assets-main/models/opt/regular/768.glb
+regular-763;769;Normal;Sandygast;Fantasma;Terra;;;burrow;0.5;70;55;55;80;70;45;15;64;0 1 2 3 4;sim;assets-main/models/opt/regular/769.glb
+regular-764;77;Normal;Ponyta;Fogo;;;Pradaria;land;1;30;50;85;55;65;65;90;82;0 1 2 3 4;sim;assets-main/models/opt/regular/77.glb
+regular-765;770;Normal;Palossand;Fantasma;Terra;;;burrow;1.3;250;85;75;110;100;75;35;168;0 1 2 3 4;sim;assets-main/models/opt/regular/770.glb
+regular-766;771;Normal;Pyukumuku;Água;;;;aquatic;0.3;1.2;55;60;130;30;130;5;144;0 1 2 3 4;sim;assets-main/models/opt/regular/771.glb
+regular-767;772;Normal;Type: Null;Neutro;;Lendário;;land;1.9;120.5;95;95;95;95;95;59;107;0 1 2 3 4;sim;assets-main/models/opt/regular/772.glb
+regular-768;773;Normal;Silvally;Neutro;;Lendário;;land;2.3;100.5;95;95;95;95;95;95;257;0 1 2 3 4;sim;assets-main/models/opt/regular/773.glb
+regular-769;774;Normal;Minior;Terra;Voador;;;fly;0.3;40;60;60;100;60;100;60;154;0 1 2 3 4;sim;assets-main/models/opt/regular/774.glb
+regular-770;775;Normal;Komala;Neutro;;;;land;0.4;19.9;65;115;65;75;95;65;168;0 1 2 3 4;sim;assets-main/models/opt/regular/775.glb
+regular-771;776;Normal;Turtonator;Fogo;Dragão;;;land;2;212;60;78;135;91;85;36;170;0 1 2 3 4;sim;assets-main/models/opt/regular/776.glb
+regular-772;777;Normal;Togedemaru;Elétrico;Metal;;;land;0.3;3.3;65;98;63;40;73;96;152;0 1 2 3 4;sim;assets-main/models/opt/regular/777.glb
+regular-773;778;Normal;Mimikyu;Fantasma;Fada;;;land;0.2;0.7;55;90;80;50;105;96;167;0 1 2 3 4;sim;assets-main/models/opt/regular/778.glb
+regular-774;779;Normal;Bruxish;Água;Psíquico;;;aquatic;0.9;19;68;105;70;70;70;92;166;0 1 2 3 4;sim;assets-main/models/opt/regular/779.glb
+regular-775;78;Normal;Rapidash;Fogo;;;Pradaria;land;1.7;95;65;100;70;80;80;105;175;0 1 2 3 4;sim;assets-main/models/opt/regular/78.glb
+regular-776;780;Normal;Drampa;Neutro;Dragão;;;land;3;185;78;60;85;135;91;36;170;0 1 2 3 4;sim;assets-main/models/opt/regular/780.glb
+regular-777;781;Normal;Dhelmise;Fantasma;Planta;;;aquatic;3.9;210;70;131;100;86;90;40;181;0 1 2 3 4;sim;assets-main/models/opt/regular/781.glb
+regular-778;782;Normal;Jangmo-o;Dragão;;;;land;0.6;29.7;45;55;65;45;45;45;60;0 1 2 3 4;sim;assets-main/models/opt/regular/782.glb
+regular-779;783;Normal;Hakamo-o;Dragão;Luta;;;land;1.2;47;55;75;90;65;70;65;147;0 1 2 3 4;sim;assets-main/models/opt/regular/783.glb
+regular-780;784;Normal;Kommo-o;Dragão;Luta;;;land;1.6;78.2;75;110;125;100;105;85;270;0 1 2 3 4;sim;assets-main/models/opt/regular/784.glb
+regular-781;785;Normal;Tapu Koko;Elétrico;Fada;Lendário;;fly;1.8;20.5;70;115;85;95;75;130;257;0 1 2 3 4;sim;assets-main/models/opt/regular/785.glb
+regular-782;786;Normal;Tapu Lele;Psíquico;Fada;Lendário;;fly;1.2;18.6;70;85;75;130;115;95;257;0 1 2 3 4;sim;assets-main/models/opt/regular/786.glb
+regular-783;787;Normal;Tapu Bulu;Planta;Fada;Lendário;;fly;1.9;45.5;70;130;115;85;95;75;257;0 1 2 3 4;sim;assets-main/models/opt/regular/787.glb
+regular-784;788;Normal;Tapu Fini;Água;Fada;Lendário;;fly;1.3;21.2;70;75;115;95;130;85;257;0 1 2 3 4;sim;assets-main/models/opt/regular/788.glb
+regular-785;789;Normal;Cosmog;Psíquico;;Lendário;;land;0.2;0.1;43;29;31;29;31;37;40;0 1 2 3 4;sim;assets-main/models/opt/regular/789.glb
+regular-786;79;Normal;Slowpoke;Água;Psíquico;;Beira d’água;water;1.2;36;90;65;65;40;40;15;63;0 1 2 3 4;sim;assets-main/models/opt/regular/79.glb
+regular-787;790;Normal;Cosmoem;Psíquico;;Lendário;;land;0.1;999.9;43;29;131;29;131;37;140;0 1 2 3 4;sim;assets-main/models/opt/regular/790.glb
+regular-788;791;Normal;Solgaleo;Psíquico;Metal;Lendário;;land;3.4;230;137;137;107;113;89;97;306;0 1 2 3 4;sim;assets-main/models/opt/regular/791.glb
+regular-789;792;Normal;Lunala;Psíquico;Fantasma;Lendário;;sky;4;120;137;113;89;137;107;97;306;0 1 2 3 4;sim;assets-main/models/opt/regular/792.glb
+regular-790;793;Normal;Nihilego;Terra;Veneno;;;fly;1.2;55.5;109;53;47;127;131;103;257;0 1 2 3 4;sim;assets-main/models/opt/regular/793.glb
+regular-791;794;Normal;Buzzwole;Inseto;Luta;;;land;2.4;333.6;107;139;139;53;53;79;257;0 1 2 3 4;sim;assets-main/models/opt/regular/794.glb
+regular-792;795;Normal;Pheromosa;Inseto;Luta;;;land;1.8;25;71;137;37;137;37;151;257;0 1 2 3 4;sim;assets-main/models/opt/regular/795.glb
+regular-793;796;Normal;Xurkitree;Elétrico;;;;land;3.8;100;83;89;71;173;71;83;257;0 1 2 3 4;sim;assets-main/models/opt/regular/796.glb
+regular-794;797;Normal;Celesteela;Metal;Voador;;;sky;9.2;999.9;97;101;103;107;101;61;257;0 1 2 3 4;sim;assets-main/models/opt/regular/797.glb
+regular-795;798;Normal;Kartana;Planta;Metal;;;land;0.3;0.1;59;181;131;59;31;109;257;0 1 2 3 4;sim;assets-main/models/opt/regular/798.glb
+regular-796;799;Normal;Guzzlord;Sombra;Dragão;;;land;5.5;888;223;101;53;97;53;43;257;0 1 2 3 4;sim;assets-main/models/opt/regular/799.glb
+regular-797;8;Normal;Wartortle;Água;;;Beira d’água;water;1;22.5;59;63;80;65;80;58;142;0 1 2 3 4;sim;assets-main/models/opt/regular/8.glb
+regular-798;80;Normal;Slowbro;Água;Psíquico;;Beira d’água;water;1.6;78.5;95;75;110;100;80;30;172;0 1 2 3 4;sim;assets-main/models/opt/regular/80.glb
+regular-799;800;Normal;Necrozma;Psíquico;;Lendário;;land;2.4;230;97;107;101;127;89;79;270;0 1 2 3 4;sim;assets-main/models/opt/regular/800.glb
+regular-800;801;Normal;Magearna;Metal;Fada;Mítico;;land;1;80.5;80;95;115;130;115;65;270;0 1 2 3 4;sim;assets-main/models/opt/regular/801.glb
+regular-801;802;Normal;Marshadow;Luta;Fantasma;Mítico;;land;0.7;22.2;90;125;80;90;90;125;270;0 1 2 3 4;sim;assets-main/models/opt/regular/802.glb
+regular-802;803;Normal;Poipole;Veneno;;;;land;0.6;1.8;67;73;67;73;67;73;189;0 1 2 3 4;sim;assets-main/models/opt/regular/803.glb
+regular-803;804;Normal;Naganadel;Veneno;Dragão;;;land;3.6;150;73;73;73;127;73;121;243;0 1 2 3 4;sim;assets-main/models/opt/regular/804.glb
+regular-804;805;Normal;Stakataka;Terra;Metal;;;land;5.5;820;61;131;211;53;101;13;257;0 1 2 3 4;sim;assets-main/models/opt/regular/805.glb
+regular-805;806;Normal;Blacephalon;Fogo;Fantasma;;;land;1.8;13;53;127;53;151;79;107;257;0 1 2 3 4;sim;assets-main/models/opt/regular/806.glb
+regular-806;807;Normal;Zeraora;Elétrico;;Mítico;;land;1.5;44.5;88;112;75;102;80;143;270;0 1 2 3 4;sim;assets-main/models/opt/regular/807.glb
+regular-807;808;Normal;Meltan;Metal;;Mítico;;land;0.2;8;46;65;65;55;35;34;135;0 1 2 3 4;sim;assets-main/models/opt/regular/808.glb
+regular-808;809;Normal;Melmetal;Metal;;Mítico;;land;2.5;800;135;143;143;80;65;34;270;0 1 2 3 4;sim;assets-main/models/opt/regular/809.glb
+regular-809;81;Normal;Magnemite;Elétrico;Metal;;Terreno acidentado;fly;0.3;6;25;35;70;95;55;45;65;0 1 2 3 4;sim;assets-main/models/opt/regular/81.glb
+regular-810;810;Normal;Grookey;Planta;;;;land;0.3;5;50;65;50;40;40;65;62;0 1 2 3 4;sim;assets-main/models/opt/regular/810.glb
+regular-811;811;Normal;Thwackey;Planta;;;;land;0.7;14;70;85;70;55;60;80;147;0 1 2 3 4;sim;assets-main/models/opt/regular/811.glb
+regular-812;812;Normal;Rillaboom;Planta;;;;land;2.1;90;100;125;90;60;70;85;265;0 1 2 3 4;sim;assets-main/models/opt/regular/812.glb
+regular-813;813;Normal;Scorbunny;Fogo;;;;land;0.3;4.5;50;71;40;40;40;69;62;0 1 2 3 4;sim;assets-main/models/opt/regular/813.glb
+regular-814;814;Normal;Raboot;Fogo;;;;land;0.6;9;65;86;60;55;60;94;147;0 1 2 3 4;sim;assets-main/models/opt/regular/814.glb
+regular-815;815;Normal;Cinderace;Fogo;;;;land;1.4;33;80;116;75;65;75;119;265;0 1 2 3 4;sim;assets-main/models/opt/regular/815.glb
+regular-816;816;Normal;Sobble;Água;;;;water;0.3;4;50;40;40;70;40;70;62;0 1 2 3 4;sim;assets-main/models/opt/regular/816.glb
+regular-817;817;Normal;Drizzile;Água;;;;water;0.7;11.5;65;60;55;95;55;90;147;0 1 2 3 4;sim;assets-main/models/opt/regular/817.glb
+regular-818;818;Normal;Inteleon;Água;;;;water;1.9;45.2;70;85;65;125;65;120;265;0 1 2 3 4;sim;assets-main/models/opt/regular/818.glb
+regular-819;819;Normal;Skwovet;Neutro;;;;land;0.3;2.5;70;55;55;35;35;25;55;0 1 2 3 4;sim;assets-main/models/opt/regular/819.glb
+regular-820;82;Normal;Magneton;Elétrico;Metal;;Terreno acidentado;fly;1;60;50;60;95;120;70;70;163;0 1 2 3 4;sim;assets-main/models/opt/regular/82.glb
+regular-821;820;Normal;Greedent;Neutro;;;;land;0.6;6;120;95;95;55;75;20;161;0 1 2 3 4;sim;assets-main/models/opt/regular/820.glb
+regular-822;821;Normal;Rookidee;Voador;;;;fly;0.2;1.8;38;47;35;33;35;57;49;0 1 2 3 4;sim;assets-main/models/opt/regular/821.glb
+regular-823;822;Normal;Corvisquire;Voador;;;;fly;0.8;16;68;67;55;43;55;77;128;0 1 2 3 4;sim;assets-main/models/opt/regular/822.glb
+regular-824;823;Normal;Corviknight;Voador;Metal;;;sky;2.2;75;98;87;105;53;85;67;248;0 1 2 3 4;sim;assets-main/models/opt/regular/823.glb
+regular-825;824;Normal;Blipbug;Inseto;;;;land;0.4;8;25;20;20;25;45;45;36;0 1 2 3 4;sim;assets-main/models/opt/regular/824.glb
+regular-826;825;Normal;Dottler;Inseto;Psíquico;;;land;0.4;19.5;50;35;80;50;90;30;117;0 1 2 3 4;sim;assets-main/models/opt/regular/825.glb
+regular-827;826;Normal;Orbeetle;Inseto;Psíquico;;;fly;0.4;40.8;60;45;110;80;120;90;253;0 1 2 3 4;sim;assets-main/models/opt/regular/826.glb
+regular-828;827;Normal;Nickit;Sombra;;;;land;0.6;8.9;40;28;28;47;52;50;49;0 1 2 3 4;sim;assets-main/models/opt/regular/827.glb
+regular-829;828;Normal;Thievul;Sombra;;;;land;1.2;19.9;70;58;58;87;92;90;159;0 1 2 3 4;sim;assets-main/models/opt/regular/828.glb
+regular-830;829;Normal;Gossifleur;Planta;;;;land;0.4;2.2;40;40;60;40;60;10;50;0 1 2 3 4;sim;assets-main/models/opt/regular/829.glb
+regular-831;83;Normal;Farfetch’d;Neutro;Voador;;Pradaria;land;0.8;15;52;90;55;58;62;60;132;0 1 2 3 4;sim;assets-main/models/opt/regular/83.glb
+regular-832;830;Normal;Eldegoss;Planta;;;;land;0.5;2.5;60;50;90;80;120;60;161;0 1 2 3 4;sim;assets-main/models/opt/regular/830.glb
+regular-833;831;Normal;Wooloo;Neutro;;;;land;0.6;6;42;40;55;40;45;48;122;0 1 2 3 4;sim;assets-main/models/opt/regular/831.glb
+regular-834;832;Normal;Dubwool;Neutro;;;;land;1.3;43;72;80;100;60;90;88;172;0 1 2 3 4;sim;assets-main/models/opt/regular/832.glb
+regular-835;833;Normal;Chewtle;Água;;;;water;0.3;8.5;50;64;50;38;38;44;57;0 1 2 3 4;sim;assets-main/models/opt/regular/833.glb
+regular-836;834;Normal;Drednaw;Água;Terra;;;water;1;115.5;90;115;90;48;68;74;170;0 1 2 3 4;sim;assets-main/models/opt/regular/834.glb
+regular-837;835;Normal;Yamper;Elétrico;;;;land;0.3;13.5;59;45;50;40;50;26;54;0 1 2 3 4;sim;assets-main/models/opt/regular/835.glb
+regular-838;836;Normal;Boltund;Elétrico;;;;land;1;34;69;90;60;90;60;121;172;0 1 2 3 4;sim;assets-main/models/opt/regular/836.glb
+regular-839;837;Normal;Rolycoly;Terra;;;;land;0.3;12;30;40;50;40;50;30;48;0 1 2 3 4;sim;assets-main/models/opt/regular/837.glb
+regular-840;838;Normal;Carkol;Terra;Fogo;;;land;1.1;78;80;60;90;60;70;50;144;0 1 2 3 4;sim;assets-main/models/opt/regular/838.glb
+regular-841;839;Normal;Coalossal;Terra;Fogo;;;land;2.8;310.5;110;80;120;80;90;30;255;0 1 2 3 4;sim;assets-main/models/opt/regular/839.glb
+regular-842;84;Normal;Doduo;Neutro;Voador;;Pradaria;land;1.4;39.2;35;85;45;35;35;75;62;0 1 2 3 4;sim;assets-main/models/opt/regular/84.glb
+regular-843;840;Normal;Applin;Planta;Dragão;;;land;0.2;0.5;40;40;80;40;40;20;52;0 1 2 3 4;sim;assets-main/models/opt/regular/840.glb
+regular-844;841;Normal;Flapple;Planta;Dragão;;;land;0.3;1;70;110;80;95;60;70;170;0 1 2 3 4;sim;assets-main/models/opt/regular/841.glb
+regular-845;842;Normal;Appletun;Planta;Dragão;;;land;0.4;13;110;85;80;100;80;30;170;0 1 2 3 4;sim;assets-main/models/opt/regular/842.glb
+regular-846;843;Normal;Silicobra;Terra;;;;burrow;2.2;7.6;52;57;75;35;50;46;63;0 1 2 3 4;sim;assets-main/models/opt/regular/843.glb
+regular-847;844;Normal;Sandaconda;Terra;;;;burrow;3.8;65.5;72;107;125;65;70;71;179;0 1 2 3 4;sim;assets-main/models/opt/regular/844.glb
+regular-848;845;Normal;Cramorant;Voador;Água;;;fly;0.8;18;70;85;55;85;95;85;166;0 1 2 3 4;sim;assets-main/models/opt/regular/845.glb
+regular-849;846;Normal;Arrokuda;Água;;;;aquatic;0.5;1;41;63;40;40;30;66;56;0 1 2 3 4;sim;assets-main/models/opt/regular/846.glb
+regular-850;847;Normal;Barraskewda;Água;;;;aquatic;1.3;30;61;123;60;60;50;136;172;0 1 2 3 4;sim;assets-main/models/opt/regular/847.glb
+regular-851;848;Normal;Toxel;Elétrico;Veneno;;;land;0.4;11;40;38;35;54;35;40;48;0 1 2 3 4;sim;assets-main/models/opt/regular/848.glb
+regular-852;849;Normal;Toxtricity;Elétrico;Veneno;;;land;1.6;40;75;98;70;114;70;75;176;0 1 2 3 4;sim;assets-main/models/opt/regular/849.glb
+regular-853;85;Normal;Dodrio;Neutro;Voador;;Pradaria;land;1.8;85.2;60;110;70;60;60;110;165;0 1 2 3 4;sim;assets-main/models/opt/regular/85.glb
+regular-854;855;Normal;Polteageist;Fantasma;;;;land;0.2;0.4;60;65;65;134;114;70;178;0 1 2 3 4;sim;assets-main/models/opt/regular/855.glb
+regular-855;856;Normal;Hatenna;Psíquico;;;;land;0.4;3.4;42;30;45;56;53;39;53;0 1 2 3 4;sim;assets-main/models/opt/regular/856.glb
+regular-856;857;Normal;Hattrem;Psíquico;;;;land;0.6;4.8;57;40;65;86;73;49;130;0 1 2 3 4;sim;assets-main/models/opt/regular/857.glb
+regular-857;858;Normal;Hatterene;Psíquico;Fada;;;land;2.1;5.1;57;90;95;136;103;29;255;0 1 2 3 4;sim;assets-main/models/opt/regular/858.glb
+regular-858;86;Normal;Seel;Água;;;Mar;water;1.1;90;65;45;55;45;70;45;65;0 1 2 3 4;sim;assets-main/models/opt/regular/86.glb
+regular-859;862;Normal;Obstagoon;Sombra;Neutro;;;land;1.6;46;93;90;101;60;81;95;260;0 1 2 3 4;sim;assets-main/models/opt/regular/862.glb
+regular-860;865;Normal;Sirfetch’d;Luta;;;;land;0.8;117;62;135;95;68;82;65;177;0 1 2 3 4;sim;assets-main/models/opt/regular/865.glb
+regular-861;867;Normal;Runerigus;Terra;Fantasma;;;burrow;1.6;66.6;58;95;145;50;105;30;169;0 1 2 3 4;sim;assets-main/models/opt/regular/867.glb
+regular-862;869;Normal;Alcremie;Fada;;;;land;0.3;0.5;65;60;75;110;121;64;173;0 1 2 3 4;sim;assets-main/models/opt/regular/869.glb
+regular-863;87;Normal;Dewgong;Água;Gelo;;Mar;water;1.7;120;90;70;80;70;95;70;166;0 1 2 3 4;sim;assets-main/models/opt/regular/87.glb
+regular-864;870;Normal;Falinks;Luta;;;;land;3;62;65;100;100;70;60;75;165;0 1 2 3 4;sim;assets-main/models/opt/regular/870.glb
+regular-865;871;Normal;Pincurchin;Elétrico;;;;land;0.3;1;48;101;95;91;85;15;152;0 1 2 3 4;sim;assets-main/models/opt/regular/871.glb
+regular-866;872;Normal;Snom;Gelo;Inseto;;;land;0.3;3.8;30;25;35;45;30;20;37;0 1 2 3 4;sim;assets-main/models/opt/regular/872.glb
+regular-867;874;Normal;Stonjourner;Terra;;;;land;2.5;520;100;125;135;20;20;70;165;0 1 2 3 4;sim;assets-main/models/opt/regular/874.glb
+regular-868;875;Normal;Eiscue;Gelo;;;;water;1.4;89;75;80;110;65;90;50;165;0 1 2 3 4;sim;assets-main/models/opt/regular/875.glb
+regular-869;876;Normal;Indeedee;Psíquico;Neutro;;;land;0.9;28;60;65;55;105;95;95;166;0 1 2 3 4;sim;assets-main/models/opt/regular/876.glb
+regular-870;877;Normal;Morpeko;Elétrico;Sombra;;;land;0.3;3;58;95;58;70;58;97;153;0 1 2 3 4;sim;assets-main/models/opt/regular/877.glb
+regular-871;88;Normal;Grimer;Veneno;;;Povoado;land;0.9;30;80;80;50;40;50;25;65;0 1 2 3 4;sim;assets-main/models/opt/regular/88.glb
+regular-872;880;Normal;Dracozolt;Elétrico;Dragão;;;land;1.8;190;90;100;90;80;70;75;177;0 1 2 3 4;sim;assets-main/models/opt/regular/880.glb
+regular-873;881;Normal;Arctozolt;Elétrico;Gelo;;;land;2.3;150;90;100;90;90;80;55;177;0 1 2 3 4;sim;assets-main/models/opt/regular/881.glb
+regular-874;884;Normal;Duraludon;Metal;Dragão;;;land;1.8;40;70;95;115;120;50;85;187;0 1 2 3 4;sim;assets-main/models/opt/regular/884.glb
+regular-875;885;Normal;Dreepy;Dragão;Fantasma;;;fly;0.5;2;28;60;30;40;30;82;54;0 1 2 3 4;sim;assets-main/models/opt/regular/885.glb
+regular-876;886;Normal;Drakloak;Dragão;Fantasma;;;fly;1.4;11;68;80;50;60;50;102;144;0 1 2 3 4;sim;assets-main/models/opt/regular/886.glb
+regular-877;887;Normal;Dragapult;Dragão;Fantasma;;;sky;3;50;88;120;75;100;75;142;300;0 1 2 3 4;sim;assets-main/models/opt/regular/887.glb
+regular-878;888;Normal;Zacian;Fada;;Lendário;;land;2.8;110;92;120;115;80;115;138;335;0 1 2 3 4;sim;assets-main/models/opt/regular/888.glb
+regular-879;889;Normal;Zamazenta;Luta;;Lendário;;land;2.9;210;92;120;115;80;115;138;335;0 1 2 3 4;sim;assets-main/models/opt/regular/889.glb
+regular-880;89;Normal;Muk;Veneno;;;Povoado;land;1.2;30;105;105;75;65;100;50;175;0 1 2 3 4;sim;assets-main/models/opt/regular/89.glb
+regular-881;890;Normal;Eternatus;Veneno;Dragão;Lendário;;land;20;950;140;85;95;145;95;130;345;0 1 2 3 4;sim;assets-main/models/opt/regular/890.glb
+regular-882;891;Normal;Kubfu;Luta;;Lendário;;land;0.6;12;60;90;60;53;50;72;77;0 1 2 3 4;sim;assets-main/models/opt/regular/891.glb
+regular-883;892;Normal;Urshifu;Luta;Sombra;Lendário;;land;1.9;105;100;130;100;63;60;97;275;0 1 2 3 4;sim;assets-main/models/opt/regular/892.glb
+regular-884;893;Normal;Zarude;Sombra;Planta;Mítico;;land;1.8;70;105;120;105;70;95;105;300;0 1 2 3 4;sim;assets-main/models/opt/regular/893.glb
+regular-885;894;Normal;Regieleki;Elétrico;;Lendário;;land;1.2;145;80;100;50;100;50;200;290;0 1 2 3 4;sim;assets-main/models/opt/regular/894.glb
+regular-886;895;Normal;Regidrago;Dragão;;Lendário;;land;2.1;200;200;100;50;100;50;80;290;0 1 2 3 4;sim;assets-main/models/opt/regular/895.glb
+regular-887;896;Normal;Glastrier;Gelo;;Lendário;;land;2.2;800;100;145;130;65;110;30;290;0 1 2 3 4;sim;assets-main/models/opt/regular/896.glb
+regular-888;898;Normal;Calyrex;Psíquico;Planta;Lendário;;land;1.1;7.7;100;80;80;80;80;80;250;0 1 2 3 4;sim;assets-main/models/opt/regular/898.glb
+regular-889;899;Normal;Wyrdeer;Neutro;Psíquico;;;land;1.8;95.1;103;105;72;105;75;65;263;0 1 2 3 4;sim;assets-main/models/opt/regular/899.glb
+regular-890;9;Normal;Blastoise;Água;;;Beira d’água;water;1.6;85.5;79;83;100;85;105;78;239;0 1 2 3 4;sim;assets-main/models/opt/regular/9.glb
+regular-891;90;Normal;Shellder;Água;;;Mar;aquatic;0.3;4;30;65;100;45;25;40;61;0 1 2 3 4;sim;assets-main/models/opt/regular/90.glb
+regular-892;900;Normal;Kleavor;Inseto;Terra;;;land;1.8;89;70;135;95;45;70;85;175;0 1 2 3 4;sim;assets-main/models/opt/regular/900.glb
+regular-893;901;Normal;Ursaluna;Terra;Neutro;;;land;2.4;290;130;140;105;45;80;50;275;0 1 2 3 4;sim;assets-main/models/opt/regular/901.glb
+regular-894;902;Normal;Basculegion;Água;Fantasma;;;aquatic;3;110;120;112;65;80;75;78;265;0 1 2 3 4;sim;assets-main/models/opt/regular/902.glb
+regular-895;904;Normal;Overqwil;Sombra;Veneno;;;land;2.5;60.5;85;115;95;65;65;85;179;0 1 2 3 4;sim;assets-main/models/opt/regular/904.glb
+regular-896;905;Normal;Enamorus;Fada;Voador;Lendário;;land;1.6;48;74;115;70;135;80;106;116;0 1 2 3 4;sim;assets-main/models/opt/regular/905.glb
+regular-897;906;Normal;Sprigatito;Planta;;;;land;0.4;4.1;40;61;54;45;45;65;62;0 1 2 3 4;sim;assets-main/models/opt/regular/906.glb
+regular-898;907;Normal;Floragato;Planta;;;;land;0.9;12.2;61;80;63;60;63;83;144;0 1 2 3 4;sim;assets-main/models/opt/regular/907.glb
+regular-899;908;Normal;Meowscarada;Planta;Sombra;;;land;1.5;31.2;76;110;70;81;70;123;265;0 1 2 3 4;sim;assets-main/models/opt/regular/908.glb
+regular-900;909;Normal;Fuecoco;Fogo;;;;land;0.4;9.8;67;45;59;63;40;36;62;0 1 2 3 4;sim;assets-main/models/opt/regular/909.glb
+regular-901;91;Normal;Cloyster;Água;Gelo;;Mar;aquatic;1.5;132.5;50;95;180;85;45;70;184;0 1 2 3 4;sim;assets-main/models/opt/regular/91.glb
+regular-902;910;Normal;Crocalor;Fogo;;;;land;1;30.7;81;55;78;90;58;49;144;0 1 2 3 4;sim;assets-main/models/opt/regular/910.glb
+regular-903;911;Normal;Skeledirge;Fogo;Fantasma;;;land;1.6;326.5;104;75;100;110;75;66;265;0 1 2 3 4;sim;assets-main/models/opt/regular/911.glb
+regular-904;912;Normal;Quaxly;Água;;;;water;0.5;6.1;55;65;45;50;45;50;62;0 1 2 3 4;sim;assets-main/models/opt/regular/912.glb
+regular-905;913;Normal;Quaxwell;Água;;;;water;1.2;21.5;70;85;65;65;60;65;144;0 1 2 3 4;sim;assets-main/models/opt/regular/913.glb
+regular-906;914;Normal;Quaquaval;Água;Luta;;;water;1.8;61.9;85;120;80;85;75;85;265;0 1 2 3 4;sim;assets-main/models/opt/regular/914.glb
+regular-907;915;Normal;Lechonk;Neutro;;;;land;0.5;10.2;54;45;40;35;45;35;51;0 1 2 3 4;sim;assets-main/models/opt/regular/915.glb
+916-f;916;F;Oinkologne (fêmea);Neutro;;;;land;1;120;110;100;75;59;80;65;171;0 1 2 3 4;sim;assets-main/models/opt/regular/916-F.glb
+916-m;916;M;Oinkologne (macho);Neutro;;;;land;1;120;110;100;75;59;80;65;171;0 1 2 3 4;sim;assets-main/models/opt/regular/916-M.glb
+regular-908;917;Normal;Tarountula;Inseto;;;;land;0.3;4;35;41;45;29;40;20;42;0 1 2 3 4;sim;assets-main/models/opt/regular/917.glb
+regular-909;92;Normal;Gastly;Fantasma;Veneno;;Caverna;fly;1.3;0.1;30;35;30;100;35;80;62;0 1 2 3 4;sim;assets-main/models/opt/regular/92.glb
+regular-910;920;Normal;Lokix;Inseto;Sombra;;;land;1;17.5;71;102;78;52;55;92;158;0 1 2 3 4;sim;assets-main/models/opt/regular/920.glb
+regular-911;921;Normal;Pawmi;Elétrico;;;;land;0.3;2.5;45;50;20;40;25;60;48;0 1 2 3 4;sim;assets-main/models/opt/regular/921.glb
+regular-912;922;Normal;Pawmo;Elétrico;Luta;;;land;0.4;6.5;60;75;40;50;40;85;123;0 1 2 3 4;sim;assets-main/models/opt/regular/922.glb
+regular-913;923;Normal;Pawmot;Elétrico;Luta;;;land;0.9;41;70;115;70;70;60;105;245;0 1 2 3 4;sim;assets-main/models/opt/regular/923.glb
+regular-914;924;Normal;Tandemaus;Neutro;;;;land;0.3;1.8;50;50;45;40;45;75;61;0 1 2 3 4;sim;assets-main/models/opt/regular/924.glb
+regular-915;925;Normal;Maushold;Neutro;;;;land;0.3;2.8;74;75;70;65;75;111;165;0 1 2 3 4;sim;assets-main/models/opt/regular/925.glb
+regular-916;926;Normal;Fidough;Fada;;;;land;0.3;10.9;37;55;70;30;55;65;62;0 1 2 3 4;sim;assets-main/models/opt/regular/926.glb
+regular-917;927;Normal;Dachsbun;Fada;;;;land;0.5;14.9;57;80;115;50;80;95;167;0 1 2 3 4;sim;assets-main/models/opt/regular/927.glb
+regular-918;928;Normal;Smoliv;Planta;Neutro;;;land;0.3;6.5;41;35;45;58;51;30;52;0 1 2 3 4;sim;assets-main/models/opt/regular/928.glb
+regular-919;929;Normal;Dolliv;Planta;Neutro;;;land;0.6;11.9;52;53;60;78;78;33;124;0 1 2 3 4;sim;assets-main/models/opt/regular/929.glb
+regular-920;93;Normal;Haunter;Fantasma;Veneno;;Caverna;fly;1.6;0.1;45;50;45;115;55;95;142;0 1 2 3 4;sim;assets-main/models/opt/regular/93.glb
+regular-921;930;Normal;Arboliva;Planta;Neutro;;;land;1.4;48.2;78;69;90;125;109;39;255;0 1 2 3 4;sim;assets-main/models/opt/regular/930.glb
+regular-922;932;Normal;Nacli;Terra;;;;land;0.4;16;55;55;75;35;35;25;56;0 1 2 3 4;sim;assets-main/models/opt/regular/932.glb
+regular-923;933;Normal;Naclstack;Terra;;;;land;0.6;105;60;60;100;35;65;35;124;0 1 2 3 4;sim;assets-main/models/opt/regular/933.glb
+regular-924;934;Normal;Garganacl;Terra;;;;land;2.3;240;100;100;130;45;90;35;250;0 1 2 3 4;sim;assets-main/models/opt/regular/934.glb
+regular-925;937;Normal;Ceruledge;Fogo;Fantasma;;;land;1.6;62;75;125;80;60;100;85;263;0 1 2 3 4;sim;assets-main/models/opt/regular/937.glb
+regular-926;94;Normal;Gengar;Fantasma;Veneno;;Caverna;land;1.5;40.5;60;65;60;130;75;110;225;0 1 2 3 4;sim;assets-main/models/opt/regular/94.glb
+regular-927;941;Normal;Kilowattrel;Elétrico;Voador;;;fly;1.4;38.6;70;70;60;105;60;125;172;0 1 2 3 4;sim;assets-main/models/opt/regular/941.glb
+regular-928;942;Normal;Maschiff;Sombra;;;;land;0.5;16;60;78;60;40;51;51;68;0 1 2 3 4;sim;assets-main/models/opt/regular/942.glb
+regular-929;943;Normal;Mabosstiff;Sombra;;;;land;1.1;61;80;120;90;60;70;85;177;0 1 2 3 4;sim;assets-main/models/opt/regular/943.glb
+regular-930;945;Normal;Grafaiai;Veneno;Neutro;;;land;0.7;27.2;63;95;65;80;72;110;170;0 1 2 3 4;sim;assets-main/models/opt/regular/945.glb
+regular-931;946;Normal;Bramblin;Planta;Fantasma;;;land;0.6;0.6;40;65;30;45;35;60;55;0 1 2 3 4;sim;assets-main/models/opt/regular/946.glb
+regular-932;947;Normal;Brambleghast;Planta;Fantasma;;;land;1.2;6;55;115;70;80;70;90;168;0 1 2 3 4;sim;assets-main/models/opt/regular/947.glb
+regular-933;948;Normal;Toedscool;Terra;Planta;;;burrow;0.9;33;40;40;35;50;100;70;67;0 1 2 3 4;sim;assets-main/models/opt/regular/948.glb
+regular-934;949;Normal;Toedscruel;Terra;Planta;;;burrow;1.9;58;80;70;65;80;120;100;180;0 1 2 3 4;sim;assets-main/models/opt/regular/949.glb
+regular-935;95;Normal;Onix;Terra;;;Caverna;burrow;8.8;210;35;45;160;30;45;70;77;0 1 2 3 4;sim;assets-main/models/opt/regular/95.glb
+regular-936;957;Normal;Tinkatink;Fada;Metal;;;land;0.4;8.9;50;45;45;35;64;58;59;0 1 2 3 4;sim;assets-main/models/opt/regular/957.glb
+regular-937;958;Normal;Tinkatuff;Fada;Metal;;;land;0.7;59.1;65;55;55;45;82;78;133;0 1 2 3 4;sim;assets-main/models/opt/regular/958.glb
+regular-938;959;Normal;Tinkaton;Fada;Metal;;;land;0.7;112.8;85;75;77;70;105;94;253;0 1 2 3 4;sim;assets-main/models/opt/regular/959.glb
+regular-939;96;Normal;Drowzee;Psíquico;;;Pradaria;land;1;32.4;60;48;45;43;90;42;66;0 1 2 3 4;sim;assets-main/models/opt/regular/96.glb
+regular-940;960;Normal;Wiglett;Água;;;;burrow;1.2;1.8;10;55;25;35;25;95;49;0 1 2 3 4;sim;assets-main/models/opt/regular/960.glb
+regular-941;962;Normal;Bombirdier;Voador;Sombra;;;fly;1.5;42.9;70;103;85;60;85;82;243;0 1 2 3 4;sim;assets-main/models/opt/regular/962.glb
+regular-942;965;Normal;Varoom;Metal;Veneno;;;land;1;35;45;70;63;30;45;47;60;0 1 2 3 4;sim;assets-main/models/opt/regular/965.glb
+regular-943;966;Normal;Revavroom;Metal;Veneno;;;land;1.8;120;80;119;90;54;67;90;175;0 1 2 3 4;sim;assets-main/models/opt/regular/966.glb
+regular-944;967;Normal;Cyclizar;Dragão;Neutro;;;land;1.6;63;70;95;65;85;65;121;175;0 1 2 3 4;sim;assets-main/models/opt/regular/967.glb
+regular-945;97;Normal;Hypno;Psíquico;;;Pradaria;land;1.6;75.6;85;73;70;73;115;67;169;0 1 2 3 4;sim;assets-main/models/opt/regular/97.glb
+regular-946;973;Normal;Flamigo;Voador;Luta;;;fly;1.6;37;82;115;74;75;64;90;175;0 1 2 3 4;sim;assets-main/models/opt/regular/973.glb
+regular-947;974;Normal;Cetoddle;Gelo;;;;land;1.2;45;108;68;45;30;40;43;67;0 1 2 3 4;sim;assets-main/models/opt/regular/974.glb
+regular-948;975;Normal;Cetitan;Gelo;;;;land;4.5;700;170;113;65;45;55;73;182;0 1 2 3 4;sim;assets-main/models/opt/regular/975.glb
+regular-949;978;Normal;Tatsugiri;Dragão;Água;;;aquatic;0.3;8;68;50;60;120;95;82;166;0 1 2 3 4;sim;assets-main/models/opt/regular/978.glb
+regular-950;979;Normal;Annihilape;Luta;Fantasma;;;land;1.2;56;110;115;80;50;90;90;268;0 1 2 3 4;sim;assets-main/models/opt/regular/979.glb
+regular-951;98;Normal;Krabby;Água;;;Beira d’água;water;0.4;6.5;30;105;90;25;25;50;65;0 1 2 3 4;sim;assets-main/models/opt/regular/98.glb
+regular-952;980;Normal;Clodsire;Veneno;Terra;;;water;1.8;223;130;75;60;45;100;20;151;0 1 2 3 4;sim;assets-main/models/opt/regular/980.glb
+regular-953;981;Normal;Farigiraf;Neutro;Psíquico;;;land;3.2;160;120;90;70;110;70;60;260;0 1 2 3 4;sim;assets-main/models/opt/regular/981.glb
+regular-954;982;Normal;Dudunsparce;Neutro;;;;burrow;3.6;39.2;125;100;80;85;75;55;182;0 1 2 3 4;sim;assets-main/models/opt/regular/982.glb
+regular-955;983;Normal;Kingambit;Sombra;Metal;;;land;2;120;100;135;120;60;85;50;275;0 1 2 3 4;sim;assets-main/models/opt/regular/983.glb
+regular-956;984;Normal;Great Tusk;Terra;Luta;;;land;2.2;320;115;131;131;53;53;87;285;0 1 2 3 4;sim;assets-main/models/opt/regular/984.glb
+regular-957;985;Normal;Scream Tail;Fada;Psíquico;;;land;1.2;8;115;65;99;65;115;111;285;0 1 2 3 4;sim;assets-main/models/opt/regular/985.glb
+regular-958;987;Normal;Flutter Mane;Fantasma;Fada;;;land;1.4;4;55;55;55;135;135;135;285;0 1 2 3 4;sim;assets-main/models/opt/regular/987.glb
+regular-959;99;Normal;Kingler;Água;;;Beira d’água;water;1.3;60;55;130;115;50;50;75;166;0 1 2 3 4;sim;assets-main/models/opt/regular/99.glb
+regular-960;990;Normal;Iron Treads;Terra;Metal;;;land;0.9;240;90;112;120;72;70;106;285;0 1 2 3 4;sim;assets-main/models/opt/regular/990.glb
+regular-961;994;Normal;Iron Moth;Fogo;Veneno;;;land;1.2;36;80;70;60;140;110;110;285;0 1 2 3 4;sim;assets-main/models/opt/regular/994.glb
+regular-962;995;Normal;Iron Thorns;Terra;Elétrico;;;land;1.6;303;100;134;110;70;84;72;285;0 1 2 3 4;sim;assets-main/models/opt/regular/995.glb
+regular-963;996;Normal;Frigibax;Dragão;Gelo;;;land;0.5;17;65;75;45;35;45;55;64;0 1 2 3 4;sim;assets-main/models/opt/regular/996.glb
+regular-964;997;Normal;Arctibax;Dragão;Gelo;;;land;0.8;30;90;95;66;45;65;62;148;0 1 2 3 4;sim;assets-main/models/opt/regular/997.glb
+regular-965;998;Normal;Baxcalibur;Dragão;Gelo;;;land;2.1;210;115;145;92;75;86;87;300;0 1 2 3 4;sim;assets-main/models/opt/regular/998.glb
+regular-966;999;Normal;Gimmighoul;Fantasma;;;;land;0.3;5;45;30;70;75;70;10;60;0 1 2 3 4;sim;assets-main/models/opt/regular/999.glb
+150-x;150;Sombra X;Mewtwo Mega X;Psíquico;Luta;Lendário;Raro;sky;2.3;127;106;190;100;154;100;130;351;0 1 2 3 4;sim;assets-main/models/opt/shadow/150_X.glb
+shadow;150;Sombra;Mewtwo (Sombra);Psíquico;;Lendário;Raro;sky;2;122;106;110;90;154;90;130;306;0 1 2 3 4;sim;assets-main/models/opt/shadow/150.glb
+shadow-2;249;Sombra;Lugia (Sombra);Psíquico;Voador;Lendário;Raro;sky;5.2;216;106;90;130;90;154;110;306;0 1 2 3 4;sim;assets-main/models/opt/shadow/249.glb
+shiny;1;Shiny;Bulbasaur Shiny;Planta;Veneno;;Pradaria;land;0.7;6.9;45;49;49;65;65;45;64;0 1 2 3 4;sim;assets-main/models/opt/shiny/1.glb
+shiny-2;10;Shiny;Caterpie Shiny;Inseto;;;Floresta;land;0.3;2.9;45;30;35;20;20;45;39;0 1 2 3 4;sim;assets-main/models/opt/shiny/10.glb
+shiny-3;1000;Shiny;Gholdengo Shiny;Metal;Fantasma;;;land;1.2;30;87;60;95;133;91;84;275;0 1 2 3 4;sim;assets-main/models/opt/shiny/1000.glb
+shiny-4;1001;Shiny;Wo-Chien Shiny;Sombra;Planta;Lendário;;land;1.5;74.2;85;85;100;95;135;70;285;0 1 2 3 4;sim;assets-main/models/opt/shiny/1001.glb
+shiny-5;1002;Shiny;Chien-Pao Shiny;Sombra;Gelo;Lendário;;land;1.9;152.2;80;120;80;90;65;135;285;0 1 2 3 4;sim;assets-main/models/opt/shiny/1002.glb
+shiny-6;1003;Shiny;Ting-Lu Shiny;Sombra;Terra;Lendário;;land;2.7;699.7;155;110;125;55;80;45;285;0 1 2 3 4;sim;assets-main/models/opt/shiny/1003.glb
+shiny-7;1004;Shiny;Chi-Yu Shiny;Sombra;Fogo;Lendário;;land;0.4;4.9;55;80;80;135;120;100;285;0 1 2 3 4;sim;assets-main/models/opt/shiny/1004.glb
+shiny-8;1007;Shiny;Koraidon Shiny;Luta;Dragão;Lendário;;land;2.5;303;100;135;115;85;100;135;335;0 1 2 3 4;sim;assets-main/models/opt/shiny/1007.glb
+shiny-9;1008;Shiny;Miraidon Shiny;Elétrico;Dragão;Lendário;;land;3.5;240;100;85;100;135;115;135;335;0 1 2 3 4;sim;assets-main/models/opt/shiny/1008.glb
+shiny-10;11;Shiny;Metapod Shiny;Inseto;;;Floresta;land;0.7;9.9;50;20;55;25;25;30;72;0 1 2 3 4;sim;assets-main/models/opt/shiny/11.glb
+shiny-11;12;Shiny;Butterfree Shiny;Inseto;Voador;;Floresta;fly;17;1000;60;45;50;90;80;70;178;0 1 2 3 4;sim;assets-main/models/opt/shiny/12.glb
+shiny-12;125;Shiny;Electabuzz Shiny;Elétrico;;;Pradaria;land;1.1;30;65;83;57;95;85;105;172;0 1 2 3 4;sim;assets-main/models/opt/shiny/125.glb
+shiny-13;129;Shiny;Magikarp Shiny;Água;;;Beira d’água;aquatic;0.9;10;20;10;55;15;20;80;40;0 1 2 3 4;sim;assets-main/models/opt/shiny/129.glb
+shiny-14;13;Shiny;Weedle Shiny;Inseto;Veneno;;Floresta;land;0.3;3.2;40;35;30;20;20;50;39;0 1 2 3 4;sim;assets-main/models/opt/shiny/13.glb
+shiny-15;131;Shiny;Lapras Shiny;Água;Gelo;;Mar;aquatic;24;1000;130;85;80;85;95;60;187;0 1 2 3 4;sim;assets-main/models/opt/shiny/131.glb
+shiny-16;132;Shiny;Ditto Shiny;Neutro;;;Povoado;land;0.3;4;48;48;48;48;48;48;101;0 1 2 3 4;sim;assets-main/models/opt/shiny/132.glb
+shiny-17;134;Shiny;Vaporeon Shiny;Água;;;Povoado;water;1;29;130;65;60;110;95;65;184;0 1 2 3 4;sim;assets-main/models/opt/shiny/134.glb
+shiny-18;135;Shiny;Jolteon Shiny;Elétrico;;;Povoado;land;0.8;24.5;65;65;60;110;95;130;184;0 1 2 3 4;sim;assets-main/models/opt/shiny/135.glb
+shiny-19;14;Shiny;Kakuna Shiny;Inseto;Veneno;;Floresta;land;0.6;10;45;25;50;25;25;35;72;0 1 2 3 4;sim;assets-main/models/opt/shiny/14.glb
+shiny-20;143;Shiny;Snorlax Shiny;Neutro;;;Montanha;land;35;1000;160;110;65;65;110;30;189;0 1 2 3 4;sim;assets-main/models/opt/shiny/143.glb
+shiny-21;144;Shiny;Articuno Shiny;Gelo;Voador;Lendário;Raro;sky;1.7;55.4;90;85;100;95;125;85;261;0 1 2 3 4;sim;assets-main/models/opt/shiny/144.glb
+shiny-22;149;Shiny;Dragonite Shiny;Dragão;Voador;;Beira d’água;sky;2.2;210;91;134;95;100;100;80;270;0 1 2 3 4;sim;assets-main/models/opt/shiny/149.glb
+shiny-23;15;Shiny;Beedrill Shiny;Inseto;Veneno;;Floresta;fly;1;29.5;65;90;40;45;80;75;178;0 1 2 3 4;sim;assets-main/models/opt/shiny/15.glb
+shiny-24;150;Shiny;Mewtwo Shiny;Psíquico;Luta;Lendário;Raro;sky;2.3;127;106;190;100;154;100;130;351;0 1 2 3 4;sim;assets-main/models/opt/shiny/150.glb
+shiny-25;151;Shiny;Mew Shiny;Psíquico;;Mítico;Raro;fly;0.4;4;100;100;100;100;100;100;270;0 1 2 3 4;sim;assets-main/models/opt/shiny/151.glb
+shiny-26;160;Shiny;Feraligatr Shiny;Água;;;Beira d’água;water;2.3;88.8;85;105;100;79;83;78;239;0 1 2 3 4;sim;assets-main/models/opt/shiny/160.glb
+shiny-27;161;Shiny;Sentret Shiny;Neutro;;;Pradaria;land;0.8;6;35;46;34;35;45;20;43;0 1 2 3 4;sim;assets-main/models/opt/shiny/161.glb
+shiny-28;182;Shiny;Bellossom Shiny;Planta;;;Pradaria;land;0.4;5.8;75;80;95;90;100;50;221;0 1 2 3 4;sim;assets-main/models/opt/shiny/182.glb
+shiny-29;186;Shiny;Politoed Shiny;Água;;;Beira d’água;water;1.1;33.9;90;75;75;90;100;70;225;0 1 2 3 4;sim;assets-main/models/opt/shiny/186.glb
+shiny-30;19;Shiny;Rattata Shiny;Neutro;;;Pradaria;land;0.3;3.5;30;56;35;25;35;72;51;0 1 2 3 4;sim;assets-main/models/opt/shiny/19.glb
+shiny-31;194;Shiny;Wooper Shiny;Água;Terra;;Beira d’água;water;0.4;8.5;55;45;45;25;25;15;42;0 1 2 3 4;sim;assets-main/models/opt/shiny/194.glb
+shiny-32;196;Shiny;Espeon Shiny;Psíquico;;;Povoado;land;0.9;26.5;65;65;60;130;95;110;184;0 1 2 3 4;sim;assets-main/models/opt/shiny/196.glb
+shiny-33;197;Shiny;Umbreon Shiny;Sombra;;;Povoado;land;1;27;95;65;110;60;130;65;184;0 1 2 3 4;sim;assets-main/models/opt/shiny/197.glb
+shiny-34;2;Shiny;Ivysaur Shiny;Planta;Veneno;;Pradaria;land;1;13;60;62;63;80;80;60;142;0 1 2 3 4;sim;assets-main/models/opt/shiny/2.glb
+shiny-35;20;Shiny;Raticate Shiny;Neutro;;;Pradaria;land;0.7;18.5;55;81;60;50;70;97;145;0 1 2 3 4;sim;assets-main/models/opt/shiny/20.glb
+shiny-36;201;Shiny;Unown Shiny;Psíquico;;;Raro;fly;0.5;5;48;72;48;72;48;48;118;0 1 2 3 4;sim;assets-main/models/opt/shiny/201.glb
+shiny-37;208;Shiny;Steelix Shiny;Metal;Terra;;Caverna;burrow;9.2;400;75;85;200;55;65;30;179;0 1 2 3 4;sim;assets-main/models/opt/shiny/208.glb
+shiny-38;21;Shiny;Spearow Shiny;Neutro;Voador;;Terreno acidentado;fly;0.3;2;40;60;30;31;31;70;52;0 1 2 3 4;sim;assets-main/models/opt/shiny/21.glb
+shiny-39;210;Shiny;Granbull Shiny;Fada;;;Povoado;land;1.4;48.7;90;120;75;60;60;45;158;0 1 2 3 4;sim;assets-main/models/opt/shiny/210.glb
+shiny-40;22;Shiny;Fearow Shiny;Neutro;Voador;;Terreno acidentado;sky;1.2;38;65;90;65;61;61;100;155;0 1 2 3 4;sim;assets-main/models/opt/shiny/22.glb
+shiny-41;23;Shiny;Ekans Shiny;Veneno;;;Pradaria;land;2;6.9;35;60;44;40;54;55;58;0 1 2 3 4;sim;assets-main/models/opt/shiny/23.glb
+shiny-42;232;Shiny;Donphan Shiny;Terra;;;Terreno acidentado;burrow;1.1;120;90;120;120;60;60;50;175;0 1 2 3 4;sim;assets-main/models/opt/shiny/232.glb
+shiny-43;24;Shiny;Arbok Shiny;Veneno;;;Pradaria;land;3.5;65;60;95;69;65;79;80;157;0 1 2 3 4;sim;assets-main/models/opt/shiny/24.glb
+shiny-44;249;Shiny;Lugia Shiny;Psíquico;Voador;Lendário;Raro;sky;5.2;216;106;90;130;90;154;110;306;0 1 2 3 4;sim;assets-main/models/opt/shiny/249.glb
+shiny-45;25;Shiny;Pikachu Shiny;Elétrico;;;Floresta;land;21;1000;35;55;40;50;50;90;112;0 1 2 3 4;sim;assets-main/models/opt/shiny/25.glb
+shiny-46;250;Shiny;Ho-Oh Shiny;Fogo;Voador;Lendário;Raro;sky;3.8;199;106;130;90;110;154;90;306;0 1 2 3 4;sim;assets-main/models/opt/shiny/250.glb
+shiny-47;251;Shiny;Celebi Shiny;Psíquico;Planta;Mítico;Floresta;fly;0.6;5;100;100;100;100;100;100;270;0 1 2 3 4;sim;assets-main/models/opt/shiny/251.glb
+shiny-48;257;Shiny;Blaziken Shiny;Fogo;Luta;;Pradaria;land;1.9;52;80;120;70;110;70;80;239;0 1 2 3 4;sim;assets-main/models/opt/shiny/257.glb
+shiny-49;26;Shiny;Raichu Shiny;Elétrico;;;Floresta;land;1.2;38;60;135;95;90;95;110;;0 1 2 3 4;sim;assets-main/models/opt/shiny/26.glb
+shiny-50;260;Shiny;Swampert Shiny;Água;Terra;;Beira d’água;water;1.5;81.9;100;110;90;85;90;60;241;0 1 2 3 4;sim;assets-main/models/opt/shiny/260.glb
+shiny-51;270;Shiny;Lotad Shiny;Água;Planta;;Beira d’água;water;0.5;2.6;40;30;30;40;50;30;44;0 1 2 3 4;sim;assets-main/models/opt/shiny/270.glb
+shiny-52;282;Shiny;Gardevoir Shiny;Psíquico;Fada;;Povoado;land;1.6;48.4;68;65;65;125;115;80;233;0 1 2 3 4;sim;assets-main/models/opt/shiny/282.glb
+shiny-53;288;Shiny;Vigoroth Shiny;Neutro;;;Floresta;land;1.4;46.5;80;80;80;55;55;90;154;0 1 2 3 4;sim;assets-main/models/opt/shiny/288.glb
+shiny-54;29;Shiny;Nidoran♀ Shiny;Veneno;;;Pradaria;land;0.4;7;55;47;52;40;40;41;55;0 1 2 3 4;sim;assets-main/models/opt/shiny/29.glb
+shiny-55;3;Shiny;Venusaur Shiny;Planta;Veneno;;Pradaria;land;24;1000;80;82;83;100;100;80;236;0 1 2 3 4;sim;assets-main/models/opt/shiny/3.glb
+shiny-56;31;Shiny;Nidoqueen Shiny;Veneno;Terra;;Pradaria;land;1.3;60;90;92;87;75;85;76;227;0 1 2 3 4;sim;assets-main/models/opt/shiny/31.glb
+shiny-57;330;Shiny;Flygon Shiny;Terra;Dragão;;Terreno acidentado;sky;2;82;80;100;80;80;80;100;234;0 1 2 3 4;sim;assets-main/models/opt/shiny/330.glb
+shiny-58;341;Shiny;Corphish Shiny;Água;;;Beira d’água;water;0.6;11.5;43;80;65;50;35;35;62;0 1 2 3 4;sim;assets-main/models/opt/shiny/341.glb
+shiny-59;35;Shiny;Clefairy Shiny;Fada;;;Montanha;land;0.6;7.5;70;45;48;60;65;35;113;0 1 2 3 4;sim;assets-main/models/opt/shiny/35.glb
+shiny-60;358;Shiny;Chimecho Shiny;Psíquico;;;Pradaria;fly;0.6;1;75;50;80;95;90;65;159;0 1 2 3 4;sim;assets-main/models/opt/shiny/358.glb
+shiny-61;36;Shiny;Clefable Shiny;Fada;;;Montanha;land;1.3;40;95;70;73;95;90;60;217;0 1 2 3 4;sim;assets-main/models/opt/shiny/36.glb
+shiny-62;361;Shiny;Snorunt Shiny;Gelo;;;Caverna;land;0.7;16.8;50;50;50;50;50;50;60;0 1 2 3 4;sim;assets-main/models/opt/shiny/361.glb
+shiny-63;376;Shiny;Metagross Shiny;Metal;Psíquico;;Terreno acidentado;land;1.6;550;80;135;130;95;90;70;270;0 1 2 3 4;sim;assets-main/models/opt/shiny/376.glb
+shiny-64;38;Shiny;Ninetales Shiny;Fogo;;;Pradaria;land;1.1;19.9;73;76;75;81;100;100;177;0 1 2 3 4;sim;assets-main/models/opt/shiny/38.glb
+shiny-65;384;Shiny;Rayquaza Shiny;Dragão;Voador;Lendário;Raro;sky;7;206.5;105;150;90;150;90;95;306;0 1 2 3 4;sim;assets-main/models/opt/shiny/384.glb
+shiny-66;386;Shiny;Deoxys Shiny;Psíquico;;Mítico;Raro;fly;1.7;60.8;50;150;50;150;50;150;270;0 1 2 3 4;sim;assets-main/models/opt/shiny/386.glb
+shiny-67;39;Shiny;Jigglypuff Shiny;Neutro;Fada;;Pradaria;land;0.5;5.5;115;45;20;45;25;20;95;0 1 2 3 4;sim;assets-main/models/opt/shiny/39.glb
+shiny-68;4;Shiny;Charmander Shiny;Fogo;;;Montanha;land;0.6;8.5;39;52;43;60;50;65;62;0 1 2 3 4;sim;assets-main/models/opt/shiny/4.glb
+shiny-69;40;Shiny;Wigglytuff Shiny;Neutro;Fada;;Pradaria;land;1;12;140;70;45;85;50;45;196;0 1 2 3 4;sim;assets-main/models/opt/shiny/40.glb
+shiny-70;42;Shiny;Golbat Shiny;Veneno;Voador;;Caverna;fly;1.6;55;75;80;70;65;75;90;159;0 1 2 3 4;sim;assets-main/models/opt/shiny/42.glb
+shiny-71;43;Shiny;Oddish Shiny;Planta;Veneno;;Pradaria;land;0.5;5.4;45;50;55;75;65;30;64;0 1 2 3 4;sim;assets-main/models/opt/shiny/43.glb
+shiny-72;44;Shiny;Gloom Shiny;Planta;Veneno;;Pradaria;land;0.8;8.6;60;65;70;85;75;40;138;0 1 2 3 4;sim;assets-main/models/opt/shiny/44.glb
+shiny-73;45;Shiny;Vileplume Shiny;Planta;Veneno;;Pradaria;land;1.2;18.6;75;80;85;110;90;50;221;0 1 2 3 4;sim;assets-main/models/opt/shiny/45.glb
+shiny-74;46;Shiny;Paras Shiny;Inseto;Planta;;Floresta;land;0.3;5.4;35;70;55;45;55;25;57;0 1 2 3 4;sim;assets-main/models/opt/shiny/46.glb
+shiny-75;465;Shiny;Tangrowth Shiny;Planta;;;;land;2;128.6;100;100;125;110;50;50;187;0 1 2 3 4;sim;assets-main/models/opt/shiny/465.glb
+shiny-76;47;Shiny;Parasect Shiny;Inseto;Planta;;Floresta;land;1;29.5;60;95;80;60;80;30;142;0 1 2 3 4;sim;assets-main/models/opt/shiny/47.glb
+shiny-77;49;Shiny;Venomoth Shiny;Inseto;Veneno;;Floresta;fly;1.5;12.5;70;65;60;90;75;90;158;0 1 2 3 4;sim;assets-main/models/opt/shiny/49.glb
+shiny-78;490;Shiny;Manaphy Shiny;Água;;Mítico;;aquatic;0.3;1.4;100;100;100;100;100;100;270;0 1 2 3 4;sim;assets-main/models/opt/shiny/490.glb
+shiny-79;5;Shiny;Charmeleon Shiny;Fogo;;;Montanha;land;1.1;19;58;64;58;80;65;80;142;0 1 2 3 4;sim;assets-main/models/opt/shiny/5.glb
+shiny-80;50;Shiny;Diglett Shiny;Terra;;;Caverna;burrow;0.2;0.8;10;55;25;35;45;95;53;0 1 2 3 4;sim;assets-main/models/opt/shiny/50.glb
+shiny-81;51;Shiny;Dugtrio Shiny;Terra;;;Caverna;burrow;0.7;33.3;35;100;50;50;70;120;149;0 1 2 3 4;sim;assets-main/models/opt/shiny/51.glb
+shiny-82;52;Shiny;Meowth Shiny;Neutro;;;Povoado;land;33;1000;40;45;35;40;40;90;58;0 1 2 3 4;sim;assets-main/models/opt/shiny/52.glb
+shiny-83;53;Shiny;Persian Shiny;Neutro;;;Povoado;land;1;32;65;70;60;65;65;115;154;0 1 2 3 4;sim;assets-main/models/opt/shiny/53.glb
+shiny-84;531;Shiny;Audino Shiny;Neutro;;;;land;1.1;31;103;60;86;60;86;50;390;0 1 2 3 4;sim;assets-main/models/opt/shiny/531.glb
+shiny-85;54;Shiny;Psyduck Shiny;Água;;;Beira d’água;water;0.8;19.6;50;52;48;65;50;55;64;0 1 2 3 4;sim;assets-main/models/opt/shiny/54.glb
+shiny-86;55;Shiny;Golduck Shiny;Água;;;Beira d’água;water;1.7;76.6;80;82;78;95;80;85;175;0 1 2 3 4;sim;assets-main/models/opt/shiny/55.glb
+shiny-87;577;Shiny;Solosis Shiny;Psíquico;;;;fly;0.3;1;45;30;40;105;50;20;58;0 1 2 3 4;sim;assets-main/models/opt/shiny/577.glb
+shiny-88;578;Shiny;Duosion Shiny;Psíquico;;;;fly;0.6;8;65;40;50;125;60;30;130;0 1 2 3 4;sim;assets-main/models/opt/shiny/578.glb
+shiny-89;579;Shiny;Reuniclus Shiny;Psíquico;;;;fly;1;20.1;110;65;75;125;85;30;221;0 1 2 3 4;sim;assets-main/models/opt/shiny/579.glb
+shiny-90;58;Shiny;Growlithe Shiny;Fogo;;;Pradaria;land;0.7;19;55;70;45;70;50;60;70;0 1 2 3 4;sim;assets-main/models/opt/shiny/58.glb
+shiny-91;59;Shiny;Arcanine Shiny;Fogo;;;Pradaria;land;1.9;155;90;110;80;100;80;95;194;0 1 2 3 4;sim;assets-main/models/opt/shiny/59.glb
+shiny-92;6;Shiny;Charizard Shiny;Fogo;Voador;;Montanha;sky;28;1000;78;84;78;109;85;100;240;0 1 2 3 4;sim;assets-main/models/opt/shiny/6.glb
+shiny-93;60;Shiny;Poliwag Shiny;Água;;;Beira d’água;water;0.6;12.4;40;50;40;40;40;90;60;0 1 2 3 4;sim;assets-main/models/opt/shiny/60.glb
+shiny-94;61;Shiny;Poliwhirl Shiny;Água;;;Beira d’água;water;1;20;65;65;65;50;50;90;135;0 1 2 3 4;sim;assets-main/models/opt/shiny/61.glb
+shiny-95;62;Shiny;Poliwrath Shiny;Água;Luta;;Beira d’água;water;1.3;54;90;95;95;70;90;70;230;0 1 2 3 4;sim;assets-main/models/opt/shiny/62.glb
+shiny-96;645;Shiny;Landorus Shiny;Terra;Voador;Lendário;;sky;1.5;68;89;125;90;115;80;101;270;0 1 2 3 4;sim;assets-main/models/opt/shiny/645.glb
+shiny-97;653;Shiny;Fennekin Shiny;Fogo;;;;land;0.4;9.4;40;45;40;62;60;60;61;0 1 2 3 4;sim;assets-main/models/opt/shiny/653.glb
+shiny-98;654;Shiny;Braixen Shiny;Fogo;;;;land;1;14.5;59;59;58;90;70;73;143;0 1 2 3 4;sim;assets-main/models/opt/shiny/654.glb
+shiny-99;655;Shiny;Delphox Shiny;Fogo;Psíquico;;;land;1.5;39;75;69;72;114;100;104;240;0 1 2 3 4;sim;assets-main/models/opt/shiny/655.glb
+shiny-100;658;Shiny;Greninja Shiny;Água;Sombra;;;water;1.5;40;72;95;67;103;71;122;239;0 1 2 3 4;sim;assets-main/models/opt/shiny/658.glb
+shiny-101;7;Shiny;Squirtle Shiny;Água;;;Beira d’água;water;0.5;9;44;48;65;50;64;43;63;0 1 2 3 4;sim;assets-main/models/opt/shiny/7.glb
+shiny-102;700;Shiny;Sylveon Shiny;Fada;;;;land;1;23.5;95;65;65;110;130;60;184;0 1 2 3 4;sim;assets-main/models/opt/shiny/700.glb
+shiny-103;708;Shiny;Phantump Shiny;Fantasma;Planta;;;land;0.4;7;43;70;48;50;60;38;62;0 1 2 3 4;sim;assets-main/models/opt/shiny/708.glb
+shiny-104;715;Shiny;Noivern Shiny;Voador;Dragão;;;sky;1.5;85;85;70;80;97;80;123;187;0 1 2 3 4;sim;assets-main/models/opt/shiny/715.glb
+shiny-105;718;Shiny;Zygarde Shiny;Dragão;Terra;Lendário;;land;5;305;108;100;121;81;95;95;270;0 1 2 3 4;sim;assets-main/models/opt/shiny/718.glb
+shiny-106;726;Shiny;Torracat Shiny;Fogo;;;;land;0.7;25;65;85;50;80;50;90;147;0 1 2 3 4;sim;assets-main/models/opt/shiny/726.glb
+shiny-107;731;Shiny;Pikipek Shiny;Neutro;Voador;;;fly;0.3;1.2;35;75;30;30;30;65;53;0 1 2 3 4;sim;assets-main/models/opt/shiny/731.glb
+shiny-108;732;Shiny;Trumbeak Shiny;Neutro;Voador;;;fly;0.6;14.8;55;85;50;40;50;75;124;0 1 2 3 4;sim;assets-main/models/opt/shiny/732.glb
+shiny-109;733;Shiny;Toucannon Shiny;Neutro;Voador;;;fly;1.1;26;80;120;75;75;75;60;218;0 1 2 3 4;sim;assets-main/models/opt/shiny/733.glb
+shiny-110;745;Shiny;Lycanroc Shiny;Terra;;;;land;0.8;25;75;115;65;55;65;112;170;0 1 2 3 4;sim;assets-main/models/opt/shiny/745.glb
+shiny-111;747;Shiny;Mareanie Shiny;Veneno;Água;;;aquatic;0.4;8;50;53;62;43;52;45;61;0 1 2 3 4;sim;assets-main/models/opt/shiny/747.glb
+shiny-112;752;Shiny;Araquanid Shiny;Água;Inseto;;;water;1.8;82;68;70;92;50;132;42;159;0 1 2 3 4;sim;assets-main/models/opt/shiny/752.glb
+shiny-113;773;Shiny;Silvally Shiny;Neutro;;Lendário;;land;2.3;100.5;95;95;95;95;95;95;257;0 1 2 3 4;sim;assets-main/models/opt/shiny/773.glb
+shiny-114;788;Shiny;Tapu Fini Shiny;Água;Fada;Lendário;;fly;1.3;21.2;70;75;115;95;130;85;257;0 1 2 3 4;sim;assets-main/models/opt/shiny/788.glb
+shiny-115;790;Shiny;Cosmoem Shiny;Psíquico;;Lendário;;land;0.1;999.9;43;29;131;29;131;37;140;0 1 2 3 4;sim;assets-main/models/opt/shiny/790.glb
+shiny-116;8;Shiny;Wartortle Shiny;Água;;;Beira d’água;water;1;22.5;59;63;80;65;80;58;142;0 1 2 3 4;sim;assets-main/models/opt/shiny/8.glb
+shiny-117;802;Shiny;Marshadow Shiny;Luta;Fantasma;Mítico;;land;0.7;22.2;90;125;80;90;90;125;270;0 1 2 3 4;sim;assets-main/models/opt/shiny/802.glb
+shiny-118;803;Shiny;Poipole Shiny;Veneno;;;;land;0.6;1.8;67;73;67;73;67;73;189;0 1 2 3 4;sim;assets-main/models/opt/shiny/803.glb
+shiny-119;804;Shiny;Naganadel Shiny;Veneno;Dragão;;;land;3.6;150;73;73;73;127;73;121;243;0 1 2 3 4;sim;assets-main/models/opt/shiny/804.glb
+shiny-120;809;Shiny;Melmetal Shiny;Metal;;Mítico;;land;25;1000;135;143;143;80;65;34;270;0 1 2 3 4;sim;assets-main/models/opt/shiny/809.glb
+shiny-121;81;Shiny;Magnemite Shiny;Elétrico;Metal;;Terreno acidentado;fly;0.3;6;25;35;70;95;55;45;65;0 1 2 3 4;sim;assets-main/models/opt/shiny/81.glb
+shiny-122;811;Shiny;Thwackey Shiny;Planta;;;;land;0.7;14;70;85;70;55;60;80;147;0 1 2 3 4;sim;assets-main/models/opt/shiny/811.glb
+shiny-123;814;Shiny;Raboot Shiny;Fogo;;;;land;0.6;9;65;86;60;55;60;94;147;0 1 2 3 4;sim;assets-main/models/opt/shiny/814.glb
+shiny-124;839;Shiny;Coalossal Shiny;Terra;Fogo;;;land;42;1000;110;80;120;80;90;30;255;0 1 2 3 4;sim;assets-main/models/opt/shiny/839.glb
+shiny-125;844;Shiny;Sandaconda Shiny;Terra;;;;burrow;22;1000;72;107;125;65;70;71;179;0 1 2 3 4;sim;assets-main/models/opt/shiny/844.glb
+shiny-126;846;Shiny;Arrokuda Shiny;Água;;;;aquatic;0.5;1;41;63;40;40;30;66;56;0 1 2 3 4;sim;assets-main/models/opt/shiny/846.glb
+shiny-127;848;Shiny;Toxel Shiny;Elétrico;Veneno;;;land;0.4;11;40;38;35;54;35;40;48;0 1 2 3 4;sim;assets-main/models/opt/shiny/848.glb
+shiny-128;862;Shiny;Obstagoon Shiny;Sombra;Neutro;;;land;1.6;46;93;90;101;60;81;95;260;0 1 2 3 4;sim;assets-main/models/opt/shiny/862.glb
+shiny-129;870;Shiny;Falinks Shiny;Luta;;;;land;3;62;65;100;100;70;60;75;165;0 1 2 3 4;sim;assets-main/models/opt/shiny/870.glb
+shiny-130;871;Shiny;Pincurchin Shiny;Elétrico;;;;land;0.3;1;48;101;95;91;85;15;152;0 1 2 3 4;sim;assets-main/models/opt/shiny/871.glb
+shiny-131;875;Shiny;Eiscue Shiny;Gelo;;;;water;1.4;89;75;80;110;65;90;50;165;0 1 2 3 4;sim;assets-main/models/opt/shiny/875.glb
+shiny-132;886;Shiny;Drakloak Shiny;Dragão;Fantasma;;;fly;1.4;11;68;80;50;60;50;102;144;0 1 2 3 4;sim;assets-main/models/opt/shiny/886.glb
+shiny-133;9;Shiny;Blastoise Shiny;Água;;;Beira d’água;water;25;1000;79;83;100;85;105;78;239;0 1 2 3 4;sim;assets-main/models/opt/shiny/9.glb
+shiny-134;904;Shiny;Overqwil Shiny;Sombra;Veneno;;;land;2.5;60.5;85;115;95;65;65;85;179;0 1 2 3 4;sim;assets-main/models/opt/shiny/904.glb
+shiny-135;909;Shiny;Fuecoco Shiny;Fogo;;;;land;0.4;9.8;67;45;59;63;40;36;62;0 1 2 3 4;sim;assets-main/models/opt/shiny/909.glb
+shiny-136;910;Shiny;Crocalor Shiny;Fogo;;;;land;1;30.7;81;55;78;90;58;49;144;0 1 2 3 4;sim;assets-main/models/opt/shiny/910.glb
+shiny-137;932;Shiny;Nacli Shiny;Terra;;;;land;0.4;16;55;55;75;35;35;25;56;0 1 2 3 4;sim;assets-main/models/opt/shiny/932.glb
+shiny-138;933;Shiny;Naclstack Shiny;Terra;;;;land;0.6;105;60;60;100;35;65;35;124;0 1 2 3 4;sim;assets-main/models/opt/shiny/933.glb
+shiny-139;934;Shiny;Garganacl Shiny;Terra;;;;land;2.3;240;100;100;130;45;90;35;250;0 1 2 3 4;sim;assets-main/models/opt/shiny/934.glb
+shiny-140;946;Shiny;Bramblin Shiny;Planta;Fantasma;;;land;0.6;0.6;40;65;30;45;35;60;55;0 1 2 3 4;sim;assets-main/models/opt/shiny/946.glb
+shiny-141;947;Shiny;Brambleghast Shiny;Planta;Fantasma;;;land;1.2;6;55;115;70;80;70;90;168;0 1 2 3 4;sim;assets-main/models/opt/shiny/947.glb
+shiny-142;95;Shiny;Onix Shiny;Terra;;;Caverna;burrow;8.8;210;35;45;160;30;45;70;77;0 1 2 3 4;sim;assets-main/models/opt/shiny/95.glb
+shiny-143;967;Shiny;Cyclizar Shiny;Dragão;Neutro;;;land;1.6;63;70;95;65;85;65;121;175;0 1 2 3 4;sim;assets-main/models/opt/shiny/967.glb
+shiny-144;979;Shiny;Annihilape Shiny;Luta;Fantasma;;;land;1.2;56;110;115;80;50;90;90;268;0 1 2 3 4;sim;assets-main/models/opt/shiny/979.glb
+shiny-145;981;Shiny;Farigiraf Shiny;Neutro;Psíquico;;;land;3.2;160;120;90;70;110;70;60;260;0 1 2 3 4;sim;assets-main/models/opt/shiny/981.glb
+shiny-146;983;Shiny;Kingambit Shiny;Sombra;Metal;;;land;2;120;100;135;120;60;85;50;275;0 1 2 3 4;sim;assets-main/models/opt/shiny/983.glb
+shiny-147;984;Shiny;Great Tusk Shiny;Terra;Luta;;;land;2.2;320;115;131;131;53;53;87;285;0 1 2 3 4;sim;assets-main/models/opt/shiny/984.glb
+shiny-148;999;Shiny;Gimmighoul Shiny;Fantasma;;;;land;0.3;5;45;30;70;75;70;10;60;0 1 2 3 4;sim;assets-main/models/opt/shiny/999.glb
+sx;26;X Shiny;Raichu (X Shiny);Elétrico;;;Floresta;land;1.2;38;60;135;95;90;95;110;;0 1 2 3 4;sim;assets-main/models/opt/sx/26.glb
+sy;26;Y Shiny;Raichu (Y Shiny);Elétrico;;;Floresta;land;1.2;38;60;135;95;90;95;110;;0 1 2 3 4;sim;assets-main/models/opt/sy/26.glb
+sza;445;ZA Shiny;Garchomp (ZA Shiny);Dragão;Terra;;;burrow;1.9;95;108;130;95;80;85;102;270;0 1 2 3 4;sim;assets-main/models/opt/sza/445.glb
+sza-2;448;ZA Shiny;Lucario (ZA Shiny);Luta;Metal;;;land;1.2;54;70;110;70;115;70;90;184;0 1 2 3 4;sim;assets-main/models/opt/sza/448.glb
+sza-3;687;ZA Shiny;Malamar (ZA Shiny);Sombra;Psíquico;;;land;1.5;47;86;92;88;68;75;73;169;0 1 2 3 4;sim;assets-main/models/opt/sza/687.glb
+sza-4;802;ZA Shiny;Marshadow (ZA Shiny);Luta;Fantasma;Mítico;;land;0.7;22.2;90;125;80;90;90;125;270;0 1 2 3 4;sim;assets-main/models/opt/sza/802.glb
+unique;150;Único;Mewtwo Único;Psíquico;;Lendário;Raro;sky;2;122;106;110;90;154;90;130;306;0 1 2 3 4;sim;assets-main/models/opt/unique/150.glb
+unique-2;658;Único;Greninja Único;Água;Sombra;;;water;1.5;40;72;95;67;103;71;122;239;0 1 2 3 4;sim;assets-main/models/opt/unique/658.glb
+unique-3;800;Único;Necrozma Único;Psíquico;;Lendário;;land;2.4;230;97;107;101;127;89;79;270;0 1 2 3 4;sim;assets-main/models/opt/unique/800.glb
+unique-4;890;Único;Eternatus Único;Veneno;Dragão;Lendário;;land;20;950;140;85;95;145;95;130;345;0 1 2 3 4;sim;assets-main/models/opt/unique/890.glb
+x;150;X;Mewtwo Forma X;Psíquico;Luta;Lendário;Raro;sky;2.3;127;106;190;100;154;100;130;351;0 1 2 3 4;sim;assets-main/models/opt/x/150.glb
+x-2;26;X;Raichu Forma X;Elétrico;;;Floresta;land;1.2;38;60;135;95;90;95;110;;0 1 2 3 4;sim;assets-main/models/opt/x/26.glb
+x-3;6;X;Charizard Forma X;Fogo;Dragão;;Montanha;sky;1.7;110.5;78;130;111;130;85;100;285;0 1 2 3 4;sim;assets-main/models/opt/x/6.glb
+y;150;Y;Mewtwo Forma Y;Psíquico;;Lendário;Raro;sky;1.5;33;106;150;70;194;120;140;351;0 1 2 3 4;sim;assets-main/models/opt/y/150.glb
+y-2;26;Y;Raichu Forma Y;Elétrico;;;Floresta;land;1;26;60;100;55;160;80;130;;0 1 2 3 4;sim;assets-main/models/opt/y/26.glb
+y-3;6;Y;Charizard Forma Y;Fogo;Voador;;Montanha;sky;1.7;100.5;78;104;78;159;115;100;285;0 1 2 3 4;sim;assets-main/models/opt/y/6.glb
+y-4;9;Y;Blastoise Forma Y;Água;;;Beira d’água;water;1.6;85.5;79;83;100;85;105;78;239;0 1 2 3 4;sim;assets-main/models/opt/y/9.glb
+za;445;ZA;Garchomp (ZA);Dragão;Terra;;;burrow;1.9;95;108;130;95;80;85;102;270;0 1 2 3 4;sim;assets-main/models/opt/za/445.glb
+za-2;448;ZA;Lucario (ZA);Luta;Metal;;;land;1.2;54;70;110;70;115;70;90;184;0 1 2 3 4;sim;assets-main/models/opt/za/448.glb
+za-3;687;ZA;Malamar (ZA);Sombra;Psíquico;;;land;1.5;47;86;92;88;68;75;73;169;0 1 2 3 4;sim;assets-main/models/opt/za/687.glb
+za-4;802;ZA;Marshadow (ZA);Luta;Fantasma;Mítico;;land;0.7;22.2;90;125;80;90;90;125;270;0 1 2 3 4;sim;assets-main/models/opt/za/802.glb
+ash-greninja;;;Greninja;Água;Sombra;;;water;1.5;40;72;95;67;103;71;122;239;0 1 2 3 4;sim;ash-_greninja.glb

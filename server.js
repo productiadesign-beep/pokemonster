@@ -1,0 +1,1016 @@
+// Servidor da prova técnica do Feralis: arquivos estáticos + multiplayer em tempo real.
+// O servidor é a autoridade sobre arenas, vidas, selvagens, dano, XP, evolução, captura e Bestiário.
+const http = require('http');
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+const { WebSocketServer } = require('ws');
+const S = require('./shared.js');
+const importApi = require('./import-api.js')(S);
+
+// Credenciais e ajustes ficam em .env.local (fora do Git). Variáveis já definidas no ambiente (hospedagem) têm prioridade.
+try {
+  for (const line of fs.readFileSync(path.join(__dirname, '.env.local'), 'utf8').split(/\r?\n/)) {
+    const m = line.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/); if (!m || !m[2]) continue;
+    if (process.env[m[1]] === undefined) process.env[m[1]] = m[2].replace(/^(['"])(.*)\1$/, '$2');
+  }
+} catch { /* sem .env.local: segue com os padrões */ }
+const SUPA_URL = (process.env.SUPABASE_URL || '').replace(/\/+$/, ''), SUPA_ANON = process.env.SUPABASE_ANON_KEY || '';
+const AUTH = !!(SUPA_URL && SUPA_ANON) && process.env.AUTH_REQUIRED !== '0';      // com as chaves do Supabase, entrar exige conta
+// Confere no Supabase o token que o navegador recebeu ao entrar; devolve o usuário ou null.
+async function authUser(token) {
+  if (typeof token !== 'string' || token.length < 20 || token.length > 4000) return null;
+  try {
+    const r = await fetch(SUPA_URL + '/auth/v1/user', { headers: { apikey: SUPA_ANON, Authorization: 'Bearer ' + token }, signal: AbortSignal.timeout(8000) });
+    if (!r.ok) return null;
+    const u = await r.json(); return u && u.id ? u : null;
+  } catch { return null; }
+}
+const PORT = Number(process.env.PORT) || 3000;
+const ROOT = __dirname;
+const SAVE = path.join(ROOT, 'data', 'players.json');
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.glb': 'model/gltf-binary', '.gltf': 'model/gltf+json', '.bin': 'application/octet-stream', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.ktx2': 'image/ktx2', '.txt': 'text/plain; charset=utf-8' };
+const N_ZONES = S.ARENAS.length, N_ARENAS = S.BATTLE, OPEN = S.OPEN;   // zonas = 5 arenas de batalha + Mundo Aberto
+const battleOf = p => p.arena < N_ARENAS ? p.arena : (p.battleArena || 0);
+
+// ---------- arquivos estáticos ----------
+const server = http.createServer((req, res) => {
+  let p = decodeURIComponent((req.url || '/').split('?')[0]);
+  if (p === '/') p = '/index.html';
+  if (p === '/config.json') {                                  // o que o navegador precisa saber para o cadastro (a chave "anon" é pública)
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-cache' });
+    return res.end(JSON.stringify({ auth: AUTH, supabaseUrl: AUTH ? SUPA_URL : '', supabaseAnonKey: AUTH ? SUPA_ANON : '' }));
+  }
+  if (p === '/cadastro') p = '/cadastro.html';
+  if (p.startsWith('/api/import/')) return importApi(req, res, p, new URL(req.url, 'http://x').searchParams);
+  const ok = ['/index.html', '/cadastro.html', '/importar.html', '/shared.js', '/library.js', '/library.imported.js', '/creature-loader.js'].includes(p) || (/^\/assets\/[\w.\/-]+$/.test(p) && !p.includes('..'));
+  const file = path.join(ROOT, p);
+  if (!ok || !file.startsWith(ROOT)) { res.writeHead(404); return res.end('não encontrado'); }
+  fs.readFile(file, (err, buf) => {
+    if (err) { res.writeHead(404); return res.end('não encontrado'); }
+    res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+    res.end(buf);
+  });
+});
+
+// ---------- persistência simples (JSON; vira banco de dados depois) ----------
+let saved = {};
+try { saved = JSON.parse(fs.readFileSync(SAVE, 'utf8')); } catch { /* primeiro uso */ }
+let saveTimer = null;
+function save() {
+  if (saveTimer) return;
+  saveTimer = setTimeout(() => {
+    saveTimer = null;
+    fs.mkdirSync(path.dirname(SAVE), { recursive: true });
+    fs.writeFile(SAVE, JSON.stringify(saved, null, 1), () => {});
+  }, 1000);
+}
+
+// ---------- túneis ----------
+// Os túneis cavados no Mundo Aberto ficam para sempre: cada um é uma fila de nós [x, y, z] (o centro do furo), gravada em disco.
+const TUN_SAVE = path.join(ROOT, 'data', 'tunnels.json'), TUN_MAX = 20000;
+let tunnels = [];
+try { const t = JSON.parse(fs.readFileSync(TUN_SAVE, 'utf8')); if (Array.isArray(t)) tunnels = t.filter(n => Array.isArray(n) && n.length === 3 && n.every(Number.isFinite)); } catch { /* ainda não há túneis */ }
+const tunHash = new Set(tunnels.map(n => Math.round(n[0]) + ',' + Math.round(n[1]) + ',' + Math.round(n[2])));
+let tunTimer = null;
+function saveTunnels() {
+  if (tunTimer) return;
+  tunTimer = setTimeout(() => { tunTimer = null; fs.mkdirSync(path.dirname(TUN_SAVE), { recursive: true }); fs.writeFile(TUN_SAVE, JSON.stringify(tunnels), () => {}); }, 3000);
+}
+
+// ---------- estado do mundo ----------
+const players = new Map();                                     // id -> jogador (cada um está em uma arena)
+const wilds = S.ARENAS.map(() => new Map());                   // por arena: id -> selvagem
+let nextId = 1;
+const rnd = (a, b) => a + Math.random() * (b - a);
+const now = () => Date.now();
+const r2 = v => Math.round(v * 100) / 100, r1 = v => Math.round(v * 10) / 10;
+
+function send(ws, msg) { if (ws.readyState === 1) ws.send(JSON.stringify(msg)); }
+function broadcastA(arena, msg, except) {                      // só para quem está naquela arena
+  const s = JSON.stringify(msg);
+  for (const p of players.values()) if (p.arena === arena && p !== except && p.ws.readyState === 1) p.ws.send(s);
+}
+const inArena = a => [...players.values()].filter(p => p.arena === a);
+
+const pubPlayer = p => ({ id: p.id, name: p.name, sp: p.sp, x: p.x, z: p.z, y: p.y, f: p.f, hp: p.hp, maxHp: p.maxHp, level: p.level, dead: p.dead });
+const pubWild = w => ({ lg: w.legend ? 1 : 0, id: w.id, sp: w.sp, x: w.x, z: w.z, y: r2(w.y), f: w.f, hp: w.hp, maxHp: w.maxHp, level: w.level, dead: w.dead, r: w.kind === 'rival' ? 1 : 0, name: w.name });
+const statsMsg = (p, extra) => ({ t: 'stats', id: p.id, sp: p.sp, level: p.level, xp: p.xp, need: S.xpNeed(p.level), hp: p.hp, maxHp: p.maxHp, ...extra });
+
+// ---------- selvagens ----------
+const WILD_PER_ARENA = 22, WILD_OPEN = 70;
+// Mundo Aberto sem borda: selvagens e comida existem ao redor de quem está explorando. Sem ninguém, ficam perto do acampamento.
+const openPlayers = () => [...players.values()].filter(p => p.arena === OPEN);
+const nearestOpen = (x, z) => { let d = Infinity; for (const p of openPlayers()) d = Math.min(d, Math.hypot(p.x - x, p.z - z)); return d; };
+function openSpot(minR, maxR, minH) {            // ponto em terra firme em volta de um jogador, fora da vista imediata dos demais
+  const ps = openPlayers();
+  let anchor = S.SPAWN;
+  if (ps.length) {                               // prefere o jogador com menos selvagens por perto
+    let best = Infinity;
+    for (const p of ps) {
+      let n = Math.random();
+      for (const w of wilds[OPEN].values()) if (!w.dead && Math.hypot(w.x - p.x, w.z - p.z) < 130) n++;
+      if (n < best) { best = n; anchor = p; }
+    }
+  }
+  let x = anchor.x, z = anchor.z;
+  for (let k = 0; k < 80; k++) {
+    const a = rnd(0, Math.PI * 2), r = minR + Math.sqrt(Math.random()) * (maxR - minR);
+    x = anchor.x + Math.cos(a) * r; z = anchor.z + Math.sin(a) * r;
+    if (S.heightA(OPEN, x, z) < S.ARENAS[OPEN].waterY + minH) continue;
+    if (ps.length && nearestOpen(x, z) < minR) continue;
+    break;
+  }
+  return [x, z];
+}
+// Selvagens das cavernas: nascem no subterrâneo, perto de quem está lá embaixo, com espécies do bioma da caverna.
+const CAVE_POOL = {};
+for (const k of Object.keys(S.CAVE_BIOMES)) CAVE_POOL[k] = Object.keys(S.SPECIES).filter(id => { const sp = S.SPECIES[id];
+  return !sp.legend && S.rootOf(id) === id && !S.swims(sp.hab) && (sp.types.some(t => S.CAVE_BIOMES[k].favored.includes(t)) || (k === 'rock' && (sp.zone === 'cave' || sp.hab === 'burrow'))); });
+const isUnder = p => p.y < S.heightA(OPEN, p.x, p.z) - 10;
+function placeCaveWild(w, p) {
+  for (let k = 0; k < 70; k++) {
+    const an = rnd(0, 6.283), r = 18 + Math.sqrt(Math.random()) * 95, x = p.x + Math.cos(an) * r, z = p.z + Math.sin(an) * r;
+    if (S.caveHead(x, z) < 3.2) continue;
+    const cb = S.caveBiome(x, z); let pool = CAVE_POOL[cb];
+    if (!pool.length) continue;
+    let s = (((Math.floor(x / 160) * 73856093) ^ (Math.floor(z / 160) * 19349663) ^ (cb.length * 83492791 + 17)) >>> 0) % 2147483646 + 1;
+    const sub = []; for (let i = 0; i < 6; i++) { s = (s * 16807) % 2147483647; sub.push(pool[s % pool.length]); }
+    w.level = Math.min(40, 6 + Math.floor(Math.hypot(x, z) / 80)) + Math.floor(rnd(0, 4));       // lá embaixo todos são mais fortes
+    w.sp = S.resolve(sub[Math.floor(rnd(0, 6))], w.level);
+    if (S.caveHead(x, z) < S.SPECIES[w.sp].h + 0.6) continue;
+    w.x = w.hx = x; w.z = w.hz = z; w.cave = true; w.hb = -1;
+    w.y = S.caveFloor(x, z); w.alt = 0; w.dv = Math.random(); w.under = false;
+    w.maxHp = S.maxHp(w.sp, w.level); w.hp = w.maxHp;
+    w.f = rnd(0, 6.28); w.dead = false; w.def = false; w.held = false;
+    w.tx = w.x; w.tz = w.z; w.wait = rnd(0, 3); w.cd = 0; w.cd2 = rnd(1, 4); w.cd3 = rnd(2, 5); w.aggro = null;
+    return true;
+  }
+  return false;
+}
+function placeWild(w, caveFor) {
+  const A = S.ARENAS[w.arena];
+  w.cave = false;
+  if (w.arena === OPEN && w.kind === 'wild') {                 // quem está no subterrâneo recebe selvagens de caverna
+    const unders = caveFor ? [caveFor] : openPlayers().filter(isUnder);
+    const crowded = q => { let n = 0; for (const o of wilds[OPEN].values()) if (o.cave && !o.dead && o !== w && Math.hypot(o.x - q.x, o.z - q.z) < 130) n++; return n >= 16; };
+    if (unders.length && (caveFor || (Math.random() < unders.length / openPlayers().length && !unders.every(crowded))) && placeCaveWild(w, unders[Math.floor(rnd(0, unders.length))])) return;
+  }
+  if (A.endless) { const [x, z] = openSpot(openPlayers().length ? 45 : 12, 125, 0.4); w.x = w.hx = x; w.z = w.hz = z; }
+  else for (let k = 0; k < 80; k++) {
+    const a = rnd(0, Math.PI * 2), r = 12 + Math.sqrt(Math.random()) * (S.limitOf(w.arena) - 17);
+    const x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if (S.heightA(w.arena, x, z) < A.waterY + 0.4) continue;
+    w.x = w.hx = x; w.z = w.hz = z;
+    break;
+  }
+  const dist = Math.hypot(w.x, w.z);
+  let pool = A.pool;
+  if (w.arena === OPEN) {                                      // Mundo Aberto: espécies do bioma; quanto mais longe do centro, mais fortes
+    pool = S.ARENAS[S.biomeAt(w.x, w.z)].pool;
+    w.level = Math.min(40, 1 + Math.floor(dist / 80)) + (Math.random() < 0.35 ? 1 : 0);
+  } else w.level = w.arena + 1 + (dist > S.limitOf(w.arena) * 0.55 ? 1 : 0) + (Math.random() < 0.3 ? 1 : 0);     // arenas mais altas, selvagens mais fortes
+  // indivíduos da mesma espécie não são iguais: a maioria fica perto do nível da região, alguns são filhotes e alguns, veteranos
+  const roll = Math.random();
+  if (roll < 0.2) w.level = Math.max(1, w.level - 1 - Math.floor(Math.random() * 2));
+  else if (roll > 0.9) w.level += 3 + Math.floor(Math.random() * 4);
+  else if (roll > 0.7) w.level += 1 + Math.floor(Math.random() * 2);
+  if (pool.length > 8) {                                       // biblioteca grande: cada região (ou arena, por 10 min) usa só 6 espécies,
+    const key = w.arena === OPEN ? [Math.floor(w.x / 160), Math.floor(w.z / 160), S.biomeAt(w.x, w.z)] : [w.arena, Math.floor(Date.now() / 600000), 7];   // senão cada selvagem seria um modelo diferente
+    let s = (((key[0] * 73856093) ^ (key[1] * 19349663) ^ (key[2] * 83492791)) >>> 0) % 2147483646 + 1;
+    const sub = []; for (let i = 0; i < 6; i++) { s = (s * 16807) % 2147483647; sub.push(pool[s % pool.length]); }
+    pool = sub;
+  }
+  for (let k = 0; k < 6; k++) {                                // o habitat decide onde nasce: peixe na água, anfíbio quase sempre também
+    w.sp = S.resolve(pool[Math.floor(rnd(0, pool.length))], w.level);        // selvagem de nível alto já vem evoluído
+    const hab = S.habitatOf(w.sp);
+    if (hab !== 'aquatic' && !(hab === 'water' && Math.random() < 0.6)) { settleInZone(w); break; }
+    const spot = A.lava ? null : S.findWater(w.arena, w.x, w.z, 90, true);
+    if (spot) { w.x = w.hx = spot[0]; w.z = w.hz = spot[1]; break; }
+    if (hab === 'water') break;                                // anfíbio sem água por perto fica em terra; peixe não: sorteia outra espécie
+    if (k === 5) w.sp = S.resolve(A.pool.find(id => S.habitatOf(id) !== 'aquatic') || 'mushnub', w.level);
+  }
+  w.y = undefined; w.alt = 0; w.dv = Math.random(); w.under = S.habitatOf(w.sp) === 'burrow';
+  w.hb = w.arena === OPEN ? S.biomeAt(w.hx, w.hz) : w.arena;   // bioma de casa: o selvagem não passeia para fora dele
+  w.maxHp = S.maxHp(w.sp, w.level); w.hp = w.maxHp;
+  w.f = rnd(0, 6.28); w.dead = false; w.def = false; w.held = false;
+  w.tx = w.x; w.tz = w.z; w.wait = rnd(0, 3); w.cd = 0; w.cd2 = rnd(1, 4); w.cd3 = rnd(2, 5); w.aggro = null;
+  wildVertical(w, w.arena, null);
+}
+// Cada espécie nasce no tipo de lugar em que vive, sem sair do bioma sorteado: as de montanha nas alturas, as de beira d'água
+// na margem, as de pradaria no terreno baixo. Sem um ponto assim por perto, fica onde estava.
+function settleInZone(w) {
+  const zone = S.SPECIES[w.sp].zone, a = w.arena, open = a === OPEN;
+  if (!zone || zone === 'rare' || zone === 'sea' || S.zoneFit(zone, a, w.x, w.z)) return;
+  const b = open ? S.biomeAt(w.x, w.z) : 0, L = S.limitOf(a) - 5;
+  for (let k = 0; k < 40; k++) {
+    const an = rnd(0, 6.283), r = Math.sqrt(Math.random()) * (open ? 110 : L);
+    const x = open ? w.x + Math.cos(an) * r : Math.cos(an) * r, z = open ? w.z + Math.sin(an) * r : Math.sin(an) * r;
+    if (!S.zoneFit(zone, a, x, z) || (open && S.biomeAt(x, z) !== b) || Math.hypot(x - S.SPAWN.x, z - S.SPAWN.z) < 10) continue;
+    w.x = w.hx = x; w.z = w.hz = z; return;
+  }
+}
+// Altura de um selvagem conforme o habitat: nada dentro d'água, voa, anda por baixo da terra ou segue o chão.
+// Quem persegue um alvo vai até a altura dele, dentro do que o próprio habitat permite.
+function wildVertical(w, a, target) {
+  const A = S.ARENAS[a], hab = w.kind === 'rival' ? 'land' : S.habitatOf(w.sp), h = S.SPECIES[w.sp].h;
+  if (w.cave) {                                                // na caverna: no piso; quem voa fica entre o piso e o teto
+    const f = S.caveFloor(w.x, w.z), top = Math.max(f, f + S.caveHead(w.x, w.z) - h - 0.3);
+    const ty = S.flies(hab) ? Math.min(top, target ? Math.max(f, target.y) : f + w.alt * 0.4) : f, d = ty - (w.y ?? ty);
+    w.y = (w.y ?? ty) + (Math.abs(d) <= 0.5 ? d : Math.sign(d) * 0.5); return;
+  }
+  const g = S.heightA(a, w.x, w.z), wy = A.waterY, surf = Math.max(g, wy - 0.45);
+  let ty = surf, rate = 0;
+  if (S.swims(hab) && !A.lava && g < wy - 0.6 * h - 0.1) {
+    const top = wy - 0.6 * h, bot = g + 0.1;
+    ty = target ? Math.max(bot, Math.min(top, target.y)) : top + (bot - top) * w.dv; rate = 3;
+  } else if (S.flies(hab)) {
+    const ceil = surf + S.ceilOf(a, hab);
+    ty = target ? Math.max(surf, Math.min(ceil, target.y)) : Math.min(ceil, surf + Math.max(w.alt, g < wy ? 1.5 : 0)); rate = hab === 'sky' ? 7 : 5;
+  } else if (hab === 'burrow' && w.under && !target && g > wy + 0.25) { ty = g - h - 0.5; rate = 5; }
+  else if (w.y < surf - 0.3) rate = 5;                         // saindo da terra ou da água: sobe aos poucos
+  if (w.y === undefined || !rate) { w.y = ty; return; }
+  const d = ty - w.y; w.y += Math.abs(d) <= rate * 0.1 ? d : Math.sign(d) * rate * 0.1;
+  if (S.flies(hab)) w.y = Math.max(w.y, surf);
+}
+for (let a = 0; a < N_ZONES; a++) for (let i = 0; i < (a === OPEN ? WILD_OPEN : WILD_PER_ARENA); i++) {
+  const w = { id: 'w' + nextId++, kind: 'wild', arena: a, x: 14, z: 14, hx: 14, hz: 14 };
+  placeWild(w);
+  wilds[a].set(w.id, w);
+}
+
+// ---------- lendários ----------
+// Cada lendário existe uma vez só, no seu covil (S.lairOf): surge quando alguém chega perto e some quando todos se afastam.
+// Derrotado ou capturado, só volta depois de um bom tempo. Nunca entra no rodízio dos selvagens comuns.
+const LEGEND_NEAR = 150, LEGEND_FAR = 240, LEGEND_BACK = 30 * 60000;
+const legendIds = S.LEGENDS(), legendCd = {}, legendLive = {};
+const lairs = legendIds.map(id => ({ id, ...S.lairOf(id) }));
+function tickLegends(t) {
+  const ps = openPlayers();
+  for (const L of lairs) {
+    const w = legendLive[L.id];
+    let near = Infinity; for (const p of ps) near = Math.min(near, Math.hypot(p.x - L.x, p.z - L.z));
+    if (w) {
+      if (w.dead) { if (t >= w.respawnAt - 3000) { wilds[OPEN].delete(w.id); delete legendLive[L.id]; legendCd[L.id] = t + LEGEND_BACK; broadcastA(OPEN, { t: 'gone', ids: [w.id] }); } }
+      else if (near > LEGEND_FAR && !w.aggro && !w.held) { wilds[OPEN].delete(w.id); delete legendLive[L.id]; broadcastA(OPEN, { t: 'gone', ids: [w.id] }); }
+      continue;
+    }
+    if (near > LEGEND_NEAR || t < (legendCd[L.id] || 0)) continue;
+    const n = { id: 'w' + nextId++, kind: 'wild', legend: true, arena: OPEN, sp: L.id, x: L.x, z: L.z, hx: L.x, hz: L.z };
+    let h = 0; for (let i = 0; i < L.id.length; i++) h = (h * 31 + L.id.charCodeAt(i)) >>> 0;
+    n.level = 32 + h % 9;
+    n.y = undefined; n.alt = 0; n.dv = 0.85; n.under = false; n.hb = S.biomeAt(L.x, L.z);
+    n.maxHp = Math.round(S.maxHp(n.sp, n.level) * 1.6); n.hp = n.maxHp;
+    n.f = rnd(0, 6.28); n.dead = false; n.def = false; n.held = false;
+    n.tx = n.x; n.tz = n.z; n.wait = rnd(0, 3); n.cd = 0; n.cd2 = rnd(1, 4); n.cd3 = rnd(2, 5); n.aggro = null;
+    wildVertical(n, OPEN, null);
+    wilds[OPEN].set(n.id, n); legendLive[L.id] = n;
+    broadcastA(OPEN, { t: 'wspawn', w: pubWild(n) });
+    for (const p of ps) if (Math.hypot(p.x - L.x, p.z - L.z) < LEGEND_FAR) send(p.ws, { t: 'note', text: 'Uma presença rara e poderosa está por perto…' });
+  }
+}
+
+// O que só existe no Mundo Aberto e o cliente precisa conhecer: os covis (para desenhar rastros e contar rumores) e os túneis já cavados.
+const openExtras = a => a === OPEN ? { lairs: lairs.map(L => [L.id, Math.round(L.x), Math.round(L.z)]), tun: tunnels } : {};
+
+// ---------- comida (energia) ----------
+const FRUITS_PER_ARENA = 10, MUSHROOMS_PER_ARENA = 14;
+const foods = S.ARENAS.map(() => new Map());                   // por arena: id -> comida
+const pubFood = f => ({ id: f.id, k: f.k, x: r2(f.x), z: r2(f.z), h: r2(f.h) });
+function placeFood(a, f) {
+  const A = S.ARENAS[a];
+  let trees = [], spot = null;
+  if (A.endless) {                                             // perto de quem explora: árvores dos blocos em volta do ponto sorteado
+    spot = openSpot(openPlayers().length ? 20 : 4, 115, 0.3);
+    if (f.wantFruit) {
+      const cx = Math.floor(spot[0] / S.CHUNK), cz = Math.floor(spot[1] / S.CHUNK);
+      for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const t of S.floraChunk(cx + i, cz + j)) if (S.FRUIT_TREES.includes(t.kind)) trees.push(t);
+    }
+  } else if (f.wantFruit) trees = S.flora(a).filter(t => S.FRUIT_TREES.includes(t.kind) && Math.hypot(t.x, t.z) < S.limitOf(a) - 3);
+  if (trees.length) {                                          // frutinha pendurada na beira da copa de uma árvore
+    const t = trees[Math.floor(rnd(0, trees.length))], ang = rnd(0, 6.28), off = (t.kind === 'cactus' ? 0.75 : 1.05) * t.sc;
+    f.k = 'f'; f.x = t.x + Math.cos(ang) * off; f.z = t.z + Math.sin(ang) * off; f.h = (t.kind === 'cactus' ? 1.5 : 1.15) * t.sc;
+  } else {                                                     // cogumelo no chão (também onde não há árvore que dê fruta)
+    f.k = 'm'; f.h = 0;
+    const wet = !A.lava && Math.random() < 0.22 ? S.findWater(a, spot ? spot[0] : 0, spot ? spot[1] : 0, 80, true) : null;   // boiando num lago
+    if (wet) { f.x = wet[0]; f.z = wet[1]; }
+    else if (spot) { f.x = spot[0]; f.z = spot[1]; }
+    else for (let k = 0; k < 60; k++) {
+      const ang = rnd(0, 6.28), r = 4 + Math.sqrt(Math.random()) * (S.limitOf(a) - 8);
+      f.x = Math.cos(ang) * r; f.z = Math.sin(ang) * r;
+      if (S.heightA(a, f.x, f.z) > A.waterY + 0.3) break;
+    }
+  }
+  f.gone = false;
+}
+for (let a = 0; a < N_ZONES; a++) for (let i = 0, k = a === OPEN ? 3 : 1; i < (FRUITS_PER_ARENA + MUSHROOMS_PER_ARENA) * k; i++) {
+  const f = { id: 'f' + nextId++, wantFruit: i < FRUITS_PER_ARENA * k };
+  placeFood(a, f);
+  foods[a].set(f.id, f);
+}
+const foodList = a => [...foods[a].values()].filter(f => !f.gone).map(pubFood);
+
+// ---------- acervo, Bestiário e salvamento ----------
+function loadMons(name) {
+  const old = saved[name], mons = {};
+  const valid = id => S.SPECIES[id] && S.rootOf(id) === id;
+  if (old && old.mons) { for (const id of Object.keys(old.mons)) if (valid(id)) mons[id] = { level: old.mons[id].level | 0 || 1, xp: old.mons[id].xp | 0, bx: old.mons[id].bx | 0 }; }
+  else if (old && valid(old.base)) mons[old.base] = { level: old.level || 1, xp: old.xp || 0 };   // formato antigo
+  return mons;
+}
+function loadDex(name, mons) {
+  const old = saved[name] && saved[name].dex, dex = {};
+  if (old) for (const id of Object.keys(old)) if (S.SPECIES[id]) dex[id] = old[id] === 2 ? 2 : 1;
+  for (const id of Object.keys(mons)) {                        // tudo o que já está no acervo conta como registrado
+    const top = S.resolve(id, mons[id].level);
+    for (let sp = id; sp; sp = sp === top ? null : S.SPECIES[sp].evolves) dex[sp] = 2;
+  }
+  return dex;
+}
+function persist(p) {
+  p.mons[p.base] = { level: p.level, xp: p.xp, bx: p.bx | 0 };
+  // lugar onde o jogador está no Mundo Aberto: ao voltar ao jogo ele reaparece ali (derrotado, volta ao acampamento)
+  if (p.arena === OPEN && !p.dead && num(p.x) && num(p.z)) p.openPos = { x: r1(p.x), z: r1(p.z), y: r1(p.y || 0), f: r2(p.f || 0) };
+  else if (p.arena === OPEN && p.dead) p.openPos = null;
+  saved[p.name] = { base: p.base, mons: p.mons, dex: p.dex, arena: battleOf(p), lives: p.lives, titles: p.titles || 0, st: p.st, avatar: p.avatar, created: p.created, pos: p.openPos || null, uid: p.uid || undefined }; save();
+}
+function markDex(p, sp, st) {
+  if ((p.dex[sp] || 0) >= st) return;
+  p.dex[sp] = st;
+  send(p.ws, { t: 'dex', dex: p.dex, sp, st });
+  persist(p);
+}
+
+// ---------- conta: estatísticas e perfil mostrado na tela inicial ----------
+const clean = n => String(n || '').replace(/[^\p{L}\p{N} _-]/gu, '').trim().slice(0, 16) || 'Treinador';
+const newStats = () => ({ kills: 0, captures: 0, wins: 0, deaths: 0, playS: 0, use: {} });
+function profileOf(name, p) {
+  const s = saved[name], isNew = !p && (!s || !s.mons || !Object.keys(s.mons).length);
+  const mons = p ? p.mons : (s && s.mons) || {}, st = p ? p.st : (s && s.st) || newStats(), dex = p ? p.dex : (s && s.dex) || {};
+  let most = null;
+  if (!isNew) {                                                // criatura mais usada = a que passou mais tempo em campo
+    let id = p ? p.base : s.base, best = -1;
+    for (const k of Object.keys(mons)) { const u = (st.use && st.use[k]) || 0; if (u > best) { best = u; id = k; } }
+    if (!mons[id] || !S.SPECIES[id]) id = Object.keys(mons)[0];
+    most = { base: id, sp: S.resolve(id, mons[id].level), level: mons[id].level, secs: Math.max(0, best) };
+  }
+  const dv = Object.values(dex);
+  return { name, isNew, avatar: (p ? p.avatar : s && s.avatar) | 0, created: (p ? p.created : s && s.created) || now(), playS: st.playS | 0,
+           arena: p ? battleOf(p) : Math.min(N_ARENAS - 1, (s && s.arena) | 0), lives: (p ? p.lives : s && s.lives) || S.MAX_LIVES, titles: (p ? p.titles : s && s.titles) | 0,
+           kills: st.kills | 0, captures: st.captures | 0, wins: st.wins | 0, deaths: st.deaths | 0,
+           nMons: Object.keys(mons).length, dexSeen: dv.length, dexGot: dv.filter(v => v === 2).length, dexTotal: Object.keys(S.SPECIES).length,
+           zone: p ? p.arena : null, most, last: isNew ? null : (() => { const id = p ? p.base : s.base; return mons[id] && S.SPECIES[id] ? S.resolve(id, mons[id].level) : most && most.sp; })() };      // last = a criatura em uso (a última escolhida)
+}
+
+// ---------- arenas e vidas ----------
+// Ponto de chegada: o acampamento; criaturas que não saem da água chegam no lago mais próximo dele.
+// Recoloca o jogador no último lugar em que esteve no Mundo Aberto. Quem estava voando ou sob a terra volta ao chão daquele ponto;
+// criatura que não sai da água só volta ali se o ponto ainda for água funda o bastante.
+function restorePos(p) {
+  const o = p.openPos; if (!o) return false;
+  const g = S.heightA(OPEN, o.x, o.z), wy = S.ARENAS[OPEN].waterY, aq = S.habitatOf(p.sp) === 'aquatic';
+  if (aq && g > wy - S.AQ_DEPTH) return false;
+  p.x = o.x; p.z = o.z; p.f = num(o.f) ? o.f : Math.PI;
+  p.y = aq ? Math.max(g, Math.min(wy - 0.6 * S.SPECIES[p.sp].h, num(o.y) ? o.y : wy)) : S.groundYA(OPEN, o.x, o.z);
+  return true;
+}
+function spawnAt(p, a) {
+  if (S.habitatOf(p.sp) === 'aquatic') {
+    const s = S.findWater(a, S.SPAWN.x, S.SPAWN.z, 60);
+    p.x = s[0]; p.z = s[1]; p.y = Math.max(S.heightA(a, p.x, p.z), S.ARENAS[a].waterY - 0.6 * S.SPECIES[p.sp].h);
+  } else { p.x = S.SPAWN.x + rnd(-2, 2); p.z = S.SPAWN.z + rnd(-2, 2); p.y = S.groundYA(a, p.x, p.z); }
+}
+// Trocou para uma criatura que não sai da água estando em terra: ela é levada ao lago mais próximo.
+function toWaterIfNeeded(p) {
+  const A = S.ARENAS[p.arena];
+  if (S.habitatOf(p.sp) !== 'aquatic' || S.heightA(p.arena, p.x, p.z) < A.waterY - S.AQ_DEPTH) return;
+  const s = S.findWater(p.arena, p.x, p.z, 150);
+  p.x = s[0]; p.z = s[1]; p.y = Math.max(S.heightA(p.arena, p.x, p.z), A.waterY - 0.6 * S.SPECIES[p.sp].h);
+  broadcastA(p.arena, { t: 'prespawn', id: p.id, x: p.x, z: p.z, hp: p.hp, keep: 1 });
+  send(p.ws, { t: 'note', text: S.SPECIES[p.sp].name + ' não sai da água: foi levado ao lago mais próximo.' });
+}
+// Coloca o jogador numa arena (a mesma ou outra), no ponto de chegada, com alguns segundos de proteção.
+function moveToArena(p, to, reason) {
+  const from = p.arena;
+  if (p.duel && to !== from) endDuel(p.duel, foeOf(p), 'left');     // saiu do Mundo Aberto no meio do duelo: perde
+  if (from < N_ARENAS && to === OPEN) p.battleArena = from;     // lembra em que arena de batalha o jogador estava
+  if (to < N_ARENAS) p.battleArena = to;
+  if (from === OPEN && to !== OPEN && !p.dead && num(p.x) && num(p.z)) p.openPos = { x: r1(p.x), z: r1(p.z), y: r1(p.y || 0), f: r2(p.f || 0) };
+  if (to !== from) broadcastA(from, { t: 'pleave', id: p.id }, p);
+  const wasDead = p.dead;
+  p.arena = to; p.dead = false; p.hp = p.maxHp; p.def = false; p.wantDef = false; p.inRound = false;
+  spawnAt(p, to); p.f = Math.PI; p.air = S.AIR.max;
+  if (to === OPEN && from !== OPEN && !wasDead) restorePos(p);
+  p.safeUntil = now() + 4000;
+  persist(p);
+  send(p.ws, { t: 'arena', arena: to, from, lives: p.lives, reason, battle: to < N_ARENAS ? to : (p.battleArena || 0), you: pubPlayer(p),
+               players: inArena(to).filter(q => q !== p).map(pubPlayer), wilds: [...wilds[to].values()].map(pubWild), foods: foodList(to), ...openExtras(to) });
+  if (to !== from) broadcastA(to, { t: 'pjoin', p: pubPlayer(p) }, p);
+  else broadcastA(to, { t: 'prespawn', id: p.id, x: p.x, z: p.z, hp: p.hp }, p);
+  sendRound(p);
+  if (to !== from) checkRound(from);
+}
+// Morreu: perde uma vida e cai para a arena anterior. Sem vidas: volta para a Arena 1 com as vidas renovadas.
+function afterDeath(p) {
+  if (!players.has(p.id)) return;
+  p.st.deaths++;
+  if (p.arena === OPEN) return moveToArena(p, OPEN, 'faint');   // no Mundo Aberto não se perde vida: volta ao acampamento
+  p.lives--;
+  if (p.lives <= 0) { p.lives = S.MAX_LIVES; moveToArena(p, 0, 'out'); }
+  else moveToArena(p, Math.max(0, p.arena - 1), 'fall');
+}
+
+// ---------- rodadas de arena ----------
+// Cada arena roda rodadas de sobrevivência. Lutam os jogadores presentes e, para completar, rivais controlados pelo jogo.
+// Quem ainda estiver de pé quando restarem só os últimos (1/3 dos lutadores) sobe para a próxima arena.
+const ROUND_MS = Number(process.env.ROUND_MS) || 150000, WAIT_MS = Number(process.env.WAIT_MS) || 20000, MIN_FIGHTERS = 6;
+const RIVAL_NAMES = ['Kael', 'Mira', 'Tavo', 'Iara', 'Bento', 'Lia', 'Ravi', 'Nuno', 'Zeca', 'Dara', 'Caio', 'Yuna'];
+const rounds = S.ARENAS.map(() => ({ phase: 'wait', endsAt: 0, quota: 1, total: 0 }));
+const rivalsOf = a => [...wilds[a].values()].filter(w => w.kind === 'rival');
+const alivePlayers = a => inArena(a).filter(p => p.inRound && !p.dead);
+const aliveFighters = a => alivePlayers(a).length + rivalsOf(a).filter(r => !r.dead).length;
+function sendRound(p) {
+  if (p.arena >= N_ARENAS) return send(p.ws, { t: 'round', phase: 'none' });   // não há rodadas no Mundo Aberto
+  const R = rounds[p.arena];
+  send(p.ws, { t: 'round', phase: R.phase, ms: Math.max(0, R.endsAt - now()), quota: R.quota, total: R.total,
+               alive: R.phase === 'fight' ? aliveFighters(p.arena) : 0, in: !!p.inRound });
+}
+function sendRoundAll(a) { for (const p of inArena(a)) sendRound(p); }
+function clearRivals(a) {
+  const ids = [];
+  for (const r of rivalsOf(a)) { ids.push(r.id); wilds[a].delete(r.id); }
+  if (ids.length) broadcastA(a, { t: 'gone', ids });
+}
+function resetRound(a) {                                      // arena ficou vazia
+  clearRivals(a);
+  rounds[a] = { phase: 'wait', endsAt: 0, quota: 1, total: 0 };
+}
+function startRound(a) {
+  const R = rounds[a], ps = inArena(a).filter(p => !p.dead);
+  if (!ps.length) { R.endsAt = now() + 3000; return; }
+  for (const p of ps) {                                       // todos começam inteiros
+    p.inRound = true; p.ko = 0; p.hp = p.maxHp;
+    broadcastA(a, { t: 'hp', id: p.id, hp: p.hp });
+  }
+  const nR = Math.max(0, MIN_FIGHTERS - ps.length);
+  for (let i = 0; i < nR; i++) {
+    const r = { id: 'r' + nextId++, kind: 'rival', arena: a, name: 'Rival ' + RIVAL_NAMES[(nextId + i) % RIVAL_NAMES.length], ko: 0 };
+    placeWild(r);
+    r.level = a + 1 + (Math.random() < 0.4 ? 1 : 0);
+    for (let k = 0; k < 8; k++) { r.sp = S.resolve(S.STARTERS[Math.floor(rnd(0, S.STARTERS.length))], r.level); if (S.habitatOf(r.sp) !== 'aquatic') break; }
+    r.x = r.hx; r.z = r.hz; r.y = undefined; wildVertical(r, a, null);
+    r.maxHp = S.maxHp(r.sp, r.level); r.hp = r.maxHp;
+    wilds[a].set(r.id, r);
+    broadcastA(a, { t: 'wspawn', w: pubWild(r) });
+  }
+  R.phase = 'fight'; R.total = ps.length + nR; R.quota = Math.max(1, Math.ceil(R.total / 3)); R.endsAt = now() + ROUND_MS;
+  sendRoundAll(a);
+}
+function checkRound(a) {                                      // chamado quando alguém cai ou sai
+  const R = rounds[a];
+  if (R.phase !== 'fight') return;
+  if (!alivePlayers(a).length || aliveFighters(a) <= R.quota) endRound(a, false);
+  else sendRoundAll(a);
+}
+function endRound(a, timeout) {
+  const R = rounds[a];
+  let winners = alivePlayers(a);
+  if (timeout && aliveFighters(a) > R.quota) {                // tempo esgotado: ficam os mais bem colocados
+    const all = [...winners, ...rivalsOf(a).filter(r => !r.dead)]
+      .sort((x, y) => (y.ko || 0) - (x.ko || 0) || y.hp / y.maxHp - x.hp / x.maxHp);
+    const top = new Set(all.slice(0, R.quota));
+    winners = winners.filter(p => top.has(p));
+  }
+  R.phase = 'wait'; R.endsAt = now() + WAIT_MS;
+  for (const p of inArena(a)) p.inRound = false;
+  clearRivals(a);
+  broadcastA(a, { t: 'roundend', winners: winners.map(p => p.name), timeout });
+  for (const p of winners) {
+    p.st.wins++;
+    if (a < N_ARENAS - 1) { p.lives = S.MAX_LIVES; moveToArena(p, a + 1, 'up'); }      // arena nova, 3 vidas novas
+    else { p.titles = (p.titles || 0) + 1; persist(p); send(p.ws, { t: 'champ', titles: p.titles }); }
+  }
+  sendRoundAll(a);
+}
+function tickRound(a, t) {
+  const R = rounds[a];
+  if (R.phase === 'wait') {
+    if (!R.endsAt) { R.endsAt = t + WAIT_MS; sendRoundAll(a); }
+    else if (t >= R.endsAt) startRound(a);
+  } else if (t >= R.endsAt) endRound(a, true);
+}
+
+// ---------- combate ----------
+function damage(src, tgt, power) {
+  if (tgt.held || tgt.dead) return;                            // preso num cristal de captura
+  if (tgt.kind === 'player' && (now() < tgt.safeUntil || !players.has(tgt.id))) return;   // proteção ao chegar na arena
+  if (src.kind === 'rival') power *= 0.75;                     // rivais batem um pouco mais fraco que jogadores
+  const a = S.SPECIES[src.sp], d = S.SPECIES[tgt.sp];
+  const sk = src.kind === 'player' ? S.battlePerks(src.bx) : null, tk = tgt.kind === 'player' ? S.battlePerks(tgt.bx) : null;      // experiência de batalha
+  const atk = a.atk * (1 + 0.12 * (src.level - 1)) * (1 + (sk ? sk.atk : 0));
+  const def = d.def * (1 + 0.10 * (tgt.level - 1));
+  // ambiente: quem está fora do seu clima, região ou meio bate mais fraco e apanha mais; em casa é o contrário
+  const eff = S.typeMultSp(a.type, tgt.sp), am = S.envOf(src.sp, src.arena, src.x, src.y || 0, src.z).m, dm = S.envOf(tgt.sp, tgt.arena, tgt.x, tgt.y || 0, tgt.z).m;
+  const blk = !!tgt.def;
+  const cr = !!sk && Math.random() < sk.crit, dg = !!tk && !blk && Math.random() < tk.dodge;
+  let dmg = Math.max(1, Math.round(atk * power * eff * am / dm * 12 / (12 + def) * rnd(0.85, 1.15) * (cr ? 1.5 : 1)));
+  if (dg) dmg = 0;                                             // esquivou
+  else if (blk) {                                                   // defesa ligada: o golpe gasta energia, não vida
+    const cost = dmg * 0.8;
+    if (tgt.energy >= cost) { tgt.energy -= cost; dmg = 0; }
+    else {                                                     // energia não cobre tudo: a defesa quebra e o resto vai na vida
+      dmg = Math.max(1, Math.round((cost - tgt.energy) / 0.8));
+      tgt.energy = 0; tgt.def = false; tgt.defLock = true;
+    }
+    tgt.lastSpend = now();
+  }
+  tgt.hp = Math.max(0, tgt.hp - dmg);
+  tgt.lastHurt = now();
+  if (tgt.kind === 'wild') { tgt.aggro = src; tgt.aggroUntil = now() + 12000; }      // selvagem só revida quem o provocou
+  const duel = tgt.duel, won = tgt.hp <= 0 && duel && foeOf(tgt) === src;      // em duelo ninguém cai: quem zera a vida apenas perde
+  if (won) tgt.hp = 1;
+  broadcastA(tgt.arena, { t: 'hit', src: src.id, tgt: tgt.id, dmg, hp: tgt.hp, eff, am, dm, blk, cr: cr && !dg ? 1 : 0, dg: dg ? 1 : 0 });
+  if (won) endDuel(duel, src, 'ko');
+  else if (tgt.hp <= 0) kill(tgt, src);
+}
+
+function kill(tgt, by) {
+  tgt.dead = true;
+  broadcastA(tgt.arena, { t: 'die', tgt: tgt.id, by: by.id });
+  if (tgt.kind === 'wild') {
+    tgt.respawnAt = now() + 8000;
+    if (by.kind === 'player') { by.st.kills++; shareXp(by, Math.round((10 + 6 * tgt.level) * S.SPECIES[tgt.sp].xpk)); }
+  } else if (tgt.kind === 'rival') {
+    by.ko = (by.ko || 0) + 1;
+    if (by.kind === 'player') { by.st.kills++; shareXp(by, 12 + 5 * tgt.level); }
+    checkRound(tgt.arena);
+  } else {
+    if (by.kind === 'player') giveXp(by, 20);
+    if (tgt.duel) endDuel(tgt.duel, foeOf(tgt), 'ko');          // derrubado por um selvagem no meio do duelo: perde
+    if (tgt.inRound) { tgt.inRound = false; by.ko = (by.ko || 0) + 1; checkRound(tgt.arena); }
+    setTimeout(() => afterDeath(tgt), 3000);
+  }
+}
+
+// ---------- grupo: quem está junto divide o XP das batalhas ----------
+let nextGroup = 1;
+const GROUP_MAX = 4, GROUP_RANGE = 150;
+function groupMsg(g) { const members = [...g.members].map(q => ({ id: q.id, name: q.name })); for (const q of g.members) send(q.ws, { t: 'group', members }); }
+function leaveGroup(p) {
+  const g = p.group; if (!g) return;
+  g.members.delete(p); p.group = null; send(p.ws, { t: 'group', members: [] });
+  if (g.members.size < 2) for (const q of g.members) { q.group = null; send(q.ws, { t: 'group', members: [] }); send(q.ws, { t: 'note', text: 'O grupo foi desfeito.' }); }
+  else groupMsg(g);
+}
+// XP de uma vitória: sozinho fica tudo com quem venceu; em grupo, é dividido igualmente entre os membros por perto,
+// com 20% a mais no total por companheiro presente (lutar junto compensa).
+function shareXp(by, n) {
+  const g = by.group, ms = g ? [...g.members].filter(q => players.has(q.id) && q.arena === by.arena && !q.dead && Math.hypot(q.x - by.x, q.z - by.z) < GROUP_RANGE) : [];
+  if (ms.length < 2) return giveXp(by, n);
+  const each = Math.max(1, Math.round(n * (1 + 0.2 * (ms.length - 1)) / ms.length));
+  for (const q of ms) giveXp(q, each);
+}
+
+// ---------- duelo entre dois jogadores no Mundo Aberto ----------
+// Contagem de 5 s, depois até 4 minutos de luta. Termina quando a vida de um zera (ele só perde, não cai) ou no tempo
+// (vence quem tiver mais vida). Ao acabar, os dois voltam à vida que tinham antes. Quem vence ganha 1 ponto de experiência de batalha.
+const DUEL_MS = Number(process.env.DUEL_MS) || 240000, DUEL_COUNT = 5000, duels = new Set();
+const foeOf = p => p.duel ? (p.duel.a === p ? p.duel.b : p.duel.a) : null;
+function startDuel(a, b) {
+  const t = now(), d = { a, b, startAt: t + DUEL_COUNT, endsAt: t + DUEL_COUNT + DUEL_MS, hp: [a.hp, b.hp] };
+  duels.add(d); a.duel = b.duel = d;
+  for (const [p, q] of [[a, b], [b, a]]) {
+    p.hp = p.maxHp; p.energy = 100; p.def = false; p.wantDef = false;
+    send(p.ws, { t: 'duel', st: 'start', foe: q.id, name: q.name, in: DUEL_COUNT, dur: DUEL_MS });
+    broadcastA(p.arena, statsMsg(p));
+  }
+}
+function endDuel(d, winner, why) {
+  if (!duels.delete(d)) return;
+  const ps = [d.a, d.b];
+  ps.forEach(p => { p.duel = null; });
+  if (winner && players.has(winner.id)) { winner.bx = (winner.bx | 0) + 1; winner.st.duels = (winner.st.duels | 0) + 1; }
+  ps.forEach((p, i) => {
+    if (!players.has(p.id)) return;
+    if (!p.dead) p.hp = Math.max(1, Math.min(p.maxHp, d.hp[i]));      // volta ao normal: a vida de antes do duelo
+    p.def = false; p.safeUntil = now() + 3000;
+    persist(p);
+    send(p.ws, { t: 'duel', st: 'end', win: winner ? winner.id : null, why, bx: p.bx | 0 });
+    send(p.ws, { t: 'mons', mons: p.mons });
+    broadcastA(p.arena, statsMsg(p));
+  });
+}
+function tickDuels(t) {
+  for (const d of duels) if (t >= d.endsAt) {
+    const fa = d.a.hp / d.a.maxHp, fb = d.b.hp / d.b.maxHp;
+    endDuel(d, Math.abs(fa - fb) < 0.005 ? null : fa > fb ? d.a : d.b, 'time');
+  }
+}
+function invite(p, m) {
+  const t = now(), q = players.get(m.id), kind = m.kind === 'duel' ? 'duel' : 'group', note = text => send(p.ws, { t: 'note', text });
+  if (!q || q === p || q.arena !== p.arena || p.dead || t - (p.lastInv || 0) < 3000) return;
+  if (kind === 'duel') {
+    if (p.arena !== OPEN) return note('Duelos só acontecem no Mundo Aberto.');
+    if (p.duel || q.duel) return note(q.duel ? `${q.name} já está em um duelo.` : 'Você já está em um duelo.');
+    if (q.dead || Math.hypot(q.x - p.x, q.z - p.z) > 80) return note('Chegue mais perto para desafiar.');
+  } else {
+    if (p.group && p.group === q.group) return note(`${q.name} já está no seu grupo.`);
+    if (q.group) return note(`${q.name} já está em outro grupo.`);
+    if (p.group && p.group.members.size >= GROUP_MAX) return note(`O grupo já está cheio (${GROUP_MAX}).`);
+  }
+  p.lastInv = t;
+  q.inv = { from: p.id, kind, until: t + 20000 };
+  send(q.ws, { t: 'invite', kind, from: p.id, name: p.name });
+  note(`Convite enviado a ${q.name}.`);
+}
+function answer(p, m) {
+  const inv = p.inv; if (!inv || inv.from !== m.from || now() > inv.until) return;
+  p.inv = null;
+  const q = players.get(inv.from); if (!q) return;
+  if (!m.ok) return send(q.ws, { t: 'note', text: `${p.name} recusou o convite.` });
+  if (inv.kind === 'group') {
+    if (p.group) leaveGroup(p);
+    const g = q.group || (q.group = { id: nextGroup++, members: new Set([q]) });
+    if (g.members.size >= GROUP_MAX) return send(p.ws, { t: 'note', text: 'O grupo já está cheio.' });
+    g.members.add(p); p.group = g; groupMsg(g);
+  } else {
+    if (p.duel || q.duel || p.dead || q.dead || p.arena !== OPEN || q.arena !== OPEN) return send(p.ws, { t: 'note', text: 'O duelo não pôde começar.' });
+    startDuel(q, p);
+  }
+}
+
+function giveXp(p, n) {
+  if (!players.has(p.id)) return;
+  p.xp += n;
+  let up = false;
+  while (p.xp >= S.xpNeed(p.level)) { p.xp -= S.xpNeed(p.level); p.level++; up = true; }
+  let evo = null;
+  if (up) {
+    const sp = S.resolve(p.base, p.level);
+    if (sp !== p.sp) { evo = p.sp; p.sp = sp; markDex(p, sp, 2); }
+    p.maxHp = S.maxHp(p.sp, p.level); p.hp = p.maxHp;
+  }
+  persist(p);
+  broadcastA(p.arena, statsMsg(p, { up, evo, gain: n }));
+  send(p.ws, { t: 'mons', mons: p.mons });
+}
+
+function candidates(src) {                                     // quem pode ser atingido por src (sempre na mesma arena)
+  const out = [], t = now(), a = src.arena, fight = rounds[a].phase === 'fight';
+  if (src.kind === 'wild') {                                   // selvagem só atinge quem o provocou
+    const g = src.aggro;
+    if (g && !g.dead && g.arena === a && (g.kind !== 'player' || players.has(g.id))) out.push(g);
+    return out;
+  }
+  const srcIn = src.kind === 'rival' || src.inRound;
+  for (const w of wilds[a].values()) {
+    if (w.dead) continue;
+    if (w.kind === 'rival') { if (fight && srcIn && w !== src) out.push(w); }
+    else if (src.kind === 'player') out.push(w);               // selvagens: o jogador pode atacar a qualquer momento
+  }
+  if (src.kind === 'player' && src.duel && t >= src.duel.startAt) { const q = foeOf(src); if (!q.dead && q.arena === a) out.push(q); }      // duelo valendo
+  if (fight && srcIn)                                          // lutadores da rodada só se enfrentam durante a rodada
+    for (const q of players.values()) if (q !== src && q.arena === a && !q.dead && q.inRound && t >= q.safeUntil) out.push(q);
+  return out;
+}
+// Alcance vertical dos golpes: quem voa alto, mergulha fundo ou está sob a terra só é atingido por quem chega perto.
+const VREACH = { melee: 3.5, area: 4.5, proj: 11 };
+const vnear = (a, b, r) => Math.abs((a.y || 0) - (b.y || 0)) <= r;
+function aim(src, range, minDot, vr) {                         // alvo mais próximo à frente
+  const dx = Math.sin(src.f), dz = Math.cos(src.f);
+  let best = null, bestD = range;
+  for (const e of candidates(src)) {
+    const ex = e.x - src.x, ez = e.z - src.z, d = Math.hypot(ex, ez);
+    if (d >= bestD || !vnear(src, e, vr)) continue;
+    if (d > 1 && (ex * dx + ez * dz) / d < minDot) continue;
+    best = e; bestD = d;
+  }
+  return best;
+}
+function useMove(src, idx, prefId) {
+  const slot = idx === S.BASIC.id ? S.BASIC : S.SLOTS[idx], arena = src.arena;
+  let pref = null;                                             // alvo travado pelo jogador: vale se estiver ao alcance, sem exigir estar de frente
+  if (prefId) {
+    const e = candidates(src).find(c => c.id === prefId);
+    const reach = slot.kind === 'melee' ? 2.9 : slot.kind === 'proj' ? slot.range : 0;
+    if (e) {
+      src.f = Math.atan2(e.x - src.x, e.z - src.z);            // a criatura se alinha com o alvo ao disparar
+      if (Math.hypot(e.x - src.x, e.z - src.z) < reach && vnear(src, e, VREACH[slot.kind] || 0)) pref = e;
+    }
+  }
+  if (slot.kind === 'melee') {
+    broadcastA(arena, { t: 'atk', src: src.id, m: idx });
+    const tg = pref || aim(src, 2.9, 0.3, VREACH.melee);
+    if (tg) damage(src, tg, slot.power);
+  } else if (slot.kind === 'area') {
+    broadcastA(arena, { t: 'atk', src: src.id, m: idx });
+    for (const e of candidates(src)) if (Math.hypot(e.x - src.x, e.z - src.z) <= slot.radius && vnear(src, e, VREACH.area)) damage(src, e, slot.power);
+  } else {                                                     // projétil: o dano chega junto com o efeito
+    const tg = pref || aim(src, slot.range, 0.75, VREACH.proj);
+    const d = tg ? Math.hypot(tg.x - src.x, tg.z - src.z) : slot.range;
+    const dl = Math.round(Math.max(120, d / slot.speed * 1000));
+    broadcastA(arena, { t: 'atk', src: src.id, m: idx, tid: tg ? tg.id : null, dl,
+                        tx: r2(tg ? tg.x : src.x + Math.sin(src.f) * d), tz: r2(tg ? tg.z : src.z + Math.cos(src.f) * d) });
+    if (tg) setTimeout(() => {
+      if (src.arena !== arena || tg.arena !== arena || tg.dead) return;      // alguém trocou de arena no meio do caminho
+      const ix = tg.x, iz = tg.z;
+      damage(src, tg, slot.power);
+      if (slot.splash) for (const e of candidates(src))
+        if (e !== tg && Math.hypot(e.x - ix, e.z - iz) <= slot.splash && vnear(tg, e, VREACH.area)) damage(src, e, slot.power * 0.5);
+    }, dl);
+  }
+}
+function playerAttack(p, idx, tid) {
+  const slot = idx === S.BASIC.id ? S.BASIC : S.SLOTS[idx], t = now();
+  if (!slot || p.dead || p.def || p.level < slot.unlock) return;
+  p.cds ||= [0, 0, 0, 0];
+  if (slot === S.BASIC) idx = 4;                               // o básico tem o seu próprio intervalo (posição 4 de p.cds)
+  const send9 = slot === S.BASIC ? S.BASIC.id : idx;
+  if (t < (p.cds[idx] || 0) || t - p.lastAtk < 300) return;
+  if (p.energy < slot.cost) return;
+  p.energy -= slot.cost; if (slot.cost) p.lastSpend = t;
+  p.cds[idx] = t + slot.cd * 1000 - 60; p.lastAtk = t;
+  p.safeUntil = 0;                                             // atacar encerra a proteção de chegada
+  useMove(p, send9, tid);
+}
+
+// ---------- laço do servidor (10 Hz) ----------
+const DT = 0.1;
+const LAVA = { id: 'lava', kind: 'env' }, NOAIR = { id: 'air', kind: 'env' };
+let tickN = 0;
+setInterval(() => {
+  const t = now(), second = ++tickN % 10 === 0;
+  tickDuels(t);
+  for (let a = 0; a < N_ZONES; a++) {
+    const here = inArena(a);
+    if (!here.length) { if (rounds[a].phase === 'fight' || rounds[a].endsAt) resetRound(a); continue; }   // arena vazia fica congelada
+    const A = S.ARENAS[a];
+    if (a < N_ARENAS) tickRound(a, t);
+    for (const f of foods[a].values()) if (f.gone && t >= f.respawnAt) { placeFood(a, f); broadcastA(a, { t: 'food', f: pubFood(f) }); }
+    if (A.endless && second) {                                 // o que ficou para trás reaparece perto de quem está explorando
+      tickLegends(t);
+      if (tickN % 200 === 0) for (const p of here) if (!p.dead) persist(p);      // a cada 20 s grava onde cada um está (se o servidor cair, ninguém volta ao início)
+      // quem desce para as cavernas leva parte dos selvagens consigo: os mais distantes da superfície viram selvagens de caverna (e o contrário)
+      const unders = here.filter(isUnder);
+      for (const w of wilds[a].values()) if (w.cave && !w.legend && !w.dead && !w.held && !w.aggro && !unders.some(p => Math.hypot(p.x - w.x, p.z - w.z) < 170)) { placeWild(w); broadcastA(a, { t: 'wspawn', w: pubWild(w) }); }
+      for (const p of unders) {
+        let n = 0; for (const w of wilds[a].values()) if (w.cave && !w.dead && Math.hypot(p.x - w.x, p.z - w.z) < 130) n++;
+        if (n >= 12) continue;
+        let far = null, fd = -1;
+        for (const w of wilds[a].values()) if (w.kind === 'wild' && !w.cave && !w.legend && !w.held && !w.aggro) { const d = w.dead ? 1e9 : Math.hypot(p.x - w.x, p.z - w.z); if (d > fd) { fd = d; far = w; } }
+        if (far) { placeWild(far, p); broadcastA(a, { t: 'wspawn', w: pubWild(far) }); }
+      }
+      for (const f of foods[a].values()) if (!f.gone && nearestOpen(f.x, f.z) > 170) { placeFood(a, f); broadcastA(a, { t: 'food', f: pubFood(f) }); }
+      for (const w of wilds[a].values()) if (w.kind === 'wild' && !w.legend && !w.dead && !w.held && !w.aggro && nearestOpen(w.x, w.z) > 160) { placeWild(w); broadcastA(a, { t: 'wspawn', w: pubWild(w) }); }
+    }
+    for (const w of wilds[a].values()) {
+      if (w.dead) {
+        if (w.kind === 'wild' && !w.legend && t >= w.respawnAt) { placeWild(w); broadcastA(a, { t: 'wspawn', w: pubWild(w) }); }
+        continue;
+      }
+      if (w.held) continue;
+      w.cd -= DT; w.cd2 -= DT; w.cd3 -= DT;
+      const rival = w.kind === 'rival', hab = rival ? 'land' : S.habitatOf(w.sp);
+      let target = null, td = 1e9;
+      if (rival) {                                             // rival: caça o lutador mais próximo
+        for (const e of candidates(w)) { const d = Math.hypot(e.x - w.x, e.z - w.z); if (d < td) { td = d; target = e; } }
+      } else if (w.aggro) {                                    // selvagem: pacífico, só reage a quem o atacou ou tentou capturar
+        const g = w.aggro;
+        const ok = t < w.aggroUntil && !g.dead && g.arena === a && (g.kind !== 'player' || players.has(g.id));
+        const d = ok ? Math.hypot(g.x - w.x, g.z - w.z) : 1e9;
+        if (ok && d < 22 && Math.hypot(w.x - w.hx, w.z - w.hz) < 24) { target = g; td = d; } else w.aggro = null;
+      }
+      const spe = S.SPECIES[w.sp].spe || 1;                    // espécies velozes andam e perseguem mais rápido
+      let gx = w.tx, gz = w.tz, speed = 1.3 * spe;
+      if (target) {
+        gx = target.x; gz = target.z; speed = td > 1.5 ? (rival ? 3.9 : 3.4) * spe : 0;
+        w.f = Math.atan2(gx - w.x, gz - w.z);
+        const vd = Math.abs((target.y || 0) - w.y);
+        if (td < 1.9 && vd > VREACH.melee) { /* alvo fora do alcance vertical: espera ou usa o projétil abaixo */ }
+        else if (td < 1.9 && w.cd <= 0) { w.cd = rival ? 1.1 : 1.4; useMove(w, 0); }
+        else if (rival && td < 4 && w.level >= S.SLOTS[2].unlock && w.cd3 <= 0) { w.cd3 = 7; useMove(w, 2); }
+        if ((td > 3 || vd > VREACH.melee) && td < 14 && w.level >= S.SLOTS[1].unlock && w.cd2 <= 0) { w.cd2 = 4; useMove(w, 1); }
+      } else {
+        const d = Math.hypot(gx - w.x, gz - w.z);
+        if (d < 0.3) {
+          speed = 0; w.wait -= DT;
+          if (w.wait <= 0) {
+            const flier = S.flies(hab), span = flier ? 16 : hab === 'aquatic' ? 9 : 6;
+            for (let k = 0; k < 10; k++) {
+              const nx = w.hx + rnd(-span, span), nz = w.hz + rnd(-span, span), nh = S.heightA(a, nx, nz);
+              if (w.cave) { if (S.caveHead(nx, nz) >= S.SPECIES[w.sp].h + 0.6) { w.tx = nx; w.tz = nz; break; } continue; }
+              const ok = hab === 'aquatic' ? nh < A.waterY - S.AQ_DEPTH : hab === 'water' || flier ? true : nh > A.waterY + 0.3 || (a === OPEN && S.lastSheet() === 'ice' && S.SPECIES[w.sp].types.includes('Gelo'));   // criaturas de Gelo passeiam nas pistas
+              if (ok && a === OPEN && S.biomeAt(nx, nz) !== w.hb) continue;   // não cruza a divisa do seu bioma
+              if (ok) { w.tx = nx; w.tz = nz; break; }
+            }
+            w.wait = rnd(1.5, 5);
+            w.dv = Math.random();                              // nadadores: nova profundidade
+            if (flier) { const c = S.ceilOf(a, hab); w.alt = Math.random() < 0.28 ? 0 : hab === 'sky' ? rnd(5, c * 0.45) : rnd(2, c * 0.6); }   // de vez em quando pousa
+            if (hab === 'burrow') w.under = Math.random() < 0.65;            // escavadores passam a maior parte do tempo sob a terra
+          }
+        } else w.f = Math.atan2(gx - w.x, gz - w.z);
+      }
+      if (speed > 0) {
+        const d = Math.hypot(gx - w.x, gz - w.z) || 1, step = Math.min(d, speed * DT);
+        const nx = w.x + (gx - w.x) / d * step, nz = w.z + (gz - w.z) / d * step;
+        if (w.cave ? S.caveHead(nx, nz) >= Math.min(S.SPECIES[w.sp].h, 3) * 0.75 + 0.4 : hab !== 'aquatic' || S.heightA(a, nx, nz) < A.waterY - S.AQ_DEPTH) { w.x = nx; w.z = nz; }      // peixe não sai da água nem para perseguir
+      }
+      wildVertical(w, a, target);
+    }
+    for (const p of here) {
+      // energia: a defesa ligada consome aos poucos; ela só volta comendo
+      if (p.wantDef && !p.defLock && !p.dead && p.energy > 0) {
+        p.def = true; p.energy -= 6 * DT;
+        if (p.energy <= 0) { p.energy = 0; p.def = false; p.defLock = true; }
+      } else p.def = false;
+      if (!p.dead && p.energy < 100) for (const f of foods[a].values()) {      // come o que estiver ao alcance
+        if (f.gone || Math.hypot(f.x - p.x, f.z - p.z) > 1.7) continue;
+        const gain = S.FOOD[f.k].energy;
+        p.energy = Math.min(100, p.energy + gain);
+        f.gone = true; f.respawnAt = t + 20000;
+        broadcastA(a, { t: 'eat', id: f.id, by: p.id, k: f.k, gain });
+        if (p.energy >= 100) break;
+      }
+      if (p.defLock && p.energy >= 25) p.defLock = false;
+      // ar: mergulhar ou ir para baixo da terra gasta o fôlego de quem não é adaptado àquele meio; na superfície ele volta
+      const phab = S.habitatOf(p.sp), use = p.dead ? 0 : S.airUse(phab, S.mediumAt(a, p.x, p.y, p.z, S.SPECIES[p.sp].h), p.x, p.z), short = use > 0;
+      p.air = short ? Math.max(0, p.air - S.AIR.drain * use * DT) : Math.min(S.AIR.max, p.air + S.AIR.regen * DT);
+      if (second && short && p.air <= 0 && t >= p.safeUntil) {
+        const dmg = Math.ceil(p.maxHp * S.AIR.hurt);
+        p.hp = Math.max(0, p.hp - dmg); p.lastHurt = t;
+        broadcastA(a, { t: 'hit', src: 'air', tgt: p.id, dmg, hp: p.hp, eff: 1, am: 1, blk: false });
+        if (p.hp <= 0) { kill(p, NOAIR); continue; }
+      }
+      if (second) {                                            // 1x por segundo
+        p.st.playS++; p.st.use[p.base] = (p.st.use[p.base] || 0) + 1;       // tempo de jogo e tempo em campo de cada criatura
+        if (tickN % 300 === 0) persist(p);
+        for (const w of wilds[a].values()) if (!w.dead && Math.hypot(w.x - p.x, w.z - p.z) < 22) markDex(p, w.sp, 1);
+        for (const q of here) if (q !== p && Math.hypot(q.x - p.x, q.z - p.z) < 22) markDex(p, q.sp, 1);
+        // lava queima quem pisa nela (criaturas de Fogo são imunes)
+        const pg = S.heightA(a, p.x, p.z), crust = a === OPEN && S.lastSheet() === 'lava' && p.y < pg + 0.5 && p.y > pg - 0.6;   // crosta de lava do Mundo Aberto
+        if ((A.lava || crust) && !p.dead && t >= p.safeUntil && !S.SPECIES[p.sp].types.includes('Fogo') && phab !== 'aquatic'
+            && (crust || (pg < A.waterY - 0.05 && p.y < A.waterY + 0.4))) {
+          const dmg = Math.ceil(p.maxHp * 0.08);
+          p.hp = Math.max(0, p.hp - dmg); p.lastHurt = t;
+          broadcastA(a, { t: 'hit', src: 'lava', tgt: p.id, dmg, hp: p.hp, eff: 1, am: 1, blk: false });
+          if (p.hp <= 0) kill(p, LAVA);
+        }
+      }
+      if (!p.dead && p.hp < p.maxHp && t - (p.lastHurt || 0) > 5000 && t - (p.lastRegen || 0) > 1000) {   // regeneração fora de combate
+        p.lastRegen = t; p.hp = Math.min(p.maxHp, p.hp + Math.ceil(p.maxHp * 0.04));
+        broadcastA(a, { t: 'hp', id: p.id, hp: p.hp });
+      }
+    }
+    broadcastA(a, {
+      t: 'state',
+      p: here.map(p => [p.id, r2(p.x), r2(p.z), r2(p.y), r2(p.f), p.def ? 1 : 0, t < p.safeUntil ? 1 : 0, Math.round(p.energy), Math.round(p.air)]),
+      w: [...wilds[a].values()].filter(w => !w.dead).map(w => [w.id, r2(w.x), r2(w.z), r2(w.f), r2(w.y)]),
+    });
+  }
+}, DT * 1000);
+
+// ---------- conexões ----------
+const wss = new WebSocketServer({ server, maxPayload: 4096 });
+const num = v => typeof v === 'number' && Number.isFinite(v);
+wss.on('connection', ws => {
+  let p = null, acc = null, uid = null, pendingAvatar = 0;
+  ws.on('message', raw => {
+    let m; try { m = JSON.parse(raw); } catch { return; }
+    if (!m || typeof m !== 'object') return;
+    if (m.t === 'login' && !p) {                               // identifica a conta e devolve o perfil para a tela inicial
+      if (AUTH) {                                              // conta de verdade: o nome vem do cadastro, não do que o navegador disser
+        if (ws.authBusy) return; ws.authBusy = true;
+        authUser(m.token).then(u => {
+          ws.authBusy = false;
+          if (!u) return send(ws, { t: 'authfail', text: 'Sessão expirada. Entre de novo.' });
+          const nick = clean((u.user_metadata && u.user_metadata.nick) || String(u.email || '').split('@')[0]), old = saved[nick];
+          if (old && old.uid && old.uid !== u.id) return send(ws, { t: 'authfail', nick: 1, text: `O nome "${nick}" já pertence a outro treinador. Escolha outro nome.` });
+          if ([...players.values()].some(q => q.name === nick)) return send(ws, { t: 'authfail', text: 'Esta conta já está conectada em outro lugar.' });
+          acc = nick; uid = u.id;
+          send(ws, { t: 'profile', p: profileOf(acc, null) });
+        });
+        return;
+      }
+      acc = clean(m.name);
+      return send(ws, { t: 'profile', p: profileOf(acc, null) });
+    }
+    if (m.t === 'avatar' && acc) {
+      const i = (m.i | 0) & 7;
+      if (p) { p.avatar = i; persist(p); } else if (saved[acc]) { saved[acc].avatar = i; save(); } else pendingAvatar = i;
+      return;
+    }
+    if (m.t === 'join' && !p) {
+      if (AUTH && !acc) return send(ws, { t: 'authfail', text: 'Entre na sua conta para jogar.' });
+      const name = acc || clean(m.name);
+      const old = saved[name], mons = loadMons(name), owned = Object.keys(mons);
+      let base = S.STARTERS.includes(m.base) ? m.base : S.STARTERS[0];
+      if (owned.length) base = mons[old.base] ? old.base : mons[m.base] ? m.base : owned[0];   // quem já tem acervo volta com a criatura que estava usando (e não ganha outra inicial)
+      const mon = mons[base] ??= { level: 1, xp: 0 };
+      const level = mon.level, sp = S.resolve(base, level);
+      const battleArena = old && Number.isInteger(old.arena) ? Math.min(N_ARENAS - 1, Math.max(0, old.arena)) : 0;
+      const arena = m.mode === 'battle' ? battleArena : OPEN;  // o modo escolhido no menu decide onde o jogador entra
+      const lives = old && old.lives >= 1 && old.lives <= S.MAX_LIVES ? old.lives : S.MAX_LIVES;
+      p = { id: 'p' + nextId++, kind: 'player', ws, name, base, sp, level, xp: mon.xp, mons, dex: loadDex(name, mons), arena, battleArena, lives,
+            x: S.SPAWN.x + rnd(-2, 2), z: S.SPAWN.z + rnd(-2, 2), y: 0, f: Math.PI, def: false, dead: false, lastAtk: 0, safeUntil: now() + 4000, energy: 100, inRound: false, wantDef: false, air: S.AIR.max, titles: (old && old.titles) | 0,
+            st: Object.assign(newStats(), old && old.st), avatar: old ? old.avatar | 0 : pendingAvatar, created: (old && old.created) || now() };
+      p.bx = mon.bx | 0; p.uid = uid || (old && old.uid) || null;
+      spawnAt(p, arena);
+      p.openPos = old && old.pos && num(old.pos.x) && num(old.pos.z) ? old.pos : null;
+      if (arena === OPEN) restorePos(p);                       // volta ao mesmo lugar em que saiu
+      p.maxHp = S.maxHp(sp, level); p.hp = p.maxHp;
+      persist(p);
+      players.set(p.id, p);
+      send(ws, { t: 'welcome', id: p.id, you: pubPlayer(p), xp: p.xp, need: S.xpNeed(level), mons: p.mons, base: p.base, dex: p.dex, arena, lives, battle: battleArena,
+                 players: inArena(arena).map(pubPlayer), wilds: [...wilds[arena].values()].map(pubWild), foods: foodList(arena), ...openExtras(arena) });
+      broadcastA(arena, { t: 'pjoin', p: pubPlayer(p) }, p);
+      sendRound(p);
+      console.log(`+ ${name} entrou (${players.size} online)`);
+      return;
+    }
+    if (!p) return;
+    if (m.t === 'profile') return send(ws, { t: 'profile', p: profileOf(p.name, p) });
+    if (m.t === 'pos') {
+      if (p.dead || !num(m.x) || !num(m.z) || !num(m.y) || !num(m.f)) return;
+      const L = S.ARENAS[p.arena].endless ? 1e7 : S.limitOf(p.arena), d = Math.hypot(m.x, m.z), k = d > L ? L / d : 1;
+      p.x = m.x * k; p.z = m.z * k; p.y = Math.max(-90, Math.min(160, m.y)); p.f = m.f; p.wantDef = !!m.d;
+    } else if (m.t === 'dig') {                               // um escavador abriu mais um trecho de túnel: fica para sempre
+      const t = now();
+      if (p.arena !== OPEN || p.dead || S.habitatOf(p.sp) !== 'burrow' || !num(m.x) || !num(m.y) || !num(m.z)) return;
+      if (Math.hypot(m.x - p.x, m.z - p.z) > 8 || Math.abs(m.y - p.y) > 8 || m.y > S.heightA(OPEN, m.x, m.z) - 1.5 || m.y < -90) return;
+      if (t - (p.lastDig || 0) < 60) return; p.lastDig = t;
+      const n = [r1(m.x), r1(m.y), r1(m.z)], key = Math.round(n[0]) + ',' + Math.round(n[1]) + ',' + Math.round(n[2]);
+      if (tunHash.has(key)) return;
+      tunHash.add(key); tunnels.push(n);
+      if (tunnels.length > TUN_MAX) for (const o of tunnels.splice(0, 1000)) tunHash.delete(Math.round(o[0]) + ',' + Math.round(o[1]) + ',' + Math.round(o[2]));
+      saveTunnels();
+      broadcastA(OPEN, { t: 'tun', n: [n] }, p);
+    } else if (m.t === 'attack') {
+      playerAttack(p, m.m | 0, typeof m.tid === 'string' ? m.tid : null);
+    } else if (m.t === 'invite') { invite(p, m);
+    } else if (m.t === 'answer') { answer(p, m);
+    } else if (m.t === 'gleave') { leaveGroup(p);
+    } else if (m.t === 'dquit') { if (p.duel) endDuel(p.duel, foeOf(p), 'quit');
+    } else if (m.t === 'mode') {                               // alterna entre Explorar (Mundo Aberto) e Batalhar (arena)
+      const t = now();
+      if (p.dead || t - (p.lastMode || 0) < 2500) return;
+      if (p.inRound && m.to !== 'battle') return send(ws, { t: 'note', text: 'Termine a rodada antes de sair da arena.' });
+      p.lastMode = t;
+      const to = m.to === 'battle' ? battleOf(p) : OPEN;
+      if (to !== p.arena) moveToArena(p, to, to === OPEN ? 'explore' : 'battle');
+    } else if (m.t === 'capture') {
+      const arena = p.arena, w = wilds[arena].get(m.id), t = now();
+      if (!w || w.kind !== 'wild' || w.dead || w.held || p.dead || t - (p.lastCap || 0) < 1000) return;
+      if (Math.hypot(w.x - p.x, w.z - p.z) > 28) return;
+      p.lastCap = t; w.held = true;
+      const chance = S.catchChance(w.hp, w.maxHp, w.level, w.legend);
+      broadcastA(arena, { t: 'capstart', tgt: w.id, by: p.id });
+      setTimeout(() => {
+        w.held = false;
+        if (w.dead) return;
+        const ok = Math.random() < chance;
+        broadcastA(arena, { t: 'capend', tgt: w.id, by: p.id, ok, sp: w.sp, level: w.level });
+        if (!ok) { w.aggro = p; w.aggroUntil = now() + 12000; return; }     // escapou: revida contra quem tentou
+        w.dead = true; w.respawnAt = now() + 8000;
+        if (w.legend) broadcastA(arena, { t: 'note', text: `${p.name} capturou um lendário!` });
+        if (!players.has(p.id)) return;
+        p.st.captures++;
+        markDex(p, w.sp, 2);
+        const root = S.rootOf(w.sp), have = p.mons[root], isNew = !have;
+        if (root !== p.base && (!have || have.level < w.level)) p.mons[root] = { level: w.level, xp: 0 };
+        persist(p);
+        send(p.ws, { t: 'mons', mons: p.mons, got: w.sp, isNew, better: !isNew && root !== p.base && have.level < w.level });
+        giveXp(p, Math.round((8 + 4 * w.level) * S.SPECIES[w.sp].xpk));
+      }, 1600);
+    } else if (m.t === 'species') {
+      if (!p.mons[m.id] || p.dead || m.id === p.base) return;  // só criaturas do acervo
+      if (p.duel) return send(ws, { t: 'note', text: 'Não dá para trocar de criatura no meio do duelo.' });
+      const ratio = p.hp / p.maxHp;
+      persist(p);                                              // guarda o progresso da criatura que sai
+      const mon = p.mons[m.id];                                // e carrega o da que entra
+      p.base = m.id; p.level = mon.level; p.xp = mon.xp; p.bx = mon.bx | 0; p.cds = [0, 0, 0, 0];
+      p.sp = S.resolve(p.base, p.level);
+      p.maxHp = S.maxHp(p.sp, p.level); p.hp = Math.max(1, Math.round(p.maxHp * ratio));
+      persist(p);
+      broadcastA(p.arena, statsMsg(p, { swap: true }));
+      toWaterIfNeeded(p);
+      send(ws, { t: 'mons', mons: p.mons });
+    }
+  });
+  ws.on('close', () => {
+    if (!p) return;
+    if (p.duel) endDuel(p.duel, foeOf(p), 'left');
+    leaveGroup(p);
+    persist(p);                                               // grava onde e com quem o jogador saiu
+    players.delete(p.id);
+    broadcastA(p.arena, { t: 'pleave', id: p.id });
+    checkRound(p.arena);
+    console.log(`- ${p.name} saiu (${players.size} online)`);
+  });
+  ws.on('error', () => {});
+});
+
+server.listen(PORT, () => {
+  console.log(`Feralis rodando em http://localhost:${PORT}`);
+  for (const list of Object.values(os.networkInterfaces()))
+    for (const i of list || []) if (i.family === 'IPv4' && !i.internal) console.log(`Na rede local:      http://${i.address}:${PORT}`);
+});
