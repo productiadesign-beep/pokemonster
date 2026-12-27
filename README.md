@@ -23,7 +23,8 @@ Copie `.env.example` para `.env.local` e preencha (na hospedagem, use as variáv
 ## Banco e Storage
 
 As tabelas estão em `supabase/migrations/`. Para aplicar num projeto: `npx supabase link --project-ref <ref>` e `npx supabase db push --remote`.
-Para enviar os modelos ao bucket: `node tools/upload-models.js`.
+Modelos: `node tools/slim-models.js ../modelos-enxutos` gera cópias enxutas (só as animações que o jogo usa; malha e texturas intactas)
+e `node tools/upload-models.js ../modelos-enxutos` envia ao bucket. Alternativa ao Storage: Cloudflare R2, com `tools/upload-models-r2.js` e `ASSETS_BASE`.
 
 ## Publicar (Railway)
 
