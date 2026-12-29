@@ -530,12 +530,13 @@
   // Tudo vai para o Baú da conta. shape é o desenho do ícone; os universais trazem a própria cor, os de tipo usam a cor do tipo.
   const RARITIES = { common: 'Comum', uncommon: 'Incomum', rare: 'Raro', epic: 'Épico' };
   const ITEMS = {
-    'pedra-bruta':       { name: 'Pedra Bruta',          shape: 'stone',   rar: 'common',   col: 0x8c8f86 },
-    'fragmento-cristal': { name: 'Fragmento de Cristal', shape: 'crystal', rar: 'common',   col: 0xa9c7d8 },
-    'pepita-ouro':       { name: 'Pepita de Ouro',       shape: 'nugget',  rar: 'uncommon', col: 0xe8b93a },
-    'gema-prismatica':   { name: 'Gema Prismática',      shape: 'gem',     rar: 'rare',     col: 0xd77bff },
-    'nucleo-lendario':   { name: 'Núcleo Lendário',      shape: 'core',    rar: 'epic',     col: 0xffc94d },
+    'pedra-bruta':       { name: 'Pedra Bruta',          shape: 'stone',   rar: 'common',   val: 4,    col: 0x8c8f86 },
+    'fragmento-cristal': { name: 'Fragmento de Cristal', shape: 'crystal', rar: 'uncommon', val: 12,   col: 0xa9c7d8 },
+    'pepita-ouro':       { name: 'Pepita de Ouro',       shape: 'nugget',  rar: 'rare',     val: 45,   col: 0xe8b93a },
+    'gema-prismatica':   { name: 'Gema Prismática',      shape: 'gem',     rar: 'epic',     val: 400,  col: 0xd77bff },
+    'nucleo-lendario':   { name: 'Núcleo Lendário',      shape: 'core',    rar: 'epic',     val: 2000, col: 0xffc94d },
   };
+  // val é o valor do item em moedas: quanto mais vale, mais raro de cair (ver lootRoll).
   // tipo -> [material bruto, gema], cada um como [id, nome, desenho]
   const TYPE_DROPS = {
     'Fogo':     [['pedra-fogo', 'Pedra do Fogo', 'stone'],              ['gema-lava', 'Gema de Lava']],
@@ -558,37 +559,37 @@
   };
   const TYPE_ITEMS = {};                             // tipo -> [id do material bruto, id da gema]
   for (const [type, [raw, gem]] of Object.entries(TYPE_DROPS)) {
-    ITEMS[raw[0]] = { name: raw[1], shape: raw[2], rar: 'common', type };
-    ITEMS[gem[0]] = { name: gem[1], shape: 'gem', rar: 'rare', type };
+    ITEMS[raw[0]] = { name: raw[1], shape: raw[2], rar: 'common', val: 8, type };
+    ITEMS[gem[0]] = { name: gem[1], shape: 'gem', rar: 'rare', val: 150, type };
     TYPE_ITEMS[type] = [raw[0], gem[0]];
   }
   const ITEM_MAX = 9999;                             // quanto de cada item cabe no Baú
-  // Sorteia o que um selvagem derrotado deixa cair: lista de [id, quantidade], muitas vezes vazia.
-  // Universais: Pedra Bruta 30%, Fragmento de Cristal 14%, Pepita de Ouro 5%, Gema Prismática 1,2%.
-  // Do tipo do selvagem (com dois tipos, sorteia um): material bruto 32%; gema 3% + 0,4% por nível, até 12%.
-  // Lendário: sempre o Núcleo Lendário, uma Gema Prismática, a gema de cada tipo seu e de 2 a 4 materiais brutos.
+  // Sorteia o que um selvagem derrotado deixa cair: lista de [id, quantidade], quase sempre vazia.
+  // Ao contrário das moedas, item não cai de todo abate: a chance é de 18% (mais 0,2% por nível do selvagem, até 26%),
+  // e cai um só. Qual deles sai por peso, e o peso é menor quanto mais o item vale:
+  //   Pedra Bruta 40 · material bruto do tipo 34 · Fragmento de Cristal 16 · Pepita de Ouro 6 ·
+  //   gema do tipo 3 (mais 0,1 por nível, até 6) · Gema Prismática 1
+  // Com dois tipos, o selvagem sorteia um deles. Lendário é a exceção: sempre solta o Núcleo Lendário, uma Gema Prismática,
+  // a gema de cada tipo seu e de 2 a 4 materiais brutos.
+  const LOOT = { chance: 0.18, perLevel: 0.002, max: 0.26 };
   function lootRoll(spId, level, legend, r = Math.random) {
-    const sp = SPECIES[spId], out = {}, add = (id, n = 1) => { out[id] = (out[id] || 0) + n; };
-    const types = (sp && (sp.types || [sp.type]) || []).filter(t => TYPE_ITEMS[t]);
-    const pick = () => TYPE_ITEMS[types[Math.floor(r() * types.length)]];
+    const sp = SPECIES[spId], types = (sp && (sp.types || [sp.type]) || []).filter(t => TYPE_ITEMS[t]);
+    const mine = types.length ? TYPE_ITEMS[types[Math.floor(r() * types.length)]] : null;
     if (legend) {
-      add('nucleo-lendario'); add('gema-prismatica');
-      for (const t of types) add(TYPE_ITEMS[t][1]);
-      if (types.length) add(pick()[0], 2 + Math.floor(r() * 3));
+      const out = { 'nucleo-lendario': 1, 'gema-prismatica': 1 };
+      for (const t of types) out[TYPE_ITEMS[t][1]] = 1;
+      if (mine) out[mine[0]] = 2 + Math.floor(r() * 3);
       return Object.entries(out);
     }
-    if (r() < 0.30) add('pedra-bruta');
-    if (r() < 0.14) add('fragmento-cristal');
-    if (r() < 0.05) add('pepita-ouro');
-    if (r() < 0.012) add('gema-prismatica');
-    if (types.length) {
-      if (r() < 0.32) add(pick()[0]);
-      if (r() < Math.min(0.12, 0.03 + 0.004 * level)) add(pick()[1]);
-    }
-    return Object.entries(out);
+    if (r() >= Math.min(LOOT.max, LOOT.chance + LOOT.perLevel * level)) return [];
+    const table = [['pedra-bruta', 40], ['fragmento-cristal', 16], ['pepita-ouro', 6], ['gema-prismatica', 1]];
+    if (mine) table.push([mine[0], 34], [mine[1], Math.min(6, 3 + 0.1 * level)]);
+    let k = r() * table.reduce((a, t) => a + t[1], 0);
+    for (const [id, w] of table) if ((k -= w) < 0) return [[id, 1]];
+    return [[table[0][0], 1]];
   }
 
-  const F = { ITEMS, TYPE_ITEMS, RARITIES, ITEM_MAX, lootRoll, WORLD, LIMIT, SPAWN, MAX_LIVES, ARENAS, BATTLE, OPEN, limitOf, biomeW, biomeAt, setArena, waterY, heightA, groundYA, arenaMult, flora, floraChunk, CHUNK, FOOD, FRUIT_TREES, lerp, smooth, height, groundY,
+  const F = { ITEMS, TYPE_ITEMS, RARITIES, ITEM_MAX, LOOT, lootRoll, WORLD, LIMIT, SPAWN, MAX_LIVES, ARENAS, BATTLE, OPEN, limitOf, biomeW, biomeAt, setArena, waterY, heightA, groundYA, arenaMult, flora, floraChunk, CHUNK, FOOD, FRUIT_TREES, lerp, smooth, height, groundY,
               BASIC, battleBonus, battlePerks, SPECIES, STARTERS, FIRST, LIBRARY, RECORDS, PENDING, register, HABITATS, RARITY, LAIR, lairOf, LEGENDS, ZONES, RELIEFS, reliefAt, homesOf, heightOfSize, envOf, zoneFit, typeMultSp, fbm, habitatOf, swims, flies, ceilOf, mediumAt, needsAir, airUse, AIR, sheetAt, lastSheet: () => lastSheet, ashBand, VOLCANO, volcanoNear, RIVER, LAKES, CAVE, CAVE_BIOMES, caveFloor, caveHead, caveBiome, caveSpace, caveMouth, MOUTH_CELL, AQ_DEPTH, findWater, SLOTS, MOVES, typeMult, maxHp, xpNeed, resolve, catchChance, rootOf, minLevel };
   root.FERALIS = F;
   if (typeof module !== 'undefined' && module.exports) module.exports = F;

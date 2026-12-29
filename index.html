@@ -2599,7 +2599,7 @@ function bauInfo(id) {
   const it = id && S.ITEMS[id], el = $('bauinfo'), n = it && (my.items || {})[id];
   el.classList.toggle('none', !it);
   el.innerHTML = it ? `<b>${it.name}</b><em style="color:${RAR_COL[it.rar]}">${S.RARITIES[it.rar]}</em>` +
-    (it.type ? `<span class="tchip${typeInk(it.type)}" style="background:${typeColor(it.type)}">${it.type}</span>` : '<span class="tchip plain">Qualquer tipo</span>') + `<span class="q">×${n}</span>`
+    (it.type ? `<span class="tchip${typeInk(it.type)}" style="background:${typeColor(it.type)}">${it.type}</span>` : '<span class="tchip plain">Qualquer tipo</span>') + `<span class="q">vale ${it.val} moeda${it.val === 1 ? '' : 's'} · ×${n}</span>`
     : Object.keys(my.items || {}).length ? 'Passe o cursor ou toque num item para ver o que é.' : 'O baú está vazio. Derrote selvagens para encontrar pedras, cristais e gemas.';
 }
 const slotId = e => e.target.closest?.('.slot.has')?.dataset.id || null;
