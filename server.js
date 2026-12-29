@@ -376,7 +376,7 @@ function loadMons(name) {
   const old = saved[name], mons = {};
   // Cada criatura fica guardada pela forma em que foi obtida (a chave) e evolui dali para a frente conforme o nível.
   // Assim, duas capturas da mesma linha em formas diferentes (um Psyduck e um Golduck) são duas criaturas do acervo.
-  const mon = m => ({ level: m.level | 0 || 1, xp: m.xp | 0, bx: m.bx | 0 });
+  const mon = m => { const o = { level: m.level | 0 || 1, xp: m.xp | 0, bx: m.bx | 0 }, g = S.cleanGems(m.gems); if (g.some(Boolean)) o.gems = g; return o; };      // gems = joias encaixadas nesta criatura
   if (old && old.mons) { for (const id of Object.keys(old.mons)) if (S.SPECIES[id]) mons[id] = mon(old.mons[id]); }
   else if (old && S.SPECIES[old.base]) mons[old.base] = mon(old);   // formato antigo
   // Registrada no Bestiário como capturada mas ausente do acervo (uma versão anterior descartava formas evoluídas ao carregar): volta.
@@ -397,7 +397,7 @@ function loadDex(name, mons) {
   return dex;
 }
 function persist(p) {
-  p.mons[p.base] = { level: p.level, xp: p.xp, bx: p.bx | 0 };
+  p.mons[p.base] = { ...p.mons[p.base], level: p.level, xp: p.xp, bx: p.bx | 0 };      // o que mais houver na criatura (as joias) fica
   // lugar onde o jogador está no Mundo Aberto: ao voltar ao jogo ele reaparece ali (derrotado, volta ao acampamento)
   if (p.arena === OPEN && !p.dead && num(p.x) && num(p.z)) p.openPos = { x: r1(p.x), z: r1(p.z), y: r1(p.y || 0), f: r2(p.f || 0) };
   else if (p.arena === OPEN && p.dead) p.openPos = null;
@@ -569,6 +569,10 @@ function tickRound(a, t) {
   } else if (t >= R.endsAt) endRound(a, true);
 }
 
+// ---------- joias: bônus de ataque, defesa e vida das joias encaixadas na criatura em uso ----------
+const gemsOf = p => p.kind === 'player' ? S.gemBonus(p.mons[p.base] && p.mons[p.base].gems, p.sp) : { atk: 0, def: 0, hp: 0 };
+const hpMax = p => Math.round(S.maxHp(p.sp, p.level) * (1 + gemsOf(p).hp));
+
 // ---------- combate ----------
 function damage(src, tgt, power) {
   if (tgt.held || tgt.dead) return;                            // preso num cristal de captura
@@ -576,8 +580,8 @@ function damage(src, tgt, power) {
   if (src.kind === 'rival') power *= 0.75;                     // rivais batem um pouco mais fraco que jogadores
   const a = S.SPECIES[src.sp], d = S.SPECIES[tgt.sp];
   const sk = src.kind === 'player' ? S.battlePerks(src.bx) : null, tk = tgt.kind === 'player' ? S.battlePerks(tgt.bx) : null;      // experiência de batalha
-  const atk = a.atk * (1 + 0.12 * (src.level - 1)) * (1 + (sk ? sk.atk : 0));
-  const def = d.def * (1 + 0.10 * (tgt.level - 1));
+  const atk = a.atk * (1 + 0.12 * (src.level - 1)) * (1 + (sk ? sk.atk : 0)) * (1 + gemsOf(src).atk);
+  const def = d.def * (1 + 0.10 * (tgt.level - 1)) * (1 + gemsOf(tgt).def);
   // ambiente: quem está fora do seu clima, região ou meio bate mais fraco e apanha mais; em casa é o contrário
   const eff = S.typeMultSp(a.type, tgt.sp), am = S.envOf(src.sp, src.arena, src.x, src.y || 0, src.z).m, dm = S.envOf(tgt.sp, tgt.arena, tgt.x, tgt.y || 0, tgt.z).m;
   const blk = !!tgt.def;
@@ -608,7 +612,7 @@ function kill(tgt, by) {
   broadcastA(tgt.arena, { t: 'die', tgt: tgt.id, by: by.id });
   if (tgt.kind === 'wild') {
     tgt.respawnAt = now() + 8000;
-    if (by.kind === 'player') { by.st.kills++; shareXp(by, Math.round((10 + 6 * tgt.level) * S.SPECIES[tgt.sp].xpk)); giveCoins(by, coinDrop(tgt), tgt); giveLoot(by, S.lootRoll(tgt.sp, tgt.level, tgt.legend), tgt); }
+    if (by.kind === 'player') { by.st.kills++; shareXp(by, Math.round((10 + 6 * tgt.level) * S.SPECIES[tgt.sp].xpk)); giveCoins(by, coinDrop(tgt), tgt); giveLoot(by, S.lootRoll(tgt.sp, tgt.level, tgt.legend, S.SPECIES[by.sp].types), tgt); }
   } else if (tgt.kind === 'rival') {
     by.ko = (by.ko || 0) + 1;
     if (by.kind === 'player') { by.st.kills++; shareXp(by, 12 + 5 * tgt.level); }
@@ -741,7 +745,7 @@ function giveXp(p, n) {
   if (up) {
     const sp = S.resolve(p.base, p.level);
     if (sp !== p.sp) { evo = p.sp; p.sp = sp; markDex(p, sp, 2); }
-    p.maxHp = S.maxHp(p.sp, p.level); p.hp = p.maxHp;
+    p.maxHp = hpMax(p); p.hp = p.maxHp;
   }
   persist(p);
   broadcastA(p.arena, statsMsg(p, { up, evo, gain: n }));
@@ -1032,7 +1036,7 @@ wss.on('connection', ws => {
       spawnAt(p, arena);
       p.openPos = old && old.pos && num(old.pos.x) && num(old.pos.z) ? old.pos : null;
       if (arena === OPEN) restorePos(p);                       // volta ao mesmo lugar em que saiu
-      p.maxHp = S.maxHp(sp, level); p.hp = p.maxHp;
+      p.maxHp = hpMax(p); p.hp = p.maxHp;
       persist(p);
       players.set(p.id, p);
       send(ws, { t: 'welcome', id: p.id, you: pubPlayer(p), xp: p.xp, need: S.xpNeed(level, p.base), mons: p.mons, base: p.base, dex: p.dex, arena, lives, coins: p.coins, items: p.items, battle: battleArena,
@@ -1092,11 +1096,31 @@ wss.on('connection', ws => {
         markDex(p, w.sp, 2);
         // a criatura entra no acervo pela forma capturada, no nível em que estava; repetida, fica a de nível maior
         const have = p.mons[w.sp], isNew = !have, lvl = w.level;
-        if (w.sp !== p.base && (!have || have.level < lvl)) p.mons[w.sp] = { level: lvl, xp: 0 };
+        if (w.sp !== p.base && (!have || have.level < lvl)) p.mons[w.sp] = { level: lvl, xp: 0, ...(have && have.gems ? { gems: have.gems } : {}) };
         persist(p);
         send(p.ws, { t: 'mons', mons: p.mons, got: w.sp, isNew, better: !isNew && w.sp !== p.base && have.level < lvl });
         giveXp(p, Math.round((8 + 4 * w.level) * S.SPECIES[w.sp].xpk));
       }, 1600);
+    } else if (m.t === 'gem') {                               // encaixa a joia m.id (do Baú) no slot m.slot da criatura em uso; sem id, devolve ao Baú a que estava lá
+      const slot = m.slot | 0, id = m.id == null ? null : String(m.id), mon = p.mons[p.base];
+      if (!Number.isInteger(m.slot) || slot < 0 || slot >= S.GEM_SLOTS || p.dead || !mon) return;
+      if (p.duel) return send(ws, { t: 'note', text: 'Não dá para trocar de joia no meio do duelo.' });
+      const gems = S.cleanGems(mon.gems), old = gems[slot];
+      if (id === old) return;
+      if (id) {
+        if (!Object.hasOwn(S.ITEMS, id) || !(p.items[id] > 0)) return;
+        if (!S.canUse(id, p.sp)) return send(ws, { t: 'note', text: `Só criaturas do tipo ${S.ITEMS[id].type} usam ${S.ITEMS[id].name}.` });
+        if (gems.includes(id)) return send(ws, { t: 'note', text: 'Esta criatura já usa uma joia igual.' });
+        if (--p.items[id] <= 0) delete p.items[id];
+      }
+      if (old) p.items[old] = Math.min(S.ITEM_MAX, (p.items[old] | 0) + 1);
+      gems[slot] = id;
+      if (gems.some(Boolean)) mon.gems = gems; else delete mon.gems;
+      const ratio = p.hp / p.maxHp;                            // a vida máxima muda com a joia; a proporção de vida fica
+      p.maxHp = hpMax(p); p.hp = Math.max(1, Math.min(p.maxHp, Math.round(p.maxHp * ratio)));
+      persist(p);
+      broadcastA(p.arena, statsMsg(p));
+      send(ws, { t: 'gems', mons: p.mons, items: p.items, slot, id });
     } else if (m.t === 'species') {
       if (!p.mons[m.id] || p.dead || m.id === p.base) return;  // só criaturas do acervo
       if (p.duel) return send(ws, { t: 'note', text: 'Não dá para trocar de criatura no meio do duelo.' });
@@ -1105,7 +1129,7 @@ wss.on('connection', ws => {
       const mon = p.mons[m.id];                                // e carrega o da que entra
       p.base = m.id; p.level = mon.level; p.xp = mon.xp; p.bx = mon.bx | 0; p.cds = [0, 0, 0, 0];
       p.sp = S.resolve(p.base, p.level);
-      p.maxHp = S.maxHp(p.sp, p.level); p.hp = Math.max(1, Math.round(p.maxHp * ratio));
+      p.maxHp = hpMax(p); p.hp = Math.max(1, Math.round(p.maxHp * ratio));
       persist(p);
       broadcastA(p.arena, statsMsg(p, { swap: true }));
       toWaterIfNeeded(p);

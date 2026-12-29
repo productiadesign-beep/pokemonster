@@ -178,13 +178,28 @@
   .slot svg { width: 72%; height: 72%; filter: drop-shadow(0 2px 3px rgba(0,0,0,.6)); }
   .slot i { position: absolute; right: 3px; bottom: 1px; font-style: normal; font-weight: 700; font-size: 11.5px; text-shadow: 0 1px 2px #000, 0 0 3px #000; }
   .slot.fresh { animation: slotin .5s ease-out; } @keyframes slotin { 0% { transform: scale(.6); } 60% { transform: scale(1.12); } }
-  #bauinfo { min-height: 46px; box-sizing: border-box; padding: 7px 12px; font-size: 12px; line-height: 1.4; border-top: 1px solid rgba(255,255,255,.1); display: flex; align-items: center; gap: 4px 8px; flex-wrap: wrap; }
+  #bauinfo { min-height: 64px; box-sizing: border-box; padding: 7px 12px; font-size: 12px; line-height: 1.4; border-top: 1px solid rgba(255,255,255,.1); display: flex; align-items: center; gap: 4px 8px; flex-wrap: wrap; }
   #bauinfo b { font-size: 13.5px; flex: 1 1 100%; } #bauinfo em { font-style: normal; font-weight: 600; } #bauinfo span.q { margin-left: auto; opacity: .8; } #bauinfo .tchip { margin: 0; font-size: 9.5px; padding: 0 6px; }
   #bauinfo.none { opacity: .65; }
   #baufoot { padding: 7px 12px 9px; text-align: right; font-weight: 700; font-size: 13px; color: #ffd84d; background: rgba(0,0,0,.3); border-top: 1px solid rgba(255,255,255,.1); }
   .dmg.loot { color: #dfe7ee; font-size: 15px; animation-duration: 1.3s; white-space: nowrap; } .dmg.loot.uncommon { color: #7df08a; } .dmg.loot.rare { color: #7cc0ff; font-size: 17px; } .dmg.loot.epic { color: #ffb84d; font-size: 19px; }
-  body.touch #baubtn { top: 158px; right: 8px; width: 46px; height: 46px; border-radius: 13px; } body.touch #baubtn svg { width: 31px; height: 31px; } body.touch #baubtn kbd { display: none; }
-  body.touch #bau { top: 8px; right: 112px; width: 262px; max-height: calc(100vh - 16px); } body.touch #baugrid { gap: 4px; padding: 7px; } body.touch #bauinfo { min-height: 40px; padding: 5px 10px; }
+  /* ---------- Joias: os slots da criatura em uso, logo abaixo do baú; arrasta-se a joia do Baú para cá ---------- */
+  #gems { position: fixed; top: 424px; right: 16px; width: 58px; z-index: 5; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 5px 0 7px; box-sizing: border-box; border-radius: 16px;
+          background: rgba(20,30,40,.62); border: 2px solid rgba(160,130,232,.6); box-shadow: 0 6px 16px rgba(0,0,0,.35); }
+  #gems > span { font-size: 10.5px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: #d9ccff; text-shadow: 0 1px 2px #000; }
+  .gsock { all: unset; box-sizing: border-box; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: rgba(0,0,0,.45); border: 2px dashed rgba(255,255,255,.3); box-shadow: inset 0 2px 6px rgba(0,0,0,.6); }
+  .gsock svg { width: 70%; height: 70%; filter: drop-shadow(0 2px 3px rgba(0,0,0,.6)); pointer-events: none; }
+  .gsock.has { cursor: pointer; border-style: solid; border-color: color-mix(in srgb, var(--rc, #8a96a3) 85%, transparent); background: radial-gradient(circle, color-mix(in srgb, var(--rc, #8a96a3) 30%, transparent), rgba(0,0,0,.5) 75%); }
+  .gsock.has:hover, .gsock:focus-visible { border-color: #fff; } .gsock.off svg { filter: grayscale(1) opacity(.45); }
+  #gems.ok .gsock { border-color: #7df08a; cursor: pointer; animation: sockpulse 1s ease-in-out infinite; } #gems.no .gsock { border-color: #ff6b6b; }
+  #gems.ok .gsock.over { background: rgba(125,240,138,.35); transform: scale(1.12); } #gems.no .gsock.over { background: rgba(255,107,107,.3); }
+  @keyframes sockpulse { 50% { box-shadow: 0 0 0 4px rgba(125,240,138,.3), inset 0 2px 6px rgba(0,0,0,.6); } }
+  #gghost { position: fixed; left: 0; top: 0; width: 46px; height: 46px; z-index: 40; pointer-events: none; filter: drop-shadow(0 6px 8px rgba(0,0,0,.6)); } #gghost svg { width: 100%; height: 100%; }
+  .slot.has { touch-action: none; -webkit-user-select: none; user-select: none; } .slot.drag { opacity: .35; }
+  #gemtxt { color: #d9ccff; text-align: right; }
+  body.touch #baubtn { top: 56px; right: 108px; width: 46px; height: 46px; border-radius: 13px; } body.touch #baubtn svg { width: 31px; height: 31px; } body.touch #baubtn kbd { display: none; }
+  body.touch #gems { top: 56px; right: 160px; width: auto; flex-direction: row; padding: 3px 6px; gap: 4px; border-radius: 13px; } body.touch #gems > span { display: none; } body.touch .gsock { width: 36px; height: 36px; }
+  body.touch #bau { top: 106px; right: 108px; width: 262px; max-height: calc(100vh - 112px); } body.touch #baugrid { gap: 4px; padding: 7px; } body.touch #bauinfo { min-height: 40px; padding: 5px 10px; }
   /* ---------- Bestiário: tela cheia, com a apresentação da criatura escolhida de um lado e a grade de cartões do outro ---------- */
   #dex { position: fixed; inset: 0; display: none; grid-template-columns: minmax(270px, 36%) 1fr; background: #0a0e13; z-index: 8; color: #eef2f5; --tc: #3f8f4a; }
   #dex, #dex * { touch-action: pan-y; }
@@ -376,6 +391,7 @@
   <div class="row"><span>XP</span><span id="xptxt"></span></div>
   <div id="xpnext"></div>
   <div class="row"><span>Vidas nesta arena</span><span id="lives"></span></div>
+  <div class="row"><span>Joias</span><span id="gemtxt">nenhuma</span></div>
   <div class="row"><span>Moedas</span><span id="coins">🪙 0</span></div>
 </div>
 <div id="zone" class="hud"></div>
@@ -388,6 +404,7 @@
 <button id="dexbtn">📖 Bestiário (B)</button>
 <button id="baubtn" title="Baú (I)" aria-label="Baú"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 18C4 9 9 6 20 6s16 3 16 12Z" fill="#b5793f" stroke="#3a2413" stroke-width="1.5"/><path d="M6 17C6 11 10 8.500 20 8.500" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1.5"/><rect x="4" y="18" width="32" height="16" rx="2" fill="#8a5a2b" stroke="#3a2413" stroke-width="1.5"/><path d="M10 6.800V34M30 6.800V34" stroke="#e8c478" stroke-width="3"/><path d="M4 18H36" stroke="#3a2413" stroke-width="1.5"/><rect x="16" y="14.500" width="8" height="9" rx="1.500" fill="#ffd84d" stroke="#3a2413" stroke-width="1.200"/><circle cx="20" cy="18.500" r="1.400" fill="#3a2413"/><path d="M20 19V21.500" stroke="#3a2413" stroke-width="1.200"/></svg><kbd>I</kbd><b id="baunew"></b></button>
 <button id="menubtn">☰ Menu (Esc)</button>
+<div id="gems" aria-label="Joias da criatura em uso"><span>Joias</span><button class="gsock" data-i="0"></button><button class="gsock" data-i="1"></button><button class="gsock" data-i="2"></button></div>
 <div id="bau" role="dialog" aria-label="Baú">
   <div id="baubar"><b>Baú</b><span id="baucount"></span><button id="bauclose" title="Fechar">✕</button></div>
   <div id="baugrid"></div>
@@ -1954,12 +1971,12 @@ const handlers = {
     my.xp = m.xp; my.need = m.need; my.mons = m.mons || {}; myBase = m.base || myBase; rememberLast(myBase); my.dex = m.dex || {};
     state.x = me.x; state.z = me.z; state.y = me.y; state.facing = me.f;
     joined = true; endPromo(); closeHome(); refreshArenaHud(); maybeOnboard();
-    me.refresh(); refreshOnline(); markRoster();
+    me.refresh(); refreshOnline(); markRoster(); renderGems();
     log('Selvagens só revidam se você atacar ou tentar capturar. Fique entre os últimos da rodada para subir de arena.');
     arenaHint();
   },
   mons(m) {
-    my.mons = m.mons || {}; markRoster();
+    my.mons = m.mons || {}; markRoster(); renderGems();
     if (!m.got) return;
     const n = S.SPECIES[m.got].name;
     log(m.isNew ? `${n} foi para o seu acervo! Clique no nome da criatura para usá-lo.` : m.better ? `Você já tinha um ${n}; ficou com este, de nível maior.` : `Você já tinha um ${n} igual ou melhor.`);
@@ -2093,8 +2110,13 @@ const handlers = {
     got.forEach(([id, n], i) => setTimeout(() => { if (e) dmgText(e, `+${n} ${S.ITEMS[id].name}`, 'loot ' + S.ITEMS[id].rar); }, 750 + i * 320));      // sobem um a um, depois das moedas
     const b = $('baubtn'); b.classList.remove('got'); void b.offsetWidth; b.classList.add('got');
     for (const g of got) bauFresh.add(g[0]);
-    if (bauOpen) { renderBau(); setTimeout(() => bauFresh.clear(), 600); }
+    if (bauOpen && !drag) { renderBau(); setTimeout(() => bauFresh.clear(), 600); }
     else { bauNew += got.length; b.classList.add('new'); $('baunew').textContent = bauNew > 99 ? '99+' : bauNew; }      // fechado: o ícone avisa quantos drops chegaram
+  },
+  gems(m) {                                               // uma joia foi encaixada ou devolvida ao Baú
+    my.mons = m.mons || {}; my.items = m.items || {};
+    if (m.id && S.ITEMS[m.id]) { sfx('eat'); log(`${S.ITEMS[m.id].name} encaixada: ${bonusText(S.ITEMS[m.id].bonus)}`); if (bauSel === m.id) bauSel = null; } else log('Joia devolvida ao Baú.');
+    if (bauOpen) renderBau(); else renderGems();
   },
   die(m) {
     const e = ents.get(m.tgt); if (!e) return;
@@ -2578,7 +2600,8 @@ let bauOpen = false, bauSel = null, bauNew = 0, bauFresh = new Set();
 function openBau(on) {
   bauOpen = on && joined;
   bauEl.classList.toggle('show', bauOpen); $('baubtn').classList.toggle('on', bauOpen);
-  if (bauOpen) { bauNew = 0; renderBau(); } else bauFresh.clear();
+  if (bauOpen) { bauNew = 0; renderBau(); } else { bauFresh.clear(); bauSel = null; }
+  renderGems();
   $('baubtn').classList.toggle('new', bauNew > 0); $('baunew').textContent = bauNew > 99 ? '99+' : bauNew;
 }
 function renderBau() {
@@ -2592,22 +2615,81 @@ function renderBau() {
   }
   $('baugrid').innerHTML = h;
   $('baufoot').textContent = '🪙 ' + (my.coins | 0);
-  bauInfo(bauSel);
+  bauInfo(bauSel); renderGems();
 }
 // Rodapé da janela: o item sob o cursor ou, na falta, o slot escolhido (no toque, o slot tocado).
 function bauInfo(id) {
   const it = id && S.ITEMS[id], el = $('bauinfo'), n = it && (my.items || {})[id];
   el.classList.toggle('none', !it);
   el.innerHTML = it ? `<b>${it.name}</b><em style="color:${RAR_COL[it.rar]}">${S.RARITIES[it.rar]}</em>` +
-    (it.type ? `<span class="tchip${typeInk(it.type)}" style="background:${typeColor(it.type)}">${it.type}</span>` : '<span class="tchip plain">Qualquer tipo</span>') + `<span class="q">vale ${it.val} moeda${it.val === 1 ? '' : 's'} · ×${n}</span>`
-    : Object.keys(my.items || {}).length ? 'Passe o cursor ou toque num item para ver o que é.' : 'O baú está vazio. Derrote selvagens para encontrar pedras, cristais e gemas.';
+    (it.type ? `<span class="tchip${typeInk(it.type)}" style="background:${typeColor(it.type)}">${it.type}</span>` : '<span class="tchip plain">Qualquer tipo</span>') + `<span class="q">vale ${it.val} · ×${n}</span><span style="flex:1 1 100%">Joia: <em style="color:#d9ccff">${bonusText(it.bonus)}</em> · ${it.type ? 'só para o tipo ' + it.type : 'serve a qualquer criatura'}</span>`
+    : Object.keys(my.items || {}).length ? 'Arraste uma joia para um slot de Joias da criatura (ou toque nela e depois no slot).' : 'O baú está vazio. Derrote selvagens para encontrar pedras, cristais e gemas.';
 }
 const slotId = e => e.target.closest?.('.slot.has')?.dataset.id || null;
 $('baubtn').addEventListener('click', () => { $('baubtn').blur(); openBau(!bauOpen); });
 $('bauclose').addEventListener('click', () => openBau(false));
-$('baugrid').addEventListener('click', e => { const id = slotId(e); if (!id) return; bauSel = bauSel === id ? null : id; for (const b of $('baugrid').children) b.classList.toggle('sel', b.dataset.id === bauSel); bauInfo(bauSel); e.target.closest('.slot').blur(); });
+$('baugrid').addEventListener('click', e => { const id = slotId(e); if (!id || dragDone) return; bauSel = bauSel === id ? null : id; for (const b of $('baugrid').children) b.classList.toggle('sel', b.dataset.id === bauSel); bauInfo(bauSel); renderGems(); e.target.closest('.slot').blur(); });
 $('baugrid').addEventListener('pointerover', e => { if (e.pointerType === 'mouse') bauInfo(slotId(e) || bauSel); });
 $('baugrid').addEventListener('pointerleave', () => bauInfo(bauSel));
+
+// ---------- Joias: slots da criatura em uso (o Baú e as moedas são da conta; as joias encaixadas são de cada criatura) ----------
+// Encaixar: arrastar do Baú até um slot, ou escolher o item no Baú e clicar no slot. Clicar num slot ocupado, sem nada
+// escolhido, devolve a joia ao Baú. O servidor confere tudo (tipo, joia repetida, se o item existe) e responde com 'gems'.
+const gemsEl = $('gems'), socks = [...gemsEl.querySelectorAll('.gsock')];
+const myGems = () => S.cleanGems(my.mons[myBase]?.gems);
+const bonusText = b => Object.keys(S.STATS).filter(k => b[k] > 0).map(k => `+${Math.round(b[k] * 100)}% ${S.STATS[k]}`).join(' · ');
+function renderGems() {
+  if (!me) return;
+  const gems = myGems(), sp = me.species, pick = drag?.ghost ? drag.id : bauOpen ? bauSel : null;
+  socks.forEach((b, i) => {
+    const id = gems[i], it = id && S.ITEMS[id], on = it && S.canUse(id, sp);
+    b.className = 'gsock' + (it ? ' has' : '') + (it && !on ? ' off' : '');
+    b.style.setProperty('--rc', it ? RAR_COL[it.rar] : '');
+    b.innerHTML = it ? itemIcon(it) : '';
+    b.title = it ? `${it.name}: ${on ? bonusText(it.bonus) : 'sem efeito, esta criatura não é do tipo ' + it.type}. Clique para devolver ao Baú.` : 'Slot de joia vazio: arraste uma joia do Baú para cá.';
+    b.setAttribute('aria-label', it ? it.name : 'Slot de joia vazio');
+  });
+  gemsEl.classList.toggle('ok', !!pick && S.canUse(pick, sp) && !gems.includes(pick)); gemsEl.classList.toggle('no', !!pick && !(S.canUse(pick, sp) && !gems.includes(pick)) && !!drag?.ghost);
+  $('gemtxt').textContent = bonusText(S.gemBonus(gems, sp)) || 'nenhuma';
+}
+function equipGem(slot, id) {
+  if (!me || me.dead) return;
+  const it = S.ITEMS[id];
+  if (id && !S.canUse(id, me.species)) return log(`Só criaturas do tipo ${it.type} usam ${it.name}. Guarde para outra criatura ou para vender.`);
+  if (id && myGems().includes(id)) return log('Esta criatura já usa uma joia igual.');
+  sendMsg({ t: 'gem', slot, id: id || null });
+}
+gemsEl.addEventListener('click', e => {
+  const b = e.target.closest('.gsock'); if (!b) return; b.blur();
+  const i = +b.dataset.i;
+  if (bauOpen && bauSel) equipGem(i, bauSel); else if (myGems()[i]) equipGem(i, null);
+});
+// Arrastar: o item sai do slot do Baú como um ícone que segue o ponteiro (mouse ou dedo) e é solto sobre um slot de joia.
+let drag = null, dragDone = false;
+$('baugrid').addEventListener('pointerdown', e => { const id = slotId(e); if (!id || e.button) return; drag = { id, x: e.clientX, y: e.clientY, pid: e.pointerId, ghost: null, from: e.target.closest('.slot') }; });
+addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.pid) return;
+  if (!drag.ghost) {
+    if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 7) return;
+    drag.ghost = document.createElement('div'); drag.ghost.id = 'gghost'; drag.ghost.innerHTML = itemIcon(S.ITEMS[drag.id]); document.body.appendChild(drag.ghost);
+    drag.from.classList.add('drag'); bauInfo(drag.id); renderGems();
+  }
+  drag.ghost.style.transform = `translate(${e.clientX - 23}px, ${e.clientY - 23}px)`;
+  const over = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.gsock');
+  for (const b of socks) b.classList.toggle('over', b === over);
+});
+function endDrag(e, drop) {
+  if (!drag || e.pointerId !== drag.pid) return;
+  const d = drag; drag = null;
+  if (!d.ghost) return;                                      // não chegou a arrastar: foi um clique
+  d.ghost.remove(); d.from.classList.remove('drag'); for (const b of socks) b.classList.remove('over');
+  dragDone = true; setTimeout(() => { dragDone = false; }, 0);      // o clique que vem depois de soltar não conta como escolha
+  const over = drop && document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.gsock');
+  if (over) equipGem(+over.dataset.i, d.id);
+  bauInfo(bauSel); renderGems();
+}
+addEventListener('pointerup', e => endDrag(e, true));
+addEventListener('pointercancel', e => endDrag(e, false));
 
 // ---------- mira travada: clique num monstro trava, clique fora destrava ----------
 let lock = null, faceHold = 0;

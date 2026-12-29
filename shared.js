@@ -530,11 +530,11 @@
   // Tudo vai para o Baú da conta. shape é o desenho do ícone; os universais trazem a própria cor, os de tipo usam a cor do tipo.
   const RARITIES = { common: 'Comum', uncommon: 'Incomum', rare: 'Raro', epic: 'Épico' };
   const ITEMS = {
-    'pedra-bruta':       { name: 'Pedra Bruta',          shape: 'stone',   rar: 'common',   val: 4,    col: 0x8c8f86 },
-    'fragmento-cristal': { name: 'Fragmento de Cristal', shape: 'crystal', rar: 'uncommon', val: 12,   col: 0xa9c7d8 },
-    'pepita-ouro':       { name: 'Pepita de Ouro',       shape: 'nugget',  rar: 'rare',     val: 45,   col: 0xe8b93a },
-    'gema-prismatica':   { name: 'Gema Prismática',      shape: 'gem',     rar: 'epic',     val: 400,  col: 0xd77bff },
-    'nucleo-lendario':   { name: 'Núcleo Lendário',      shape: 'core',    rar: 'epic',     val: 2000, col: 0xffc94d },
+    'pedra-bruta':       { name: 'Pedra Bruta',          shape: 'stone',   rar: 'common',   val: 4,    col: 0x8c8f86, bonus: { def: 0.02 } },
+    'fragmento-cristal': { name: 'Fragmento de Cristal', shape: 'crystal', rar: 'uncommon', val: 12,   col: 0xa9c7d8, bonus: { atk: 0.03 } },
+    'pepita-ouro':       { name: 'Pepita de Ouro',       shape: 'nugget',  rar: 'rare',     val: 45,   col: 0xe8b93a, bonus: { hp: 0.06 } },
+    'gema-prismatica':   { name: 'Gema Prismática',      shape: 'gem',     rar: 'epic',     val: 400,  col: 0xd77bff, bonus: { atk: 0.06, def: 0.06, hp: 0.06 } },
+    'nucleo-lendario':   { name: 'Núcleo Lendário',      shape: 'core',    rar: 'epic',     val: 2000, col: 0xffc94d, bonus: { atk: 0.1, def: 0.1, hp: 0.1 } },
   };
   // val é o valor do item em moedas: quanto mais vale, mais raro de cair (ver lootRoll).
   // tipo -> [material bruto, gema], cada um como [id, nome, desenho]
@@ -557,11 +557,31 @@
     'Dragão':   [['escama-fossil', 'Escama Fossilizada', 'nugget'],     ['gema-draconica', 'Gema Dracônica']],
     'Fada':     [['cristal-encantado', 'Cristal Encantado', 'crystal'], ['gema-lunar', 'Gema Lunar']],
   };
+  // Joias: todo item do Baú pode ser encaixado numa criatura e, enquanto estiver nela, aumenta um atributo (bonus, em fração).
+  // As de tipo só servem a criaturas daquele tipo e rendem mais: o material bruto dá +5% no atributo do tipo; a gema, +12% nele
+  // e +4% nos outros dois. As universais servem a qualquer criatura e rendem menos pelo mesmo valor.
+  const STATS = { atk: 'ataque', def: 'defesa', hp: 'vida' };
+  const TYPE_STAT = { 'Fogo': 'atk', 'Gelo': 'def', 'Elétrico': 'atk', 'Água': 'hp', 'Planta': 'hp', 'Terra': 'def', 'Voador': 'atk', 'Veneno': 'atk', 'Fantasma': 'atk',
+                      'Sombra': 'atk', 'Psíquico': 'atk', 'Neutro': 'hp', 'Inseto': 'hp', 'Luta': 'atk', 'Metal': 'def', 'Dragão': 'atk', 'Fada': 'def' };
   const TYPE_ITEMS = {};                             // tipo -> [id do material bruto, id da gema]
   for (const [type, [raw, gem]] of Object.entries(TYPE_DROPS)) {
-    ITEMS[raw[0]] = { name: raw[1], shape: raw[2], rar: 'common', val: 8, type };
-    ITEMS[gem[0]] = { name: gem[1], shape: 'gem', rar: 'rare', val: 150, type };
+    ITEMS[raw[0]] = { name: raw[1], shape: raw[2], rar: 'common', val: 8, type, bonus: { [TYPE_STAT[type]]: 0.05 } };
+    ITEMS[gem[0]] = { name: gem[1], shape: 'gem', rar: 'rare', val: 150, type, bonus: { atk: 0.04, def: 0.04, hp: 0.04, [TYPE_STAT[type]]: 0.12 } };
     TYPE_ITEMS[type] = [raw[0], gem[0]];
+  }
+  // Os slots de joia são de cada criatura (ficam em mons[id].gems), não da conta: trocar de criatura troca as joias em uso.
+  // Uma criatura não usa duas joias iguais. Se ela evoluir e perder o tipo de uma joia, a joia fica no slot sem efeito.
+  const GEM_SLOTS = 3;
+  const canUse = (itemId, spId) => { const it = Object.hasOwn(ITEMS, itemId) ? ITEMS[itemId] : null, sp = SPECIES[spId]; return !!it && !!sp && (!it.type || (sp.types || [sp.type]).includes(it.type)); };
+  function cleanGems(g) {
+    const out = [];
+    for (let i = 0; i < GEM_SLOTS; i++) { const id = Array.isArray(g) ? g[i] : null; out.push(typeof id === 'string' && Object.hasOwn(ITEMS, id) && !out.includes(id) ? id : null); }
+    return out;
+  }
+  function gemBonus(gems, spId) {
+    const b = { atk: 0, def: 0, hp: 0 };
+    for (const id of cleanGems(gems)) if (id && canUse(id, spId)) for (const k of Object.keys(b)) b[k] += ITEMS[id].bonus[k] || 0;
+    return b;
   }
   const ITEM_MAX = 9999;                             // quanto de cada item cabe no Baú
   // Sorteia o que um selvagem derrotado deixa cair: lista de [id, quantidade], quase sempre vazia.
@@ -569,12 +589,18 @@
   // e cai um só. Qual deles sai por peso, e o peso é menor quanto mais o item vale:
   //   Pedra Bruta 40 · material bruto do tipo 34 · Fragmento de Cristal 16 · Pepita de Ouro 6 ·
   //   gema do tipo 3 (mais 0,1 por nível, até 6) · Gema Prismática 1
-  // Com dois tipos, o selvagem sorteia um deles. Lendário é a exceção: sempre solta o Núcleo Lendário, uma Gema Prismática,
+  // A joia de tipo vem do tipo do selvagem, e a que serve à criatura do jogador (userTypes) é mais difícil de achar: o peso
+  // dela cai a 40%, de modo que o mais comum é achar joias para outras criaturas (ou para vender). Com dois tipos, o selvagem
+  // sorteia um deles, com a mesma preferência. Lendário é a exceção: sempre solta o Núcleo Lendário, uma Gema Prismática,
   // a gema de cada tipo seu e de 2 a 4 materiais brutos.
   const LOOT = { chance: 0.18, perLevel: 0.002, max: 0.26 };
-  function lootRoll(spId, level, legend, r = Math.random) {
+  const LOOT_OWN = 0.4;
+  function lootRoll(spId, level, legend, userTypes, r = Math.random) {
     const sp = SPECIES[spId], types = (sp && (sp.types || [sp.type]) || []).filter(t => TYPE_ITEMS[t]);
-    const mine = types.length ? TYPE_ITEMS[types[Math.floor(r() * types.length)]] : null;
+    const own = t => (userTypes || []).includes(t) ? LOOT_OWN : 1;
+    let type = null, k0 = r() * types.reduce((a, t) => a + own(t), 0);
+    for (const t of types) { type = t; if ((k0 -= own(t)) < 0) break; }
+    const mine = type ? TYPE_ITEMS[type] : null;
     if (legend) {
       const out = { 'nucleo-lendario': 1, 'gema-prismatica': 1 };
       for (const t of types) out[TYPE_ITEMS[t][1]] = 1;
@@ -583,13 +609,13 @@
     }
     if (r() >= Math.min(LOOT.max, LOOT.chance + LOOT.perLevel * level)) return [];
     const table = [['pedra-bruta', 40], ['fragmento-cristal', 16], ['pepita-ouro', 6], ['gema-prismatica', 1]];
-    if (mine) table.push([mine[0], 34], [mine[1], Math.min(6, 3 + 0.1 * level)]);
+    if (mine) table.push([mine[0], 34 * own(type)], [mine[1], Math.min(6, 3 + 0.1 * level) * own(type)]);
     let k = r() * table.reduce((a, t) => a + t[1], 0);
     for (const [id, w] of table) if ((k -= w) < 0) return [[id, 1]];
     return [[table[0][0], 1]];
   }
 
-  const F = { ITEMS, TYPE_ITEMS, RARITIES, ITEM_MAX, LOOT, lootRoll, WORLD, LIMIT, SPAWN, MAX_LIVES, ARENAS, BATTLE, OPEN, limitOf, biomeW, biomeAt, setArena, waterY, heightA, groundYA, arenaMult, flora, floraChunk, CHUNK, FOOD, FRUIT_TREES, lerp, smooth, height, groundY,
+  const F = { ITEMS, TYPE_ITEMS, RARITIES, ITEM_MAX, LOOT, lootRoll, STATS, GEM_SLOTS, canUse, cleanGems, gemBonus, WORLD, LIMIT, SPAWN, MAX_LIVES, ARENAS, BATTLE, OPEN, limitOf, biomeW, biomeAt, setArena, waterY, heightA, groundYA, arenaMult, flora, floraChunk, CHUNK, FOOD, FRUIT_TREES, lerp, smooth, height, groundY,
               BASIC, battleBonus, battlePerks, SPECIES, STARTERS, FIRST, LIBRARY, RECORDS, PENDING, register, HABITATS, RARITY, LAIR, lairOf, LEGENDS, ZONES, RELIEFS, reliefAt, homesOf, heightOfSize, envOf, zoneFit, typeMultSp, fbm, habitatOf, swims, flies, ceilOf, mediumAt, needsAir, airUse, AIR, sheetAt, lastSheet: () => lastSheet, ashBand, VOLCANO, volcanoNear, RIVER, LAKES, CAVE, CAVE_BIOMES, caveFloor, caveHead, caveBiome, caveSpace, caveMouth, MOUTH_CELL, AQ_DEPTH, findWater, SLOTS, MOVES, typeMult, maxHp, xpNeed, resolve, catchChance, rootOf, minLevel };
   root.FERALIS = F;
   if (typeof module !== 'undefined' && module.exports) module.exports = F;
