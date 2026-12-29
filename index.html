@@ -226,6 +226,30 @@
   @keyframes sockpulse { 50% { box-shadow: 0 0 0 5px rgba(125,240,138,.35), inset 0 2px 6px rgba(0,0,0,.6); } }
   #geminfo { min-height: 50px; box-sizing: border-box; padding: 8px 12px 10px; font-size: 12px; line-height: 1.45; border-top: 1px solid rgba(255,255,255,.1); } #geminfo b { color: #d9ccff; } #geminfo em { font-style: normal; color: #ffd84d; font-weight: 600; }
   @media (max-width: 1100px) { #gemwin { right: auto; left: 16px; top: 206px; width: 250px; } }
+  .slot u, .gsock u { position: absolute; left: 3px; top: 1px; text-decoration: none; font-weight: 800; font-size: 10.5px; color: #ffe08a; text-shadow: 0 1px 2px #000, 0 0 3px #000; pointer-events: none; }
+  .gsock u { left: auto; right: -4px; top: -5px; background: #141b25; border-radius: 8px; padding: 0 4px; font-size: 10px; }
+  #refine { position: fixed; inset: 0; z-index: 45; display: none; place-items: center; background: rgba(8,10,18,.72); color: #fff; }
+  #refine.show { display: grid; }
+  #refine .box { width: min(400px, calc(100vw - 32px)); box-sizing: border-box; padding: 18px 20px 16px; border-radius: 14px; background: #161b26; border: 1px solid #a48cff; box-shadow: 0 18px 50px rgba(0,0,0,.6); }
+  #refine h2 { margin: 0 0 12px; font-size: 17px; }
+  #rfGem { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 10px; background: rgba(255,255,255,.06); }
+  #rfGem .ic { position: relative; flex: none; width: 64px; height: 64px; border-radius: 50%; border: 2px solid var(--rc, #555); background: radial-gradient(circle, #1b2230, #0a0d13 70%); display: grid; place-items: center; box-shadow: inset 0 0 12px rgba(0,0,0,.8); } #rfGem .ic svg { width: 42px; height: 42px; }
+  #rfGem .ic u { position: absolute; right: -6px; top: -4px; text-decoration: none; font-weight: 800; font-size: 12px; color: #ffe08a; background: #141b25; border-radius: 9px; padding: 0 5px; }
+  #rfGem .ic.empty { border-style: dashed; border-color: rgba(255,255,255,.3); }
+  #refine.wait #rfGem .ic { animation: rfspin 0.9s ease-in-out infinite; } #refine.wait #rfGem .ic svg { animation: rfshake .18s linear infinite; }
+  #refine.ok #rfGem .ic { box-shadow: 0 0 22px var(--rc), inset 0 0 12px rgba(0,0,0,.6); animation: rfpop .5s ease-out; } #refine.fail #rfGem .ic { animation: rfpop .4s ease-out; }
+  #refine.wait .ask, #refine.ok .ask, #refine.fail .ask, #refine #rfClose { display: none; } #refine.ok #rfClose, #refine.fail #rfClose { display: block; }
+  #refine #rfMsg { display: none; font-weight: 700; } #refine.ok #rfMsg, #refine.fail #rfMsg, #refine.wait #rfMsg { display: block; } #refine.ok #rfMsg { color: #b7f5c0; } #refine.fail #rfMsg { color: #ffb09c; }
+  @keyframes rfspin { 50% { box-shadow: 0 0 26px var(--rc), inset 0 0 12px rgba(0,0,0,.6); } } @keyframes rfshake { 25% { transform: translate(1.5px, -1px); } 75% { transform: translate(-1.5px, 1px); } } @keyframes rfpop { 0% { transform: scale(1.35); } }
+  @media (prefers-reduced-motion: reduce) { #refine .ic, #refine .ic svg { animation: none !important; } }
+  #rfGem b { display: block; font-size: 14.5px; } #rfGem span { font-size: 12.5px; opacity: .9; } #rfGem em { font-style: normal; font-weight: 700; color: #b7f5c0; }
+  #refine p { margin: 12px 0 0; font-size: 13.5px; line-height: 1.45; } #refine p.warn { padding: 9px 11px; border-radius: 9px; background: rgba(255,120,90,.13); border: 1px solid rgba(255,140,110,.5); } #refine p.warn b { color: #ffb09c; }
+  #refine .btns { display: flex; gap: 10px; margin-top: 14px; } #refine .btns button { all: unset; flex: 1; box-sizing: border-box; text-align: center; padding: 10px 8px; border-radius: 9px; font-weight: 700; font-size: 14px; cursor: pointer; background: #2a3242; border: 1px solid rgba(255,255,255,.25); }
+  #refine .btns button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; } #refine #rfYes { background: #6a4fd0; border-color: #a48cff; }
+  #rfCost { display: flex; justify-content: space-between; gap: 10px; margin-top: 10px; padding: 8px 11px; border-radius: 9px; background: rgba(255,216,77,.1); border: 1px solid rgba(255,216,77,.4); font-size: 13.5px; } #rfCost b { color: #ffd84d; }
+  #rfCost.short { background: rgba(255,120,90,.13); border-color: rgba(255,140,110,.6); } #rfCost.short .bal b { color: #ff8f7a; }
+  #refine .btns button:disabled { opacity: .45; cursor: not-allowed; }
+  .dmg.loot.bad { color: #ff8f7a; font-size: 17px; }
   #gghost { position: fixed; left: 0; top: 0; width: 46px; height: 46px; z-index: 40; pointer-events: none; filter: drop-shadow(0 6px 8px rgba(0,0,0,.6)); } #gghost svg { width: 100%; height: 100%; }
   .slot.has { touch-action: none; -webkit-user-select: none; user-select: none; } .slot.drag { opacity: .35; }
   #gemtxt { color: #d9ccff; text-align: right; }
@@ -455,6 +479,15 @@
   <div id="bauinfo" class="none"></div>
   <div id="baufoot">🪙 0</div>
 </div>
+<div id="refine" role="alertdialog" aria-modal="true" aria-labelledby="rfTitle"><div class="box">
+  <h2 id="rfTitle"></h2>
+  <div id="rfGem"></div>
+  <div id="rfCost"></div>
+  <p id="rfMsg" role="status"></p>
+  <p class="warn ask">O refinamento é uma arte incerta: pode elevar a joia de nível ou <b>destruí-la para sempre</b>. Insistir várias vezes seguidas na mesma joia torna a perda cada vez mais provável, até ser certa.</p>
+  <p class="ask" id="rfQ"></p>
+  <div class="btns"><button id="rfNo" class="ask">Não, cancelar</button><button id="rfYes" class="ask">Sim, refinar</button><button id="rfClose">Fechar</button></div>
+</div></div>
 <canvas id="mini" width="150" height="150"></canvas>
 <div id="onb"><div class="box"><div class="ico" id="onbIco"></div><h2 id="onbTitle"></h2><p id="onbText"></p><div class="dots" id="onbDots"></div>
   <div class="acts"><button id="onbSkip">Pular</button><button id="onbNext" class="go">Próximo</button></div></div></div>
@@ -861,7 +894,106 @@ function updateTracks(dt) {
   }
   for (let i = n; i < trackPool.length; i++) trackPool[i].visible = false;
 }
-function setOpenExtras(m) {                               // covis e túneis chegam do servidor ao entrar no Mundo Aberto
+// ---------- totens: um para cada tipo, no coração do habitat dele; é neles que as joias são refinadas ----------
+// A lista (tipo, lugar, posição) chega do servidor com o Mundo Aberto. Cada totem é uma coluna de três carrancas de pedra
+// com olhos e runas na cor do tipo, um enfeite no topo conforme o lugar, uma joia girando acima e um facho de luz para ser visto de longe.
+let totems = [], totemRoot = null, totemNearNow = null, totemHint = '';
+const T_WHITE = new THREE.Color(0xffffff), T_RED = new THREE.Color(0xff3a2a);
+function makeTotem(T) {
+  const g = new THREE.Group(); g.position.set(T.x, T.y, T.z);
+  const col = new THREE.Color(typeColor(T.type));
+  const stone = new THREE.MeshStandardMaterial({ color: T.place === 'sea' ? 0x6f8a86 : T.place === 'cave' ? 0x77727f : 0x8d8879, roughness: 1, flatShading: true });
+  const dark = new THREE.MeshStandardMaterial({ color: T.place === 'sea' ? 0x3f5552 : 0x4a473f, roughness: 1, flatShading: true });
+  const glow = new THREE.MeshBasicMaterial({ color: col.clone() });
+  const add = (geo, mat, x, y, z, p) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); p.add(m); return m; };
+  const pole = new THREE.Group(); pole.rotation.y = Math.atan2(S.SPAWN.x - T.x, S.SPAWN.z - T.z); pole.scale.setScalar(0.62); g.add(pole);      // de frente para o acampamento
+  if (T.place === 'sky') {                                   // ilha flutuante: um disco de grama sobre uma rocha invertida, com pedras penduradas
+    add(new THREE.CylinderGeometry(6.6, 6.2, 0.8, 9), new THREE.MeshStandardMaterial({ color: 0x6fae5a, roughness: 1, flatShading: true }), 0, -0.4, 0, g);
+    add(new THREE.ConeGeometry(6.1, 8.5, 8).rotateX(Math.PI), dark, 0, -5, 0, g);
+    for (let i = 0; i < 4; i++) { const a = i * 1.7 + 0.4; add(new THREE.DodecahedronGeometry(0.7 + (i % 2) * 0.4, 0), stone, Math.cos(a) * 8.5, -2 - i * 1.3, Math.sin(a) * 8.5, g); }
+  }
+  if (T.place === 'sea') for (let i = 0; i < 6; i++) {       // fundo do mar: um círculo de corais em volta
+    const a = i * 1.047, h = 1.6 + (i % 3) * 0.9, c = add(new THREE.CylinderGeometry(0.16, 0.34, h, 5), new THREE.MeshStandardMaterial({ color: col.clone().lerp(T_WHITE, 0.35), roughness: 1, flatShading: true }), Math.cos(a) * 3.4, h / 2, Math.sin(a) * 3.4, g);
+    c.rotation.z = Math.sin(i * 2.3) * 0.25;
+  }
+  add(new THREE.CylinderGeometry(1.9, 2.15, 0.4, 8), dark, 0, 0.2, 0, pole);                 // base em dois degraus, com um anel de runa aceso
+  add(new THREE.CylinderGeometry(1.5, 1.7, 0.45, 8), stone, 0, 0.62, 0, pole);
+  add(new THREE.TorusGeometry(1.62, 0.06, 5, 24).rotateX(Math.PI / 2), glow, 0, 0.62, 0, pole);
+  let y = 0.85;
+  const head = (w, h, kind) => {                             // uma carranca: bloco de seis lados, sobrancelha, olhos acesos e o traço próprio
+    const hg = new THREE.Group(); hg.position.y = y; pole.add(hg);
+    const f = w * 0.87;                                      // distância do centro até a face da frente
+    add(new THREE.CylinderGeometry(w * 0.93, w, h, 6).rotateY(Math.PI / 6), stone, 0, h / 2, 0, hg);
+    add(new THREE.BoxGeometry(w * 1.35, h * 0.15, 0.3), dark, 0, h * 0.76, f, hg);
+    for (const s of [-1, 1]) add(new THREE.BoxGeometry(w * 0.3, h * 0.13, 0.1), glow, s * w * 0.36, h * 0.58, f + 0.03, hg);
+    if (kind === 0) {                                        // de baixo: máscara larga, com mandíbula e presas
+      add(new THREE.BoxGeometry(w * 1.1, h * 0.2, 0.34), dark, 0, h * 0.18, f, hg);
+      for (const s of [-1, 1]) { const c = add(new THREE.ConeGeometry(0.13, 0.6, 5), stone, s * w * 0.42, h * 0.42, f + 0.16, hg); c.rotation.z = -s * 0.2; }
+    } else if (kind === 1) {                                 // do meio: chifres curvos para os lados e um focinho
+      for (const s of [-1, 1]) { const c = add(new THREE.ConeGeometry(0.2, 1.3, 5), dark, s * (w + 0.45), h * 0.62, 0, hg); c.rotation.z = -s * 1.0; }
+      add(new THREE.BoxGeometry(w * 0.34, h * 0.36, 0.3), stone, 0, h * 0.34, f + 0.08, hg);
+    } else {                                                 // de cima: bico
+      const c = add(new THREE.ConeGeometry(0.26, 0.9, 4), dark, 0, h * 0.34, f + 0.3, hg); c.rotation.x = Math.PI / 2 + 0.25;
+    }
+    add(new THREE.CylinderGeometry(w * 1.1, w * 1.1, 0.18, 6).rotateY(Math.PI / 6), dark, 0, h + 0.09, 0, hg);
+    y += h + 0.18;
+  };
+  head(1.3, 1.6, 0); head(1.1, 1.4, 1); head(0.95, 1.25, 2);
+  const top = new THREE.Group(); top.position.y = y; pole.add(top);
+  if (T.place === 'sky' || T.type === 'Dragão' || T.type === 'Fada') {          // asas abertas
+    for (const s of [-1, 1]) for (let i = 0; i < 3; i++) { const w = add(new THREE.BoxGeometry(1.9 - i * 0.45, 0.5, 0.08), i ? stone : dark, s * (1.2 + i * 0.25), 0.5 + i * 0.5, -0.1, top); w.rotation.z = s * (0.35 + i * 0.22); }
+  } else if (T.place === 'peak') {                           // coroa de pontas
+    for (let i = 0; i < 6; i++) { const a = i * 1.047, c = add(new THREE.ConeGeometry(0.2, 1.1 + (i % 2) * 0.5, 4), dark, Math.cos(a) * 0.62, 0.5, Math.sin(a) * 0.62, top); c.rotation.set(Math.sin(a) * 0.35, 0, -Math.cos(a) * 0.35); }
+  } else if (T.place === 'sea') {                            // barbatanas
+    for (let i = 0; i < 3; i++) { const fin = add(new THREE.ConeGeometry(0.7, 1.3, 3), dark, 0, 0.6, 0, top); fin.scale.z = 0.12; fin.rotation.y = i * 1.047; }
+  } else if (T.place === 'cave') {                           // cristais na cor do tipo
+    for (let i = 0; i < 4; i++) { const a = i * 1.571 + 0.5, c = add(new THREE.OctahedronGeometry(0.34, 0), glow, Math.cos(a) * 0.55, 0.45, Math.sin(a) * 0.55, top); c.scale.y = 2; c.rotation.set(Math.sin(a) * 0.4, 0, -Math.cos(a) * 0.4); }
+  } else {                                                   // folhas de pedra
+    for (let i = 0; i < 5; i++) { const a = i * 1.257, c = add(new THREE.ConeGeometry(0.34, 1.2, 4), dark, Math.cos(a) * 0.6, 0.45, Math.sin(a) * 0.6, top); c.scale.z = 0.4; c.rotation.set(Math.sin(a) * 0.6, -a, -Math.cos(a) * 0.6); }
+  }
+  const gy = y * 0.62 + 1.2, gem = add(new THREE.OctahedronGeometry(0.4, 0), glow, 0, gy, 0, g);      // a joia do totem, girando acima dele
+  const ring = add(new THREE.RingGeometry(2.0, 2.25, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide }), 0, 0.08, 0, g);
+  const bh = T.place === 'cave' ? 24 : 70;                   // facho de luz: marca o lugar de longe (o do mar sai acima da água)
+  add(new THREE.CylinderGeometry(0.4, 0.4, bh, 8, 1, true), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.16, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false }), 0, gy + bh / 2, 0, g);
+  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64;      // placa com o nome
+  const cx = cv.getContext('2d'); cx.font = '700 30px system-ui, sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.lineWidth = 6; cx.strokeStyle = 'rgba(0,0,0,.85)'; cx.fillStyle = '#fff';
+  cx.strokeText('Totem de ' + T.type, 128, 32); cx.fillText('Totem de ' + T.type, 128, 32);
+  const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false })); label.scale.set(4.4, 1.1, 1); label.position.y = gy + 1.1; g.add(label);
+  totemRoot.add(g);
+  return { T, g, gem, gy, ring, glow, col, flash: 0, ok: true };
+}
+function setTotems(list) {
+  if (totemRoot) { scene.remove(totemRoot); totemRoot.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); }
+  totemRoot = null; totems = []; totemNearNow = null;
+  if (!Array.isArray(list) || !list.length) return;
+  totemRoot = new THREE.Group(); scene.add(totemRoot);
+  totems = list.map(makeTotem);
+}
+function updateTotems(dt, t) {
+  if (!totems.length || !me) return;
+  let near = null;
+  for (const o of totems) {
+    const T = o.T, d = Math.hypot(T.x - state.x, T.z - state.z);
+    if (d <= S.TOTEM_RANGE && Math.abs(T.y - state.y) <= 8) near = o;
+    o.g.visible = d < 520; if (!o.g.visible) continue;
+    o.flash = Math.max(0, o.flash - dt);
+    const f = o.flash / 1.4, hot = near === o && drag && drag.ghost ? 1 : 0;      // aceso enquanto uma joia é arrastada perto dele
+    o.gem.rotation.y = t * 1.3; o.gem.position.y = o.gy + Math.sin(t * 2 + T.x) * 0.18; o.gem.scale.setScalar(1 + (o.ok ? 1.3 : -0.7) * f + hot * 0.25);
+    o.ring.material.opacity = Math.min(1, 0.4 + 0.15 * Math.sin(t * 3 + T.z) + hot * 0.45 + f * 0.5); o.ring.scale.setScalar(1 + f * 0.9 + hot * 0.12 * Math.sin(t * 8));
+    o.glow.color.copy(o.col); if (f > 0) o.glow.color.lerp(o.ok ? T_WHITE : T_RED, Math.min(1, f * 1.2));
+  }
+  if (near !== totemNearNow) {
+    totemNearNow = near;
+    if (near && totemHint !== near.T.type) { totemHint = near.T.type; log(`Totem de ${near.T.type}: abra o Baú (I), arraste uma joia e solte no totem para refinar.`); }
+  }
+}
+// Marca de totem nos mapas: uma coluninha na cor do tipo.
+function totemMark(c, x, y, r, col) {
+  c.beginPath(); c.rect(x - r * 0.45, y - r, r * 0.9, r * 2); c.rect(x - r, y - r, r * 2, r * 0.55);
+  c.lineWidth = 2.5; c.strokeStyle = '#000'; c.stroke(); c.fillStyle = col; c.fill();
+}
+function setOpenExtras(m) {                               // totens, covis e túneis chegam do servidor ao entrar no Mundo Aberto
+  setTotems(m.totems);
   setLairs(m.lairs);
   if (m.tun) { let pv = null; for (const n of m.tun) pv = addTunNode(n, pv); }
 }
@@ -1147,6 +1279,11 @@ function drawBig() {
   bctx.font = '600 12px system-ui, sans-serif'; bctx.textAlign = 'center';
   { const [px, py] = at(S.SPAWN.x, S.SPAWN.z); dot(S.SPAWN.x, S.SPAWN.z, 5, '#ffd76a', '#3a2a08'); bctx.fillStyle = '#fff'; bctx.strokeStyle = 'rgba(0,0,0,.7)'; bctx.lineWidth = 3; bctx.strokeText(open ? 'Acampamento' : 'Chegada', px, py - 9); bctx.fillText(open ? 'Acampamento' : 'Chegada', px, py - 9); }
   for (const m of TUN.mouths.values()) if (m && (!open || seen(m.x, m.z))) dot(m.x, m.z, 4, '#1a120c', '#e8dcc0');
+  for (const o of totems) {                                // totens: sempre à vista, mesmo em terra ainda não desbravada
+    const T = o.T, [tx, ty] = at(T.x, T.z); if (tx < -30 || ty < -30 || tx > W + 30 || ty > W + 30) continue;
+    totemMark(bctx, tx, ty, 8, typeColor(T.type));
+    bctx.font = '700 11px system-ui, sans-serif'; bctx.fillStyle = '#fff'; bctx.strokeStyle = 'rgba(0,0,0,.8)'; bctx.lineWidth = 3; bctx.strokeText('Totem ' + T.type, tx, ty + 21); bctx.fillText('Totem ' + T.type, tx, ty + 21);
+  }
   for (const e of ents.values()) { if ((e.kind !== 'player' && e.kind !== 'rival') || e.dead) continue; if (e.kind === 'rival' && open && !seen(e.x, e.z)) continue; dot(e.x, e.z, 4, e.kind === 'player' ? '#bfe6ff' : '#ffb36b', '#000'); }
   if (lock && !lock.gone) dot(lock.x, lock.z, 4, '#ff5a5a', '#000');
   const [px, py] = at(state.x, state.z);
@@ -1198,6 +1335,13 @@ function drawMini(dt) {
   }
   for (const m of TUN.mouths.values()) if (m && Math.hypot(m.x - miniCx, m.z - miniCz) < miniL - 4) {      // bocas de caverna conhecidas
     mctx.fillStyle = '#1a120c'; mctx.strokeStyle = '#e8dcc0'; mctx.lineWidth = 1; mctx.beginPath(); mctx.arc(atX(m.x), atZ(m.z), 3, 0, 6.283); mctx.fill(); mctx.stroke();
+  }
+  for (const o of totems) {                                // totens: marcados no minimapa; os que estão fora dele viram setas na borda, apontando o rumo
+    const T = o.T, dx = T.x - miniCx, dz = T.z - miniCz, d = Math.hypot(dx, dz) || 1, c = typeColor(T.type);
+    if (d < miniL - 9) { totemMark(mctx, atX(T.x), atZ(T.z), 5, c); continue; }
+    const far = Math.hypot(T.x - state.x, T.z - state.z), k = far < 250 ? 1 : far < 500 ? 0.8 : 0.62;      // mais longe, seta menor
+    mctx.save(); mctx.translate(W / 2 + dx / d * (W / 2 - 7), W / 2 + dz / d * (W / 2 - 7)); mctx.rotate(Math.atan2(dz, dx)); mctx.scale(k, k);
+    mctx.beginPath(); mctx.moveTo(6, 0); mctx.lineTo(-4, -5); mctx.lineTo(-4, 5); mctx.closePath(); mctx.lineWidth = 2; mctx.strokeStyle = '#000'; mctx.stroke(); mctx.fillStyle = c; mctx.fill(); mctx.restore();
   }
   if (lock && !lock.gone) { mctx.fillStyle = '#ff5a5a'; mctx.beginPath(); mctx.arc(atX(lock.x), atZ(lock.z), 3, 0, 6.283); mctx.fill(); }
   { const a = Math.atan2(WIND.x, -WIND.z); mctx.save(); mctx.translate(W / 2, W - 17); mctx.rotate(a); mctx.strokeStyle = 'rgba(255,255,255,.9)'; mctx.lineWidth = 2;      // biruta: para onde o vento sopra
@@ -2124,9 +2268,9 @@ const handlers = {
   },
   loot(m) {                                               // pedras, cristais e gemas que o selvagem derrotado deixou cair: já estão no Baú
     my.items = m.items || {};
-    const got = (m.got || []).filter(g => S.ITEMS[g[0]]), e = ents.get(m.from);
-    if (got.length) log('Foi para o Baú: ' + got.map(([id, n]) => S.ITEMS[id].name + (n > 1 ? ' ×' + n : '')).join(', '));
-    got.forEach(([id, n], i) => setTimeout(() => { if (e) dmgText(e, `+${n} ${S.ITEMS[id].name}`, 'loot ' + S.ITEMS[id].rar); }, 750 + i * 320));      // sobem um a um, depois das moedas
+    const got = (m.got || []).filter(g => S.isItem(g[0])), e = ents.get(m.from);
+    if (got.length) log('Foi para o Baú: ' + got.map(([id, n]) => S.itemName(id) + (n > 1 ? ' ×' + n : '')).join(', '));
+    got.forEach(([id, n], i) => setTimeout(() => { if (e) dmgText(e, `+${n} ${S.itemName(id)}`, 'loot ' + S.itemOf(id).rar); }, 750 + i * 320));      // sobem um a um, depois das moedas
     const b = $('baubtn'); b.classList.remove('got'); void b.offsetWidth; b.classList.add('got');
     for (const g of got) bauFresh.add(g[0]);
     if (bauOpen && !drag) { renderBau(); setTimeout(() => bauFresh.clear(), 600); }
@@ -2134,9 +2278,20 @@ const handlers = {
   },
   gems(m) {                                               // uma joia foi encaixada ou devolvida ao Baú
     my.mons = m.mons || {}; my.items = m.items || {};
-    if (m.id && S.ITEMS[m.id]) { sfx('eat'); log(`Joia encaixada: ${S.ITEMS[m.id].name} (${bonusText(S.ITEMS[m.id].bonus)})`); if (bauSel === m.id) bauSel = null; } else log('Joia devolvida ao Baú.');
+    if (m.id && S.isItem(m.id)) { sfx('eat'); log(`Joia encaixada: ${S.itemName(m.id)} (${bonusText(S.itemBonus(m.id))})`); if (bauSel === m.id) bauSel = null; } else log('Joia devolvida ao Baú.');
     if (bauOpen) renderBau(); else renderGems();
   },
+  refined(m) {                                            // resposta do totem: a joia subiu um nível ou se desfez; a tentativa foi paga
+    my.items = m.items || {};
+    if (Number.isFinite(m.coins)) { my.coins = m.coins | 0; $('coins').textContent = '🪙 ' + my.coins; $('baufoot').textContent = '🪙 ' + my.coins; }
+    const o = totems.find(q => q.T.type === m.totem);
+    if (o) { o.flash = 1.4; o.ok = !!m.ok; burst(o.T.x, o.T.y + 1.2, o.T.z, m.ok ? o.col.getHex() : 0x55504a, 5.5); }
+    if (m.ok) { sfx('up'); log(`Refino bem-sucedido por ${m.cost | 0} moedas: ${S.itemName(m.to)} (${bonusText(S.itemBonus(m.to))}).`); if (bauSel === m.key) bauSel = m.to; bauFresh.add(m.to); setTimeout(() => bauFresh.clear(), 600); }
+    else { sfx('hit'); log(`A joia não resistiu ao refino: ${S.itemName(m.key)} foi destruída (${m.cost | 0} moedas pagas).`); }
+    showRefined(m);
+    if (bauOpen) renderBau();
+  },
+  totemfx(m) { const o = totems.find(q => q.T.type === m.totem); if (o) { o.flash = 1.4; o.ok = !!m.ok; } },      // outro jogador refinou ali
   die(m) {
     const e = ents.get(m.tgt); if (!e) return;
     log(`${nameOf(m.by)} derrotou ${e === me ? 'você' : e.label}`);
@@ -2625,13 +2780,13 @@ function openBau(on) {
   $('baubtn').classList.toggle('new', bauNew > 0); $('baunew').textContent = bauNew > 99 ? '99+' : bauNew;
 }
 function renderBau() {
-  const items = my.items || {}, own = Object.keys(items).filter(id => S.ITEMS[id] && items[id] > 0);
+  const items = my.items || {}, own = Object.keys(items).filter(id => S.isItem(id) && items[id] > 0);
   if (!own.includes(bauSel)) bauSel = null;
   $('baucount').textContent = `${own.length} / ${BAU_SLOTS}`;
   let h = '';
   for (let i = 0; i < Math.max(BAU_SLOTS, own.length); i++) {
-    const id = own[i], it = id && S.ITEMS[id];
-    h += it ? `<button class="slot has${id === bauSel ? ' sel' : ''}${bauFresh.has(id) ? ' fresh' : ''}" data-id="${id}" style="--rc:${RAR_COL[it.rar]}" aria-label="${it.name}, ${items[id]}">${itemIcon(it)}<i>${items[id]}</i></button>` : '<div class="slot"></div>';
+    const id = own[i], it = id && S.itemOf(id), lv = it && S.parseKey(id).lv;
+    h += it ? `<button class="slot has${id === bauSel ? ' sel' : ''}${bauFresh.has(id) ? ' fresh' : ''}" data-id="${id}" style="--rc:${RAR_COL[it.rar]}" aria-label="${S.itemName(id)}, ${items[id]}">${itemIcon(it)}${lv ? `<u>+${lv}</u>` : ''}<i>${items[id]}</i></button>` : '<div class="slot"></div>';
   }
   $('baugrid').innerHTML = h;
   $('baufoot').textContent = '🪙 ' + (my.coins | 0);
@@ -2639,10 +2794,10 @@ function renderBau() {
 }
 // Rodapé da janela: o item sob o cursor ou, na falta, o slot escolhido (no toque, o slot tocado).
 function bauInfo(id) {
-  const it = id && S.ITEMS[id], el = $('bauinfo'), n = it && (my.items || {})[id];
+  const it = id && S.itemOf(id), el = $('bauinfo'), n = it && (my.items || {})[id], lv = it ? S.parseKey(id).lv : 0;
   el.classList.toggle('none', !it);
-  el.innerHTML = it ? `<b>${it.name}</b><em style="color:${RAR_COL[it.rar]}">${S.RARITIES[it.rar]}</em>` +
-    (it.type ? `<span class="tchip${typeInk(it.type)}" style="background:${typeColor(it.type)}">${it.type}</span>` : '<span class="tchip plain">Qualquer tipo</span>') + `<span class="q">vale ${it.val} · ×${n}</span><span style="flex:1 1 100%">Joia: <em style="color:#d9ccff">${bonusText(it.bonus)}</em> · ${it.type ? 'só para o tipo ' + it.type : 'serve a qualquer criatura'}</span>`
+  el.innerHTML = it ? `<b>${S.itemName(id)}</b><em style="color:${RAR_COL[it.rar]}">${S.RARITIES[it.rar]}</em>` +
+    (it.type ? `<span class="tchip${typeInk(it.type)}" style="background:${typeColor(it.type)}">${it.type}</span>` : '<span class="tchip plain">Qualquer tipo</span>') + `<span class="q">nível ${lv}/${S.GEM_MAX_LV} · vale ${S.itemVal(id)} · ×${n}</span><span style="flex:1 1 100%">Joia: <em style="color:#d9ccff">${bonusText(S.itemBonus(id))}</em> · ${it.type ? 'só para o tipo ' + it.type : 'serve a qualquer criatura'}</span>`
     : Object.keys(my.items || {}).length ? 'Arraste uma joia para a janela de Joias (ou toque nela e depois no octógono).' : 'O baú está vazio. Derrote selvagens para encontrar pedras, cristais e gemas.';
 }
 const slotId = e => e.target.closest?.('.slot.has')?.dataset.id || null;
@@ -2664,7 +2819,7 @@ $('gemsvg').innerHTML = `<polygon class="frame" points="${octPts(138, 22.5)}"/><
 const gemLines = [...$('gemsvg').querySelectorAll('line')], gemCoreEl = $('gemsvg').querySelector('.core');
 const socks = S.GEM_PLACES.map((_, i) => { const b = document.createElement('button'), [x, y] = gemXY(i, 104); b.dataset.i = i; b.style.left = x / 3 + '%'; b.style.top = y / 3 + '%'; gemOct.appendChild(b); return b; });
 const myGems = () => S.cleanGems(my.mons[myBase]?.gems);
-const bonusText = b => Object.keys(S.STATS).filter(k => b[k] > 0).map(k => `+${Math.round(b[k] * 100)}% ${S.STATS[k]}`).join(' · ');
+const bonusText = b => Object.keys(S.STATS).filter(k => b[k] > 0).map(k => `+${String(+(b[k] * 100).toFixed(1)).replace('.', ',')}% ${S.STATS[k]}`).join(' · ');
 const itemCol = it => it.type ? typeColor(it.type) : hex(it.col);
 // O que cada lugar espera: o nome e a silhueta da joia (para os de tipo, a do primeiro tipo da criatura).
 function gemSpot(i, sp) {
@@ -2684,13 +2839,13 @@ function renderGems() {
   const usable = pick && S.canUse(pick, sp), place = usable ? S.gemPlace(pick) : -1;
   let lit = 0;
   socks.forEach((b, i) => {
-    const id = gems[i], it = id && S.ITEMS[id], on = it && S.canUse(id, sp), spot = gemSpot(i, sp);
+    const id = gems[i], it = id && S.itemOf(id), on = it && S.canUse(id, sp), spot = gemSpot(i, sp), lv = it ? S.parseKey(id).lv : 0;
     if (on) lit++;
     b.className = 'gsock' + (it ? ' has' : '') + (it && !on ? ' off' : '') + (i === place ? ' target' : '');
     b.style.setProperty('--c', on ? itemCol(it) : '');
-    b.innerHTML = it ? itemIcon(it) : spot.ghost;
-    b.title = it ? `${it.name}: ${on ? bonusText(it.bonus) : 'sem efeito, esta criatura não é do tipo ' + it.type}. Clique para devolver ao Baú.` : `Lugar de: ${spot.name}. Arraste a joia do Baú para cá.`;
-    b.setAttribute('aria-label', it ? it.name : 'Lugar vazio: ' + spot.name);
+    b.innerHTML = it ? itemIcon(it) + (lv ? `<u>+${lv}</u>` : '') : spot.ghost;
+    b.title = it ? `${S.itemName(id)}: ${on ? bonusText(S.itemBonus(id)) : 'sem efeito, esta criatura não é do tipo ' + it.type}. Clique para devolver ao Baú.` : `Lugar de: ${spot.name}. Arraste a joia do Baú para cá.`;
+    b.setAttribute('aria-label', it ? S.itemName(id) : 'Lugar vazio: ' + spot.name);
     gemLines[i].classList.toggle('lit', !!on); gemLines[i].style.setProperty('--c', on ? itemCol(it) : '');
   });
   const full = lit === S.GEM_SLOTS, total = bonusText(S.gemBonus(gems, sp));
@@ -2705,7 +2860,7 @@ function renderGems() {
 // Encaixa a joia no lugar dela (id) ou devolve ao Baú a que está no lugar slot (sem id).
 function equipGem(id, slot) {
   if (!me || me.dead) return;
-  const it = S.ITEMS[id];
+  const it = S.itemOf(id);
   if (id && !S.canUse(id, me.species)) return log(`Só criaturas do tipo ${it.type} usam ${it.name}. Guarde para outra criatura ou para vender.`);
   if (id) slot = S.gemPlace(id);
   if (slot >= 0) sendMsg({ t: 'gem', slot, id: id || null });
@@ -2717,14 +2872,63 @@ gemOct.addEventListener('click', e => {
 });
 $('gembtn').addEventListener('click', () => { $('gembtn').blur(); openGems(!gemsOpen); });
 $('gemclose').addEventListener('click', () => openGems(false));
-// Arrastar: o item sai do slot do Baú como um ícone que segue o ponteiro (mouse ou dedo) e é solto sobre a janela de Joias.
+// Refino: antes de mandar a joia ao totem, o jogo avisa do risco e pede um sim ou não. As chances ficam só no servidor.
+// A tela mostra a joia no slot do totem; depois do sim ela continua aberta e o slot passa a mostrar a joia refinada, ou fica vazio se ela foi destruída.
+let refineAsk = null;                                      // { key, totem, st: 'ask' | 'wait' | 'done' }
+const rfEl = $('refine');
+function rfSlot(key) {                                     // o slot do totem: com a joia (e o nível dela) ou vazio
+  const k = key && S.parseKey(key);
+  return k ? `<span class="ic" style="--rc:${RAR_COL[k.it.rar]}">${itemIcon(k.it)}${k.lv ? `<u>+${k.lv}</u>` : ''}</span>` : '<span class="ic empty"></span>';
+}
+function askRefine(key, o) {
+  const k = S.parseKey(key); if (!k || !o || !me || me.dead) return;
+  if (!S.totemTakes(o.T, key)) return log(`O Totem de ${o.T.type} refina joias do tipo ${o.T.type} e joias de qualquer tipo. ${k.it.name} é do tipo ${k.it.type}: procure o totem dela.`);
+  if (k.lv >= S.GEM_MAX_LV) return log(`${S.itemName(key)} já está no nível máximo.`);
+  const to = S.keyOf(k.id, k.lv + 1), cost = S.refineCost(k.lv), have = my.coins | 0, short = have < cost;
+  refineAsk = { key, totem: o.T.type, st: 'ask', cost, short };
+  $('rfTitle').textContent = `Totem de ${o.T.type}`;
+  $('rfGem').innerHTML = rfSlot(key) + `<div><b>${S.itemName(key)} → ${S.itemName(to)}</b><span>${bonusText(S.itemBonus(key))} → <em>${bonusText(S.itemBonus(to))}</em></span></div>`;
+  $('rfCost').className = short ? 'short' : '';             // o preço da tentativa e o saldo da carteira; sem saldo, não há como aceitar
+  $('rfCost').innerHTML = `<span>Custo do refino: <b>🪙 ${cost}</b></span><span class="bal">Sua carteira: <b>🪙 ${have}</b></span>`;
+  $('rfQ').textContent = short ? `Faltam ${cost - have} moedas para este refino.` : `Deseja pagar ${cost} moedas e refinar esta joia?`;
+  $('rfYes').disabled = short; $('rfYes').textContent = short ? 'Saldo insuficiente' : `Sim, pagar 🪙 ${cost}`;
+  rfEl.className = 'show'; $('rfNo').focus();               // o foco começa no "não": Enter não destrói nada por engano
+}
+function closeRefine(yes) {
+  const a = refineAsk; if (!a) return;
+  if (yes && a.short) return;
+  if (yes && a.st === 'ask') {                               // aceitou: a joia fica no slot enquanto o totem trabalha
+    a.st = 'wait'; rfEl.className = 'show wait'; $('rfMsg').textContent = 'O totem está trabalhando a joia…';
+    sendMsg({ t: 'refine', key: a.key, totem: a.totem });
+    return setTimeout(() => { if (refineAsk === a && a.st === 'wait') { refineAsk = null; rfEl.className = ''; } }, 5000);      // o servidor recusou (ex.: afastou-se do totem): fecha
+  }
+  if (a.st === 'wait') return;                               // esperando a resposta: não dá para cancelar
+  refineAsk = null; rfEl.className = '';
+}
+// A resposta do servidor aparece no mesmo slot, depois de um instante de suspense.
+function showRefined(m) {
+  const a = refineAsk; if (!a || a.st !== 'wait' || a.key !== m.key) return;
+  setTimeout(() => {
+    if (refineAsk !== a) return;
+    a.st = 'done'; rfEl.className = 'show ' + (m.ok ? 'ok' : 'fail');
+    $('rfMsg').textContent = m.ok ? 'Refino bem-sucedido!' : 'A joia não resistiu e foi destruída.';
+    $('rfCost').className = ''; $('rfCost').innerHTML = `<span>Pago: <b>🪙 ${m.cost | 0}</b></span><span class="bal">Sua carteira: <b>🪙 ${my.coins | 0}</b></span>`;
+    $('rfGem').innerHTML = rfSlot(m.ok ? m.to : null) + (m.ok ? `<div><b>${S.itemName(m.to)}</b><span><em>${bonusText(S.itemBonus(m.to))}</em></span></div>` : `<div><b>Slot vazio</b><span>${S.itemName(m.key)} se desfez.</span></div>`);
+    $('rfClose').focus();
+  }, 900);
+}
+$('rfNo').addEventListener('click', () => closeRefine(false));
+$('rfYes').addEventListener('click', () => closeRefine(true));
+$('rfClose').addEventListener('click', () => closeRefine(false));
+rfEl.addEventListener('pointerdown', e => { if (e.target === rfEl) closeRefine(false); });
+// Arrastar: o item sai do slot do Baú como um ícone que segue o ponteiro (mouse ou dedo) e é solto sobre a janela de Joias ou sobre um totem.
 let drag = null, dragDone = false;
 $('baugrid').addEventListener('pointerdown', e => { const id = slotId(e); if (!id || e.button) return; drag = { id, x: e.clientX, y: e.clientY, pid: e.pointerId, ghost: null, from: e.target.closest('.slot') }; });
 addEventListener('pointermove', e => {
   if (!drag || e.pointerId !== drag.pid) return;
   if (!drag.ghost) {
     if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 7) return;
-    drag.ghost = document.createElement('div'); drag.ghost.id = 'gghost'; drag.ghost.innerHTML = itemIcon(S.ITEMS[drag.id]); document.body.appendChild(drag.ghost);
+    drag.ghost = document.createElement('div'); drag.ghost.id = 'gghost'; drag.ghost.innerHTML = itemIcon(S.itemOf(drag.id)); document.body.appendChild(drag.ghost);
     drag.from.classList.add('drag'); bauInfo(drag.id); if (!gemsOpen) openGems(true); else renderGems();      // a janela de Joias abre sozinha para receber a joia
   }
   drag.ghost.style.transform = `translate(${e.clientX - 23}px, ${e.clientY - 23}px)`;
@@ -2735,7 +2939,11 @@ function endDrag(e, drop) {
   if (!d.ghost) return;                                      // não chegou a arrastar: foi um clique
   d.ghost.remove(); d.from.classList.remove('drag');
   dragDone = true; setTimeout(() => { dragDone = false; }, 0);      // o clique que vem depois de soltar não conta como escolha
-  if (drop && document.elementFromPoint(e.clientX, e.clientY)?.closest?.('#gemwin')) equipGem(d.id);      // solta em qualquer ponto da janela: a joia vai para o lugar dela
+  const el = drop && document.elementFromPoint(e.clientX, e.clientY);
+  if (el?.closest?.('#gemwin')) equipGem(d.id);              // solta em qualquer ponto da janela: a joia vai para o lugar dela
+  else if (el === renderer.domElement) {                     // solta no mundo: com um totem ao alcance, é um pedido de refino
+    if (totemNearNow) askRefine(d.id, totemNearNow); else if (totems.length) log('Para refinar uma joia, leve-a até um totem (veja as marcas no mapa) e solte-a nele.');
+  }
   bauInfo(bauSel); renderGems();
 }
 addEventListener('pointerup', e => endDrag(e, true));
@@ -2837,6 +3045,7 @@ const keys = new Set();
 addEventListener('keydown', e => {
   if (!joined) return;
   if ($('onb').classList.contains('show')) { if (e.code === 'Escape') endOnb(); else if (e.code === 'Enter' || e.code === 'Space') $('onbNext').click(); return; }
+  if (refineAsk) { if (e.code === 'Escape') closeRefine(false); return; }      // tela de refino aberta: só sim, não ou Esc
   if (menuOpen) { if (e.code === 'Escape') closeHome(); return; }
   if (dexOpen) { if (e.code === 'Escape' || (e.code === 'KeyB' && !e.repeat && e.target.tagName !== 'INPUT')) openDex(false); return; }      // Bestiário aberto: o jogo não recebe teclas
   if (BM.open) { if (e.code === 'Escape' || e.code === 'KeyM') openMap(false); return; }
@@ -3051,6 +3260,7 @@ function update(dt, t) {
   updateShots(dt);
   if (aiming) updateAim();
   updateDex(dt);
+  updateTotems(dt, t);
   refreshRound();
   defMat.opacity = 0.42 + Math.sin(t * 6) * 0.2;
   for (let i = fxList.length - 1; i >= 0; i--) {

@@ -332,7 +332,8 @@ function tickLegends(t) {
 }
 
 // O que só existe no Mundo Aberto e o cliente precisa conhecer: os covis (para desenhar rastros e contar rumores) e os túneis já cavados.
-const openExtras = a => a === OPEN ? { lairs: lairs.map(L => [L.id, Math.round(L.x), Math.round(L.z)]), tun: tunnels } : {};
+const TOTEM_LIST = S.TOTEMS();      // calculada uma vez, ao subir (os lugares são sempre os mesmos)
+const openExtras = a => a === OPEN ? { totems: TOTEM_LIST, lairs: lairs.map(L => [L.id, Math.round(L.x), Math.round(L.z)]), tun: tunnels } : {};
 
 // ---------- comida (energia) ----------
 const FRUITS_PER_ARENA = 10, MUSHROOMS_PER_ARENA = 14;
@@ -401,7 +402,7 @@ function persist(p) {
   // lugar onde o jogador está no Mundo Aberto: ao voltar ao jogo ele reaparece ali (derrotado, volta ao acampamento)
   if (p.arena === OPEN && !p.dead && num(p.x) && num(p.z)) p.openPos = { x: r1(p.x), z: r1(p.z), y: r1(p.y || 0), f: r2(p.f || 0) };
   else if (p.arena === OPEN && p.dead) p.openPos = null;
-  saved[p.name] = { base: p.base, mons: p.mons, dex: p.dex, arena: battleOf(p), lives: p.lives, titles: p.titles || 0, coins: p.coins | 0, items: p.items || {}, st: p.st, avatar: p.avatar, created: p.created, pos: p.openPos || null, uid: p.uid || undefined }; save();
+  saved[p.name] = { base: p.base, mons: p.mons, dex: p.dex, arena: battleOf(p), lives: p.lives, titles: p.titles || 0, coins: p.coins | 0, items: p.items || {}, heat: p.heat && Object.keys(p.heat).length ? p.heat : undefined, st: p.st, avatar: p.avatar, created: p.created, pos: p.openPos || null, uid: p.uid || undefined }; save();
 }
 function markDex(p, sp, st) {
   if ((p.dex[sp] || 0) >= st) return;
@@ -636,10 +637,10 @@ function giveCoins(p, n, from) {
 }
 
 // ---------- itens: pedras, cristais e gemas que o selvagem derrotado deixa cair; vão para o Baú da conta ----------
-// Só entram itens do catálogo, em quantidade inteira de 1 a ITEM_MAX (o que veio gravado é conferido ao entrar).
+// Só entram joias do catálogo (pela chave: o id, ou "id+nível"), em quantidade inteira de 1 a ITEM_MAX (o que veio gravado é conferido ao entrar).
 function cleanItems(src) {
   const out = {};
-  if (src && typeof src === 'object') for (const [id, n] of Object.entries(src)) if (Object.hasOwn(S.ITEMS, id) && Number.isFinite(n) && n >= 1) out[id] = Math.min(S.ITEM_MAX, Math.floor(n));
+  if (src && typeof src === 'object') for (const [id, n] of Object.entries(src)) if (S.isItem(id) && Number.isFinite(n) && n >= 1) out[id] = Math.min(S.ITEM_MAX, Math.floor(n));
   return out;
 }
 function giveLoot(p, list, from) {
@@ -647,6 +648,41 @@ function giveLoot(p, list, from) {
   for (const [id, n] of list) p.items[id] = Math.min(S.ITEM_MAX, (p.items[id] | 0) + n);
   persist(p);
   send(p.ws, { t: 'loot', got: list, items: p.items, from: from ? from.id : null });
+}
+
+// ---------- refino: num totem, a joia sobe um nível ou se desfaz ----------
+// Cada tentativa custa moedas (S.refineCost, pelo nível atual da joia), pagas mesmo quando a joia se desfaz.
+// O risco não é mostrado ao jogador (por isso fica aqui e não em shared.js). Ele cresce com as tentativas seguidas na mesma
+// joia: cada refino "esquenta" aquela joia por REFINE.rest; refinar de novo antes disso soma uma tentativa à sequência, e a
+// quinta seguida destrói a joia com certeza. Passado o descanso sem refinar, a sequência zera. O calor é de cada joia
+// (por item, em p.heat = { id: [tentativas seguidas, hora da última] }), não do jogador: outra joia começa fria.
+// Joias de nível alto são um pouco mais frágeis: REFINE.perLevel a mais de risco por nível atual.
+const REFINE = { rest: 2 * 3600e3, risk: [0.05, 0.25, 0.5, 0.75], perLevel: 0.02 };
+const refineRisk = (streak, lv) => streak >= REFINE.risk.length ? 1 : Math.min(1, REFINE.risk[streak] + REFINE.perLevel * lv);
+function cleanHeat(src) {
+  const out = {}, t = Date.now();
+  if (src && typeof src === 'object') for (const [id, h] of Object.entries(src)) if (Object.hasOwn(S.ITEMS, id) && Array.isArray(h) && h[0] >= 1 && t - h[1] < REFINE.rest && h[1] <= t) out[id] = [Math.floor(h[0]), h[1]];
+  return out;
+}
+function refine(p, m) {
+  const key = String(m.key), k = S.parseKey(key), T = S.TOTEMS().find(o => o.type === m.totem), t = now();
+  if (!k || !T || p.arena !== OPEN || p.dead || !(p.items[key] > 0) || t - (p.lastRefine || 0) < 1200) return;
+  const note = text => send(p.ws, { t: 'note', text });
+  if (Math.hypot(p.x - T.x, p.z - T.z) > S.TOTEM_RANGE + 2 || Math.abs((p.y || 0) - T.y) > 9) return note('Chegue mais perto do totem.');
+  if (!S.totemTakes(T, key)) return note(`O Totem de ${T.type} não refina joias do tipo ${k.it.type}.`);
+  if (k.lv >= S.GEM_MAX_LV) return note('Esta joia já está no nível máximo.');
+  const cost = S.refineCost(k.lv);                     // o totem cobra a tentativa, dê certo ou não
+  if ((p.coins | 0) < cost) return note(`Faltam moedas: este refino custa ${cost} e você tem ${p.coins | 0}.`);
+  p.coins -= cost;
+  p.lastRefine = t;
+  p.heat = cleanHeat(p.heat);
+  const streak = p.heat[k.id] ? p.heat[k.id][0] : 0, broke = Math.random() < refineRisk(streak, k.lv), to = broke ? null : S.keyOf(k.id, k.lv + 1);
+  p.heat[k.id] = [streak + 1, Date.now()];
+  if (--p.items[key] <= 0) delete p.items[key];
+  if (to) p.items[to] = Math.min(S.ITEM_MAX, (p.items[to] | 0) + 1);
+  persist(p);
+  send(p.ws, { t: 'refined', ok: !broke, key, to, items: p.items, totem: T.type, cost, coins: p.coins });
+  broadcastA(OPEN, { t: 'totemfx', totem: T.type, ok: !broke }, p);      // quem está por perto vê o totem reagir
 }
 
 // ---------- grupo: quem está junto divide o XP das batalhas ----------
@@ -1032,7 +1068,7 @@ wss.on('connection', ws => {
       p = { id: 'p' + nextId++, kind: 'player', ws, name, base, sp, level, xp: mon.xp, mons, dex: loadDex(name, mons), arena, battleArena, lives,
             x: S.SPAWN.x + rnd(-2, 2), z: S.SPAWN.z + rnd(-2, 2), y: 0, f: Math.PI, def: false, dead: false, lastAtk: 0, safeUntil: now() + 4000, energy: 100, inRound: false, wantDef: false, air: S.AIR.max, titles: (old && old.titles) | 0,
             st: Object.assign(newStats(), old && old.st), avatar: old ? old.avatar | 0 : pendingAvatar, created: (old && old.created) || now() };
-      p.bx = mon.bx | 0; p.uid = uid || (old && old.uid) || null; p.coins = Math.max(0, (old && old.coins) | 0); p.items = cleanItems(old && old.items);
+      p.bx = mon.bx | 0; p.uid = uid || (old && old.uid) || null; p.coins = Math.max(0, (old && old.coins) | 0); p.items = cleanItems(old && old.items); p.heat = cleanHeat(old && old.heat);
       spawnAt(p, arena);
       p.openPos = old && old.pos && num(old.pos.x) && num(old.pos.z) ? old.pos : null;
       if (arena === OPEN) restorePos(p);                       // volta ao mesmo lugar em que saiu
@@ -1101,6 +1137,7 @@ wss.on('connection', ws => {
         send(p.ws, { t: 'mons', mons: p.mons, got: w.sp, isNew, better: !isNew && w.sp !== p.base && have.level < lvl });
         giveXp(p, Math.round((8 + 4 * w.level) * S.SPECIES[w.sp].xpk));
       }, 1600);
+    } else if (m.t === 'refine') { refine(p, m);
     } else if (m.t === 'gem') {                               // encaixa a joia m.id (do Baú) no slot m.slot da criatura em uso; sem id, devolve ao Baú a que estava lá
       const slot = m.slot | 0, id = m.id == null ? null : String(m.id), mon = p.mons[p.base];
       if (!Number.isInteger(m.slot) || slot < 0 || slot >= S.GEM_SLOTS || p.dead || !mon) return;
@@ -1109,8 +1146,8 @@ wss.on('connection', ws => {
       if (id === old) return;
       if (id) {
         if (old && !(p.items[id] > 0)) return;
-        if (!Object.hasOwn(S.ITEMS, id) || !(p.items[id] > 0) || !S.gemFits(slot, id)) return;      // cada joia só entra no lugar dela no octógono
-        if (!S.canUse(id, p.sp)) return send(ws, { t: 'note', text: `Só criaturas do tipo ${S.ITEMS[id].type} usam ${S.ITEMS[id].name}.` });
+        if (!S.isItem(id) || !(p.items[id] > 0) || !S.gemFits(slot, id)) return;      // cada joia só entra no lugar dela no octógono
+        if (!S.canUse(id, p.sp)) return send(ws, { t: 'note', text: `Só criaturas do tipo ${S.itemOf(id).type} usam ${S.itemOf(id).name}.` });
         if (--p.items[id] <= 0) delete p.items[id];
       }
       if (old) p.items[old] = Math.min(S.ITEM_MAX, (p.items[old] | 0) + 1);

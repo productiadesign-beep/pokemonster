@@ -579,11 +579,25 @@
   const GEM_PLACES = ['pedra-bruta', 'fragmento-cristal', 'pepita-ouro', 'gema-prismatica', 'nucleo-lendario', 'raw', 'gem', 'cut'];
   const GEM_PLACE_NAMES = { raw: 'Material bruto do tipo da criatura', gem: 'Gema do tipo da criatura', cut: 'Pedra lapidada do tipo da criatura' };
   const GEM_SLOTS = GEM_PLACES.length, GEM_SET = 0.05;
-  const isItem = id => typeof id === 'string' && Object.hasOwn(ITEMS, id);
-  const gemKind = id => !isItem(id) ? null : !ITEMS[id].type ? id : ITEMS[id].shape === 'gem' ? 'gem' : ITEMS[id].shape === 'cut' ? 'cut' : 'raw';      // universal: o próprio item; de tipo: bruto, gema ou lapidada
+  // Nível da joia: cai do selvagem no nível 0 a 3 e pode ser refinada num totem até o 9. Cada nível soma LV_BONUS ao efeito dela.
+  // No Baú e nos lugares do octógono a joia é guardada por uma chave: o id do item (nível 0) ou "id+nível" (pedra-fogo+3).
+  const GEM_MAX_LV = 9, LV_BONUS = 0.10;
+  const refineCost = lv => 200 + 100 * lv;      // moedas que o totem cobra para tentar levar a joia do nível lv ao seguinte: 200, 300, 400… 1000
+  const keyOf = (id, lv) => lv > 0 ? id + '+' + lv : id;
+  function parseKey(key) {
+    if (typeof key !== 'string') return null;
+    const i = key.indexOf('+'), id = i < 0 ? key : key.slice(0, i), lv = i < 0 ? 0 : Number(key.slice(i + 1));
+    return Object.hasOwn(ITEMS, id) && Number.isInteger(lv) && lv >= 0 && lv <= GEM_MAX_LV && key === keyOf(id, lv) ? { id, lv, it: ITEMS[id] } : null;
+  }
+  const isItem = key => !!parseKey(key);
+  const itemOf = key => { const k = parseKey(key); return k ? k.it : null; };
+  const itemName = key => { const k = parseKey(key); return k ? k.it.name + (k.lv ? ' +' + k.lv : '') : '?'; };
+  const itemBonus = key => { const k = parseKey(key), b = {}; if (k) for (const s of Object.keys(k.it.bonus)) b[s] = Math.round(k.it.bonus[s] * (1 + LV_BONUS * k.lv) * 10000) / 10000; return b; };
+  const itemVal = key => { const k = parseKey(key); return k ? Math.round(k.it.val * (1 + 0.5 * k.lv)) : 0; };
+  const gemKind = key => { const k = parseKey(key); return !k ? null : !k.it.type ? k.id : k.it.shape === 'gem' ? 'gem' : k.it.shape === 'cut' ? 'cut' : 'raw'; };      // universal: o próprio item; de tipo: bruto, gema ou lapidada
   const gemFits = (slot, id) => { const k = gemKind(id), p = GEM_PLACES[slot]; return !!k && p === k; };
   const gemPlace = id => GEM_PLACES.indexOf(gemKind(id));      // o lugar de uma joia no octógono (-1 se não for joia)
-  const canUse = (itemId, spId) => { const it = isItem(itemId) ? ITEMS[itemId] : null, sp = SPECIES[spId]; return !!it && !!sp && (!it.type || (sp.types || [sp.type]).includes(it.type)); };
+  const canUse = (key, spId) => { const it = itemOf(key), sp = SPECIES[spId]; return !!it && !!sp && (!it.type || (sp.types || [sp.type]).includes(it.type)); };
   function cleanGems(g) {
     const out = Array(GEM_SLOTS).fill(null);
     if (!Array.isArray(g)) return out;
@@ -594,13 +608,13 @@
   function gemBonus(gems, spId) {
     const b = { atk: 0, def: 0, hp: 0 }, g = cleanGems(gems);
     let lit = 0;
-    for (const id of g) if (id && canUse(id, spId)) { lit++; for (const k of Object.keys(b)) b[k] += ITEMS[id].bonus[k] || 0; }
+    for (const id of g) if (id && canUse(id, spId)) { lit++; const ib = itemBonus(id); for (const k of Object.keys(b)) b[k] += ib[k] || 0; }
     if (lit === GEM_SLOTS) for (const k of Object.keys(b)) b[k] += GEM_SET;
     for (const k of Object.keys(b)) b[k] = Math.round(b[k] * 1000) / 1000;
     return b;
   }
   const ITEM_MAX = 9999;                             // quanto de cada item cabe no Baú
-  // Sorteia o que um selvagem derrotado deixa cair: lista de [id, quantidade], quase sempre vazia.
+  // Sorteia o que um selvagem derrotado deixa cair: lista de [chave da joia, quantidade], quase sempre vazia.
   // Ao contrário das moedas, item não cai de todo abate: a chance é de 18% (mais 0,2% por nível do selvagem, até 26%),
   // e cai um só. Qual deles sai por peso, e o peso é menor quanto mais o item vale:
   //   Pedra Bruta 40 · material bruto do tipo 34 · Fragmento de Cristal 16 · pedra lapidada do tipo 8 · Pepita de Ouro 6 ·
@@ -611,6 +625,7 @@
   // a gema de cada tipo seu, uma pedra lapidada e de 2 a 4 materiais brutos.
   const LOOT = { chance: 0.18, perLevel: 0.002, max: 0.26 };
   const LOOT_OWN = 0.4;
+  const lootLv = r => { const x = r(); return x < 0.70 ? 0 : x < 0.90 ? 1 : x < 0.98 ? 2 : 3; };      // nível em que a joia cai: 70% 0 · 20% 1 · 8% 2 · 2% 3
   function lootRoll(spId, level, legend, userTypes, r = Math.random) {
     const sp = SPECIES[spId], types = (sp && (sp.types || [sp.type]) || []).filter(t => TYPE_ITEMS[t]);
     const own = t => (userTypes || []).includes(t) ? LOOT_OWN : 1;
@@ -621,17 +636,76 @@
       const out = { 'nucleo-lendario': 1, 'gema-prismatica': 1 };
       for (const t of types) out[TYPE_ITEMS[t][1]] = 1;
       if (mine) { out[mine[0]] = 2 + Math.floor(r() * 3); out[mine[2]] = 1; }
-      return Object.entries(out);
+      return Object.entries(out).map(([id, n]) => [n === 1 ? keyOf(id, lootLv(r)) : id, n]);
     }
     if (r() >= Math.min(LOOT.max, LOOT.chance + LOOT.perLevel * level)) return [];
     const table = [['pedra-bruta', 40], ['fragmento-cristal', 16], ['pepita-ouro', 6], ['gema-prismatica', 1]];
     if (mine) table.push([mine[0], 34 * own(type)], [mine[2], 8 * own(type)], [mine[1], Math.min(6, 3 + 0.1 * level) * own(type)]);
     let k = r() * table.reduce((a, t) => a + t[1], 0);
-    for (const [id, w] of table) if ((k -= w) < 0) return [[id, 1]];
+    for (const [id, w] of table) if ((k -= w) < 0) return [[keyOf(id, lootLv(r)), 1]];
     return [[table[0][0], 1]];
   }
 
-  const F = { ITEMS, TYPE_ITEMS, RARITIES, ITEM_MAX, LOOT, lootRoll, STATS, GEM_SLOTS, GEM_PLACES, GEM_PLACE_NAMES, GEM_SET, gemKind, gemFits, gemPlace, canUse, cleanGems, gemBonus, WORLD, LIMIT, SPAWN, MAX_LIVES, ARENAS, BATTLE, OPEN, limitOf, biomeW, biomeAt, setArena, waterY, heightA, groundYA, arenaMult, flora, floraChunk, CHUNK, FOOD, FRUIT_TREES, lerp, smooth, height, groundY,
+  // ---------- totens: onde as joias são refinadas ----------
+  // Há um totem para cada tipo, no coração do habitat daquele tipo no Mundo Aberto (sempre no mesmo lugar: cliente e servidor
+  // calculam igual). O totem refina as joias do seu tipo; as universais, qualquer totem refina.
+  //   place: 'land' no chão · 'peak' no alto · 'sea' no fundo do mar · 'cave' num salão subterrâneo · 'sky' numa ilha flutuante
+  const TOTEM_RANGE = 7;
+  let totemCache = null;
+  function TOTEMS() {
+    if (totemCache) return totemCache;
+    const A = ARENAS[OPEN], wy = A.waterY, out = [], rd = v => Math.round(v * 10) / 10;
+    let s = 424243; const r = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+    const far = (x, z, d) => out.every(t => Math.hypot(t.x - x, t.z - z) > d);
+    const land = (x, z) => { const h = heightA(OPEN, x, z); return !lastSheet && h > wy + 0.8 ? h : null; };
+    const flat = (h, x, z) => -Math.abs(heightA(OPEN, x + 2, z) - h) - Math.abs(heightA(OPEN, x, z + 2) - h), high = h => h, low = h => -h;
+    // terra firme perto de (cx, cz), no bioma pedido: entre 500 sorteios fica o de maior nota
+    function pickLand(cx, cz, R, biome, score) {
+      let best = null, bs = -1e9;
+      for (let k = 0; k < 500; k++) {
+        const an = r() * 6.2832, d = Math.sqrt(r()) * R, x = cx + Math.cos(an) * d, z = cz + Math.sin(an) * d, h = land(x, z);
+        if (h == null || (biome != null && biomeAt(x, z) !== biome) || !far(x, z, 35) || Math.hypot(x - SPAWN.x, z - SPAWN.z) < 6) continue;
+        const sc = score(h, x, z); if (sc > bs) { bs = sc; best = { x, z, y: h }; }
+      }
+      return best;
+    }
+    // um salão subterrâneo do bioma pedido, o mais perto que houver do acampamento
+    function pickCave(kind) {
+      for (let k = 0; k < 9000; k++) {
+        const R = 90 + k * 0.12, x = (r() - 0.5) * 2 * R, z = (r() - 0.5) * 2 * R;
+        if (caveHead(x, z) >= 5 && caveBiome(x, z) === kind && far(x, z, 70)) return { x, z, y: caveFloor(x, z) };
+      }
+      return null;
+    }
+    const add = (type, place, where, p) => { p = p || pickLand(SPAWN.x, SPAWN.z, 120, null, flat); out.push({ type, place, where, x: rd(p.x), y: rd(p.y), z: rd(p.z) }); };
+    const C = BIOME_C;
+    add('Neutro', 'land', 'no acampamento, ao lado do ponto de chegada', pickLand(SPAWN.x + 10, SPAWN.z - 8, 6, null, flat));
+    add('Planta', 'land', 'num bosque da Campina Verde', pickLand(70, -60, 45, 0, flat));
+    add('Fada', 'peak', 'no alto de uma colina da Campina Verde', pickLand(-95, -75, 60, 0, high));
+    add('Luta', 'land', 'no coração do Deserto Âmbar', pickLand(C[1][0], C[1][1], 60, 1, flat));
+    add('Elétrico', 'peak', 'no topo de uma serra do deserto, onde caem os raios', pickLand(C[1][0], C[1][1], 170, 1, high));
+    add('Veneno', 'land', 'no charco mais baixo do Pântano Sombrio', pickLand(C[2][0], C[2][1], 60, 2, low));
+    add('Fantasma', 'land', 'entre as árvores mortas do Pântano Sombrio', pickLand(C[2][0] + 70, C[2][1] - 70, 70, 2, flat));
+    add('Gelo', 'peak', 'no pico mais alto do Pico Gelado', pickLand(C[3][0], C[3][1], 130, 3, high));
+    add('Dragão', 'peak', 'numa crista de cinzas da Cratera de Magma', pickLand(C[4][0], C[4][1], 230, 4, (h, x, z) => Math.hypot(x - C[4][0], z - C[4][1]) > VOLCANO.r + 12 ? h : -1e9));
+    let rim = null;                                    // Fogo: na borda da cratera do vulcão, num trecho sem língua de lava
+    for (let k = 0; k < 24 && !rim; k++) { const an = k * 0.2618, x = C[4][0] + Math.cos(an) * (VOLCANO.crater + 3), z = C[4][1] + Math.sin(an) * (VOLCANO.crater + 3), h = heightA(OPEN, x, z); if (!lastSheet) rim = { x, z, y: h }; }
+    add('Fogo', 'peak', 'na borda da cratera do vulcão', rim);
+    add('Água', 'sea', 'no fundo do mar, ao norte da Campina', { x: 0, z: TILE, y: heightA(OPEN, 0, TILE) });
+    const isle = pickLand(115, 65, 55, 0, high);
+    add('Voador', 'sky', 'numa ilha flutuante sobre a Campina Verde', isle && { x: isle.x, z: isle.z, y: isle.y + 14 });
+    add('Terra', 'cave', 'no fundo das Galerias de pedra', pickCave('rock'));
+    add('Sombra', 'cave', 'num canto escuro das Galerias de pedra', pickCave('rock'));
+    add('Psíquico', 'cave', 'na Gruta de Cristal', pickCave('crystal'));
+    add('Inseto', 'cave', 'no Bosque Fungal', pickCave('fungal'));
+    add('Metal', 'cave', 'na Forja Subterrânea', pickCave('magma'));
+    return totemCache = out;
+  }
+  // O totem ao alcance de quem está em (x, y, z), se houver (a altura conta: o do céu e os das cavernas não servem a quem está no chão).
+  const totemNear = (x, y, z) => TOTEMS().find(t => Math.hypot(t.x - x, t.z - z) <= TOTEM_RANGE && Math.abs(t.y - y) <= 8) || null;
+  const totemTakes = (t, key) => { const it = itemOf(key); return !!it && (!it.type || it.type === t.type); };
+
+  const F = { GEM_MAX_LV, LV_BONUS, refineCost, keyOf, parseKey, isItem, itemOf, itemName, itemBonus, itemVal, TOTEMS, TOTEM_RANGE, totemNear, totemTakes, ITEMS, TYPE_ITEMS, RARITIES, ITEM_MAX, LOOT, lootRoll, STATS, GEM_SLOTS, GEM_PLACES, GEM_PLACE_NAMES, GEM_SET, gemKind, gemFits, gemPlace, canUse, cleanGems, gemBonus, WORLD, LIMIT, SPAWN, MAX_LIVES, ARENAS, BATTLE, OPEN, limitOf, biomeW, biomeAt, setArena, waterY, heightA, groundYA, arenaMult, flora, floraChunk, CHUNK, FOOD, FRUIT_TREES, lerp, smooth, height, groundY,
               BASIC, battleBonus, battlePerks, SPECIES, STARTERS, FIRST, LIBRARY, RECORDS, PENDING, register, HABITATS, RARITY, LAIR, lairOf, LEGENDS, ZONES, RELIEFS, reliefAt, homesOf, heightOfSize, envOf, zoneFit, typeMultSp, fbm, habitatOf, swims, flies, ceilOf, mediumAt, needsAir, airUse, AIR, sheetAt, lastSheet: () => lastSheet, ashBand, VOLCANO, volcanoNear, RIVER, LAKES, CAVE, CAVE_BIOMES, caveFloor, caveHead, caveBiome, caveSpace, caveMouth, MOUTH_CELL, AQ_DEPTH, findWater, SLOTS, MOVES, typeMult, maxHp, xpNeed, resolve, catchChance, rootOf, minLevel };
   root.FERALIS = F;
   if (typeof module !== 'undefined' && module.exports) module.exports = F;
