@@ -119,7 +119,7 @@ export function createCreatureLoader({ THREE, GLTFLoader, SkeletonUtils, records
           let bi = SI.getX(i), bw = SW.getX(i);
           if (SW.getY(i) > bw) { bw = SW.getY(i); bi = SI.getY(i); } if (SW.getZ(i) > bw) { bw = SW.getZ(i); bi = SI.getZ(i); } if (SW.getW(i) > bw) bi = SI.getW(i);
           if (limb[bi]) continue;
-          tv.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld);
+          m.getVertexPosition(i, tv).applyMatrix4(m.matrixWorld);      // posição já com o esqueleto aplicado: em alguns modelos a malha crua está em outra escala e o tronco saía largo demais (braço preso em T)
           if (tv.y >= y0 && tv.y <= y1) half = Math.max(half, Math.abs(tv.x - c.x));
         }
       }

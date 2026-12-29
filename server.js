@@ -54,7 +54,7 @@ const server = http.createServer((req, res) => {
   }
   if (p === '/cadastro') p = '/cadastro.html';
   if (p.startsWith('/api/import/')) return importApi(req, res, p, new URL(req.url, 'http://x').searchParams);
-  const ok = ['/index.html', '/cadastro.html', '/importar.html', '/shared.js', '/library.js', '/library.imported.js', '/creature-loader.js'].includes(p) || (/^\/assets\/[\w.\/-]+$/.test(p) && !p.includes('..'));
+  const ok = ['/index.html', '/cadastro.html', '/importar.html', '/shared.js', '/library.js', '/library.imported.js', '/evolutions.js', '/creature-loader.js'].includes(p) || (/^\/assets\/[\w.\/-]+$/.test(p) && !p.includes('..'));
   const file = path.join(ROOT, p);
   if (!ok || !file.startsWith(ROOT)) { res.writeHead(404); return res.end('não encontrado'); }
   fs.readFile(file, (err, buf) => {
@@ -155,7 +155,7 @@ const inArena = a => [...players.values()].filter(p => p.arena === a);
 
 const pubPlayer = p => ({ id: p.id, name: p.name, sp: p.sp, x: p.x, z: p.z, y: p.y, f: p.f, hp: p.hp, maxHp: p.maxHp, level: p.level, dead: p.dead });
 const pubWild = w => ({ lg: w.legend ? 1 : 0, id: w.id, sp: w.sp, x: w.x, z: w.z, y: r2(w.y), f: w.f, hp: w.hp, maxHp: w.maxHp, level: w.level, dead: w.dead, r: w.kind === 'rival' ? 1 : 0, name: w.name });
-const statsMsg = (p, extra) => ({ t: 'stats', id: p.id, sp: p.sp, level: p.level, xp: p.xp, need: S.xpNeed(p.level), hp: p.hp, maxHp: p.maxHp, ...extra });
+const statsMsg = (p, extra) => ({ t: 'stats', id: p.id, sp: p.sp, level: p.level, xp: p.xp, need: S.xpNeed(p.level, p.sp), hp: p.hp, maxHp: p.maxHp, ...extra });
 
 // ---------- selvagens ----------
 const WILD_PER_ARENA = 22, WILD_OPEN = 70;
@@ -703,7 +703,7 @@ function giveXp(p, n) {
   if (!players.has(p.id)) return;
   p.xp += n;
   let up = false;
-  while (p.xp >= S.xpNeed(p.level)) { p.xp -= S.xpNeed(p.level); p.level++; up = true; }
+  while (p.xp >= S.xpNeed(p.level, p.base)) { p.xp -= S.xpNeed(p.level, p.base); p.level++; up = true; }      // o custo é o da linha da criatura
   let evo = null;
   if (up) {
     const sp = S.resolve(p.base, p.level);
@@ -989,7 +989,7 @@ wss.on('connection', ws => {
       p.maxHp = S.maxHp(sp, level); p.hp = p.maxHp;
       persist(p);
       players.set(p.id, p);
-      send(ws, { t: 'welcome', id: p.id, you: pubPlayer(p), xp: p.xp, need: S.xpNeed(level), mons: p.mons, base: p.base, dex: p.dex, arena, lives, battle: battleArena,
+      send(ws, { t: 'welcome', id: p.id, you: pubPlayer(p), xp: p.xp, need: S.xpNeed(level, p.base), mons: p.mons, base: p.base, dex: p.dex, arena, lives, battle: battleArena,
                  players: inArena(arena).map(pubPlayer), wilds: [...wilds[arena].values()].map(pubWild), foods: foodList(arena), ...openExtras(arena) });
       broadcastA(arena, { t: 'pjoin', p: pubPlayer(p) }, p);
       sendRound(p);
@@ -1044,10 +1044,11 @@ wss.on('connection', ws => {
         if (!players.has(p.id)) return;
         p.st.captures++;
         markDex(p, w.sp, 2);
-        const root = S.rootOf(w.sp), have = p.mons[root], isNew = !have;
-        if (root !== p.base && (!have || have.level < w.level)) p.mons[root] = { level: w.level, xp: 0 };
+        // a criatura entra no acervo pela forma básica da linha; capturada já evoluída, vem no nível mínimo daquela forma (senão viraria a forma básica)
+        const root = S.rootOf(w.sp), have = p.mons[root], isNew = !have, lvl = Math.max(w.level, S.minLevel(w.sp));
+        if (root !== p.base && (!have || have.level < lvl)) p.mons[root] = { level: lvl, xp: 0 };
         persist(p);
-        send(p.ws, { t: 'mons', mons: p.mons, got: w.sp, isNew, better: !isNew && root !== p.base && have.level < w.level });
+        send(p.ws, { t: 'mons', mons: p.mons, got: w.sp, isNew, better: !isNew && root !== p.base && have.level < lvl });
         giveXp(p, Math.round((8 + 4 * w.level) * S.SPECIES[w.sp].xpk));
       }, 1600);
     } else if (m.t === 'species') {

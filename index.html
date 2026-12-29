@@ -270,6 +270,7 @@
 </script>
 <script src="library.imported.js"></script>
 <script src="library.js"></script>
+<script src="evolutions.js"></script>
 <script src="shared.js"></script>
 </head>
 <body class="home">
@@ -2017,6 +2018,7 @@ function markRoster() {
     rosterEl.appendChild(b);
   }
 }
+$('pick').addEventListener('click', () => { rosterEl.classList.toggle('open'); $('pick').blur(); });
 const nick = $('nick');
 try { nick.value = localStorage.getItem('feralis-nome') || ''; } catch {}
 if (location.protocol === 'file:') {
@@ -2748,7 +2750,7 @@ if (new URLSearchParams(location.search).has('debug')) window.feralisDebug = {
   near: skip => { let out = []; for (const e of ents.values()) { if (e === me || e.dead || !e.group.visible || e.id === skip) continue; const p = toScreen(e.x, e.y + S.SPECIES[e.species].h / 2, e.z); if (p && p[0] > 300 && p[0] < innerWidth - 200 && p[1] > 120 && p[1] < innerHeight - 140) out.push([Math.hypot(e.x - state.x, e.z - state.z), e.id, Math.round(p[0]), Math.round(p[1])]); } out.sort((a, b) => a[0] - b[0]); return out[0] || null; },
   yaw: (v, p) => { cam.yaw = v; if (p != null) cam.pitch = p; },
   swap: id => { myBase = id; sendMsg({ t: 'species', id }); },
-  xp: (xp, level) => { my.xp = xp; if (level) { me.level = level; my.need = S.xpNeed(level); } refreshCard(); return [my.xp, my.need]; },
+  xp: (xp, level) => { my.xp = xp; if (level) { me.level = level; my.need = S.xpNeed(level, myBase); } refreshCard(); return [my.xp, my.need]; },
 };
 
 // ---------- cena de abertura: a criatura em uso espera a partida no centro da tela, na luz normal do mapa ----------
