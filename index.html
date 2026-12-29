@@ -544,10 +544,10 @@ const cfg = (() => {                                    // configurações guard
 })();
 const PROFILES = {
   // ratio: teto da resolução · aa: suavização de bordas · soft: sombra suave · far: até onde criaturas aparecem · anim: até onde animam a cada quadro
-  // R / RHigh: raio do terreno em blocos (no chão / voando alto) · chunkRate: blocos montados por quadro · flowers, clouds, fx: fração do total · water: malha da água
-  low:  { ratio: 0.75, aa: false, shadow: false, shadowMap: 1024, soft: false, far: 70,  anim: 22, R: 3, RHigh: 4, chunkRate: 1, flowers: 0.4, clouds: 0.6, cloudDetail: 1, water: 0.4, fx: 0.4 },
-  mid:  { ratio: 1,    aa: true,  shadow: true,  shadowMap: 1024, soft: false, far: 95,  anim: 32, R: 4, RHigh: 5, chunkRate: 2, flowers: 0.7, clouds: 0.9, cloudDetail: 2, water: 0.7, fx: 0.7 },
-  high: { ratio: 2,    aa: true,  shadow: true,  shadowMap: 2048, soft: true,  far: 115, anim: 40, R: 4, RHigh: 6, chunkRate: 2, flowers: 1,   clouds: 1,   cloudDetail: 2, water: 1,   fx: 1 },
+  // R / RHigh: raio do terreno em blocos (no chão / voando alto) · chunkRate: blocos montados por quadro · clouds, fx: fração do total · water: malha da água
+  low:  { ratio: 0.75, aa: false, shadow: false, shadowMap: 1024, soft: false, far: 70,  anim: 22, R: 3, RHigh: 4, chunkRate: 1, clouds: 0.6, cloudDetail: 1, water: 0.4, fx: 0.4 },
+  mid:  { ratio: 1,    aa: true,  shadow: true,  shadowMap: 1024, soft: false, far: 95,  anim: 32, R: 4, RHigh: 5, chunkRate: 2, clouds: 0.9, cloudDetail: 2, water: 0.7, fx: 0.7 },
+  high: { ratio: 2,    aa: true,  shadow: true,  shadowMap: 2048, soft: true,  far: 115, anim: 40, R: 4, RHigh: 6, chunkRate: 2, clouds: 1,   cloudDetail: 2, water: 1,   fx: 1 },
 };
 // Atributos que o jogador liga e desliga um a um nas configurações, por cima do perfil. Ligado aplica 'on'; desligado, 'off'.
 // when: 'reload' só vale recarregando a página; 'map', ao entrar de novo em um mapa; sem nada, na hora.
@@ -560,7 +560,6 @@ const ATTRS = [
   { k: 'anim',    label: 'Animação das criaturas ao longe', on: { anim: 40 },    off: { anim: 22 } },
   { k: 'fx',      label: 'Partículas completas',        on: { fx: 1 },           off: { fx: 0.3 } },
   { k: 'water',   label: 'Água detalhada',              on: { water: 1 },        off: { water: 0.4 }, when: 'map' },
-  { k: 'flowers', label: 'Flores',                      on: { flowers: 1 },      off: { flowers: 0 }, when: 'map' },
   { k: 'clouds',  label: 'Nuvens',                      on: { clouds: 1, cloudDetail: 2 }, off: { clouds: 0 }, when: 'map' },
 ];
 const attrOn = a => { const k = Object.keys(a.off)[0]; return Q[k] !== a.off[k]; };   // como o atributo está agora (pelo perfil ou pela escolha do jogador)
@@ -825,7 +824,7 @@ function setOpenExtras(m) {                               // covis e túneis che
 
 function buildWorld(a) {
   chunkSys = null; clearTunnels();
-  Object.assign(BOOT, { water: Q.water !== 0.4, flowers: Q.flowers > 0, clouds: Q.clouds > 0 });      // com o que este mapa foi montado
+  Object.assign(BOOT, { water: Q.water !== 0.4, clouds: Q.clouds > 0 });      // com o que este mapa foi montado
   if (world) { scene.remove(world); world.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); }
   S.setArena(a); curArena = a; WATER_Y = S.waterY();
   const A = S.ARENAS[a], endless = !!A.endless, L = endless ? 150 : S.limitOf(a), size = endless ? 760 : (L + 12) * 2 + 40;
@@ -935,18 +934,6 @@ function buildWorld(a) {
     r.castShadow = r.receiveShadow = true;
     world.add(r); props.push(r); obstacles.push({ x, z, r: sc * 0.85 });
   }
-  if (A.flowers && !endless && Q.flowers > 0) {                          // flores só nos biomas que têm
-    const cnt = Math.round((A.open ? 1100 : 400) * Q.flowers), dummy = new THREE.Object3D(), fcol = new THREE.Color();
-    const flowers = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.11, 0), new THREE.MeshStandardMaterial({ flatShading: true }), cnt);
-    for (let i = 0; i < cnt; i++) {
-      const s = freeSpot(WATER_Y + 0.7) || [0, 14];
-      const pal = (A.open ? biomes[S.biomeAt(s[0], s[1])] : A).flowers;
-      dummy.position.set(s[0], pal ? height(s[0], s[1]) + 0.14 : -300, s[1]); dummy.updateMatrix();
-      flowers.setMatrixAt(i, dummy.matrix); flowers.setColorAt(i, fcol.set(pal ? pal[i % pal.length] : 0xffffff));
-    }
-    flowers.frustumCulled = false;
-    world.add(flowers);
-  }
   const cloudRoot = new THREE.Group(); world.add(cloudRoot);   // no Mundo Aberto as nuvens acompanham o jogador
   if (A.cloud !== null) {
     // Nuvens: cúmulos de bolhas arredondadas e macias (base achatada, topo cheio), de tamanhos variados, em camadas de altura.
@@ -971,8 +958,6 @@ function buildWorld(a) {
     const CH = S.CHUNK, chunks = new Map(), SEG = 24;
     let R = Q.R;                                         // raio em blocos: cresce quando a criatura voa alto, para o mundo aparecer lá de cima
     const hash = (x, z) => { const s = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return s - Math.floor(s); };
-    const flowerGeo = new THREE.IcosahedronGeometry(0.11, 0), flowerMat = new THREE.MeshStandardMaterial({ flatShading: true });
-    const dummy = new THREE.Object3D(), fcol = new THREE.Color();
     let queue = [], lastKey = null;
     const make = (cx, cz) => {
       const g = new THREE.Group(), obs = [], ox = cx * CH + CH / 2, oz = cz * CH + CH / 2;
@@ -994,16 +979,6 @@ function buildWorld(a) {
         const rock = mesh(new THREE.IcosahedronGeometry(sc, 0), setOf(S.biomeAt(x, z)).rock, x, height(x, z) + sc * 0.2, z);
         rock.scale.y = 0.7; rock.rotation.set(rx, ry, 0); rock.castShadow = rock.receiveShadow = true;
         g.add(rock); obs.push({ x, z, r: sc * 0.85 });
-      }
-      const fl = [];                                       // flores só nos biomas que têm
-      for (let i = 0, n = Math.round(16 * Q.flowers); i < n; i++) {
-        const x = (cx + pr()) * CH, z = (cz + pr()) * CH, pal = biomes[S.biomeAt(x, z)].flowers;
-        if (pal && height(x, z) > WATER_Y + 0.7) fl.push([x, z, pal[i % pal.length]]);
-      }
-      if (fl.length) {
-        const im = new THREE.InstancedMesh(flowerGeo, flowerMat, fl.length);
-        fl.forEach(([x, z, color], i) => { dummy.position.set(x, height(x, z) + 0.14, z); dummy.updateMatrix(); im.setMatrixAt(i, dummy.matrix); im.setColorAt(i, fcol.set(color)); });
-        im.frustumCulled = false; g.add(im);
       }
       world.add(g); chunks.set(cx + ',' + cz, { g, obs, cx, cz });
     };
