@@ -373,17 +373,17 @@ const foodList = a => [...foods[a].values()].filter(f => !f.gone).map(pubFood);
 // ---------- acervo, Bestiário e salvamento ----------
 function loadMons(name) {
   const old = saved[name], mons = {};
-  // O acervo guarda cada criatura pela forma básica da linha; a forma em campo sai do nível. Criatura salva (ou capturada) já
-  // evoluída passa para a forma básica, no nível mínimo em que aquela forma existe — assim ela continua sendo o que o jogador tinha.
-  const put = (id, m) => {
-    if (!S.SPECIES[id]) return;
-    const root = S.rootOf(id), was = m.level | 0 || 1, level = Math.max(was, S.minLevel(id)), had = mons[root];
-    if (!had || had.level < level) mons[root] = { level, xp: level > was ? 0 : m.xp | 0, bx: Math.max(m.bx | 0, had ? had.bx | 0 : 0) };
-  };
-  if (old && old.mons) for (const id of Object.keys(old.mons)) put(id, old.mons[id]);
-  else if (old) put(old.base, { level: old.level, xp: old.xp });   // formato antigo
-  // Registrada no Bestiário como capturada mas fora do acervo (uma versão anterior descartava formas evoluídas ao carregar): volta.
-  if (old && old.mons && old.dex) for (const id of Object.keys(old.dex)) if (old.dex[id] === 2 && S.SPECIES[id] && !mons[S.rootOf(id)]) put(id, { level: 1, xp: 0 });
+  // Cada criatura fica guardada pela forma em que foi obtida (a chave) e evolui dali para a frente conforme o nível.
+  // Assim, duas capturas da mesma linha em formas diferentes (um Psyduck e um Golduck) são duas criaturas do acervo.
+  const mon = m => ({ level: m.level | 0 || 1, xp: m.xp | 0, bx: m.bx | 0 });
+  if (old && old.mons) { for (const id of Object.keys(old.mons)) if (S.SPECIES[id]) mons[id] = mon(old.mons[id]); }
+  else if (old && S.SPECIES[old.base]) mons[old.base] = mon(old);   // formato antigo
+  // Registrada no Bestiário como capturada mas ausente do acervo (uma versão anterior descartava formas evoluídas ao carregar): volta.
+  if (old && old.mons && old.dex) {
+    const has = new Set();
+    for (const id of Object.keys(mons)) { const top = S.resolve(id, mons[id].level); for (let sp = id; sp; sp = sp === top ? null : S.SPECIES[sp].evolves) has.add(sp); }
+    for (const id of Object.keys(old.dex)) if (old.dex[id] === 2 && S.SPECIES[id] && !has.has(id)) mons[id] = { level: 1, xp: 0, bx: 0 };
+  }
   return mons;
 }
 function loadDex(name, mons) {
@@ -994,8 +994,7 @@ wss.on('connection', ws => {
       const name = acc || clean(m.name);
       const old = saved[name], mons = loadMons(name), owned = Object.keys(mons);
       let base = S.FIRST.includes(m.base) ? m.base : S.FIRST[0];      // conta nova só começa com uma das cinco do carrossel
-      const was = old && S.SPECIES[old.base] ? S.rootOf(old.base) : null;      // a criatura em uso pode ter sido salva já evoluída
-      if (owned.length) base = mons[was] ? was : mons[m.base] ? m.base : owned[0];   // quem já tem acervo volta com a criatura que estava usando (e não ganha outra inicial)
+      if (owned.length) base = mons[old.base] ? old.base : mons[m.base] ? m.base : owned[0];   // quem já tem acervo volta com a criatura que estava usando (e não ganha outra inicial)
       const mon = mons[base] ??= { level: 1, xp: 0 };
       const level = mon.level, sp = S.resolve(base, level);
       const battleArena = old && Number.isInteger(old.arena) ? Math.min(N_ARENAS - 1, Math.max(0, old.arena)) : 0;
@@ -1066,11 +1065,11 @@ wss.on('connection', ws => {
         if (!players.has(p.id)) return;
         p.st.captures++;
         markDex(p, w.sp, 2);
-        // a criatura entra no acervo pela forma básica da linha; capturada já evoluída, vem no nível mínimo daquela forma (senão viraria a forma básica)
-        const root = S.rootOf(w.sp), have = p.mons[root], isNew = !have, lvl = Math.max(w.level, S.minLevel(w.sp));
-        if (root !== p.base && (!have || have.level < lvl)) p.mons[root] = { level: lvl, xp: 0 };
+        // a criatura entra no acervo pela forma capturada, no nível em que estava; repetida, fica a de nível maior
+        const have = p.mons[w.sp], isNew = !have, lvl = w.level;
+        if (w.sp !== p.base && (!have || have.level < lvl)) p.mons[w.sp] = { level: lvl, xp: 0 };
         persist(p);
-        send(p.ws, { t: 'mons', mons: p.mons, got: w.sp, isNew, better: !isNew && root !== p.base && have.level < lvl });
+        send(p.ws, { t: 'mons', mons: p.mons, got: w.sp, isNew, better: !isNew && w.sp !== p.base && have.level < lvl });
         giveXp(p, Math.round((8 + 4 * w.level) * S.SPECIES[w.sp].xpk));
       }, 1600);
     } else if (m.t === 'species') {

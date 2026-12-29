@@ -18,12 +18,6 @@
   #card small { opacity: .85; }
   #pick { all: unset; cursor: pointer; pointer-events: auto; display: block; width: 100%; }
   #pick:hover b, #pick:focus-visible b { text-decoration: underline; }
-  #roster { display: none; pointer-events: auto; margin-top: 10px; border-top: 1px solid rgba(255,255,255,.25); padding-top: 6px; }
-  #roster.open { display: block; max-height: 48vh; overflow-y: auto; }
-  #roster button { all: unset; cursor: pointer; display: flex; justify-content: space-between; gap: 18px; width: 100%; box-sizing: border-box; padding: 6px 8px; border-radius: 7px; font-size: 14px; }
-  #roster button:hover, #roster button:focus-visible { background: rgba(255,255,255,.2); }
-  #roster button.on { background: rgba(110,224,110,.3); }
-  #roster button span { opacity: .8; font-size: 12px; }
   .bar { height: 8px; border-radius: 4px; background: rgba(255,255,255,.25); margin-top: 6px; overflow: hidden; }
   .bar i { display: block; height: 100%; width: 100%; background: #6ee06e; transition: width .2s; }
   /* XP: quatro esferas de vidro que enchem uma a uma até o próximo nível (cada uma vale um quarto do que falta) */
@@ -157,26 +151,57 @@
   #dexbtn { all: unset; position: fixed; top: 62px; right: 16px; cursor: pointer; color: #fff; font-size: 13px; padding: 7px 13px; border-radius: 10px;
             background: rgba(20,30,40,.62); border: 2px solid rgba(232,196,120,.6); text-shadow: 0 1px 3px rgba(0,0,0,.6); }
   #dexbtn:hover, #dexbtn:focus-visible { border-color: #fff; }
-  #dex { position: fixed; inset: 0; display: none; place-items: center; background: rgba(10,16,24,.55); z-index: 8; color: #f3ead6; }
-  #dex .dbox { width: min(860px, 94vw); height: min(560px, 88vh); display: grid; grid-template: auto 1fr / 250px 1fr; background: #1f2a2e; border: 2px solid #e8c478; border-radius: 16px; overflow: hidden; box-shadow: 0 12px 40px rgba(0,0,0,.5); }
-  #dex header { grid-column: 1 / 3; display: flex; align-items: center; gap: 14px; padding: 12px 18px; background: #2c3b3f; border-bottom: 1px solid rgba(232,196,120,.4); }
-  #dex header b { font-size: 20px; letter-spacing: .5px; } #dexcount { font-size: 13px; opacity: .85; flex: 1; }
-  #dexclose { all: unset; cursor: pointer; font-size: 18px; padding: 2px 8px; border-radius: 6px; } #dexclose:hover, #dexclose:focus-visible { background: rgba(255,255,255,.15); }
-  #dexlist { overflow-y: auto; padding: 8px; border-right: 1px solid rgba(232,196,120,.25); }
-  #dexlist button { all: unset; cursor: pointer; display: flex; gap: 8px; align-items: center; width: 100%; box-sizing: border-box; padding: 7px 9px; border-radius: 8px; font-size: 14px; }
-  #dexlist button:hover, #dexlist button:focus-visible { background: rgba(255,255,255,.1); }
-  #dexlist button.sel { background: rgba(232,196,120,.25); }
-  #dexlist button small { opacity: .6; width: 30px; } #dexlist button span { flex: 1; } #dexlist button.s0 span { opacity: .45; }
-  #dexlist button i { font-style: normal; font-size: 12px; color: #5ff0e0; } #dexlist button.s1 i { color: #c9c9c9; }
-  #dexinfo { overflow-y: auto; padding: 16px 20px; display: grid; grid-template-columns: 230px 1fr; gap: 18px; align-content: start; font-size: 14px; line-height: 1.5; }
-  #dexpv { position: relative; width: 230px; height: 230px; border-radius: 14px; background: radial-gradient(circle at 50% 65%, #40565c, #263438); }
-  #dexpv canvas { width: 230px; height: 230px; display: block; }
-  #dexq { position: absolute; inset: 0; display: none; place-items: center; font-size: 90px; font-weight: 700; opacity: .3; }
-  #dextext h2 { margin: 0; font-size: 24px; } #dextext .num { opacity: .6; font-size: 13px; }
-  #dextext .chip { display: inline-block; padding: 1px 10px; border-radius: 10px; background: rgba(232,196,120,.25); font-size: 12.5px; margin: 4px 4px 4px 0; }
-  #dextext p { margin: 8px 0; } #dextext h3 { margin: 14px 0 4px; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; opacity: .7; }
-  #dexmore { grid-column: 1 / 3; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 26px; }
-  #dexmore h3 { margin: 6px 0 4px; font-size: 13px; text-transform: uppercase; letter-spacing: 1px; opacity: .7; }
+  /* ---------- Bestiário: tela cheia, com a apresentação da criatura escolhida de um lado e a grade de cartões do outro ---------- */
+  #dex { position: fixed; inset: 0; display: none; grid-template-columns: minmax(270px, 36%) 1fr; background: #0a0e13; z-index: 8; color: #eef2f5; --tc: #3f8f4a; }
+  #dex, #dex * { touch-action: pan-y; }
+  #dexhero { position: relative; overflow-y: auto; padding: 18px 22px 20px; display: flex; flex-direction: column; gap: 10px; font-size: 14px; line-height: 1.5;
+             background: radial-gradient(130% 70% at 50% 0%, var(--tc) 0%, color-mix(in srgb, var(--tc) 40%, #0a0e13) 52%, #0a0e13 100%); transition: background .3s; }
+  #dexpv { align-self: center; width: min(100%, 440px, 54vh); aspect-ratio: 1; flex: none; filter: drop-shadow(0 14px 18px rgba(0,0,0,.45)); }
+  #dexpv canvas { width: 100%; height: 100%; display: block; } #dexpv canvas.shadow { filter: brightness(0) opacity(.55); }
+  #dextext h2 { margin: 0; font-size: 30px; line-height: 1.1; text-shadow: 0 2px 10px rgba(0,0,0,.4); } #dextext .num { opacity: .8; font-size: 12.5px; letter-spacing: 1px; text-transform: uppercase; }
+  #dextext p { margin: 8px 0 0; opacity: .92; } #dextext .chips { margin-top: 6px; }
+  .tchip { display: inline-block; padding: 1px 9px; border-radius: 6px; font-size: 11px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: #fff; margin: 2px 4px 2px 0; text-shadow: 0 1px 2px rgba(0,0,0,.4); }
+  .tchip.ink { color: #1a2028; text-shadow: none; }
+  .tchip.plain { background: rgba(255,255,255,.16); font-weight: 500; text-transform: none; letter-spacing: 0; }
+  #dexacts { display: grid; gap: 8px; } #dexacts[hidden] { display: none; }
+  #dexuse, #dexdet { font: inherit; cursor: pointer; border-radius: 10px; padding: 11px 14px; border: 2px solid transparent; color: #fff; }
+  #dexuse { background: #ffd84d; color: #1a1408; font-weight: 700; font-size: 16px; box-shadow: 0 8px 20px rgba(0,0,0,.35); } #dexuse:disabled { background: rgba(255,255,255,.16); color: #fff; font-weight: 500; cursor: default; box-shadow: none; }
+  #dexdet { background: rgba(10,14,19,.6); border-color: rgba(255,255,255,.2); font-size: 13.5px; padding: 8px 14px; } #dexdet[hidden] { display: none; }
+  #dexuse:not(:disabled):hover, #dexuse:focus-visible, #dexdet:hover, #dexdet:focus-visible { border-color: #fff; }
+  #dexmore { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 22px; font-size: 13px; } #dexmore[hidden] { display: none; }
+  #dexmore h3 { margin: 8px 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; opacity: .7; }
+  #dexmain { display: grid; grid-template-rows: auto 1fr auto; min-height: 0; min-width: 0; }
+  #dexbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 14px 18px 10px; }
+  #dexbar b { font-size: 18px; letter-spacing: .5px; } #dexcount { font-size: 12.5px; opacity: .75; flex: 1; min-width: 120px; }
+  #dexseg { display: flex; background: rgba(255,255,255,.08); border-radius: 9px; padding: 3px; }
+  #dexseg button { all: unset; cursor: pointer; padding: 6px 14px; border-radius: 7px; font-size: 13.5px; } #dexseg button.on { background: #7a3fe0; font-weight: 600; } #dexseg button:focus-visible { outline: 2px solid #fff; }
+  #dexfind { font: inherit; font-size: 13.5px; color: #fff; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.18); border-radius: 9px; padding: 7px 11px; width: 170px; user-select: text; -webkit-user-select: text; }
+  #dexfind::placeholder { color: rgba(255,255,255,.5); }
+  #dexclose { all: unset; cursor: pointer; font-size: 18px; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; background: rgba(255,255,255,.1); } #dexclose:hover, #dexclose:focus-visible { background: rgba(255,255,255,.25); }
+  #dexgrid { overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 12px; padding: 6px 18px 14px; align-content: start; }
+  #dexgrid > p { grid-column: 1 / -1; opacity: .7; text-align: center; margin: 30px 0; }
+  .dcard { all: unset; cursor: pointer; box-sizing: border-box; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 3px; padding: 8px 8px 10px; border-radius: 14px; text-align: center; border: 2px solid transparent; min-width: 0;
+           background: linear-gradient(180deg, #172230 0%, color-mix(in srgb, var(--tc, #334) 38%, #10161d) 100%); }
+  .dcard:hover, .dcard:focus-visible { border-color: rgba(255,255,255,.55); } .dcard.sel { border-color: #ffd84d; }
+  .dcard .dth { position: relative; width: 100%; aspect-ratio: 1; flex: none; } .dcard img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
+  .dcard.no { background: #1b2530; } .dcard.no img { filter: brightness(0) opacity(.6); } .dcard.no b { opacity: .6; }
+  .dcard > div:not(.dth) { display: flex; justify-content: center; gap: 3px; max-width: 100%; overflow: hidden; min-height: 15px; flex: none; } .dcard small { flex: none; }
+  .dcard b { font-size: 14px; line-height: 1.3; min-height: 1.3em; flex: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .dcard small { font-size: 11.5px; opacity: .75; }
+  .dcard.use small { color: #7df08a; opacity: 1; font-weight: 600; } .dcard .tchip { font-size: 9.5px; padding: 0 6px; margin: 0; white-space: nowrap; flex: none; }
+  #dexnav { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 18px 12px; font-size: 13px; }
+  #dexnav button { font: inherit; color: #fff; cursor: pointer; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.2); border-radius: 9px; padding: 7px 16px; } #dexnav button:disabled { opacity: .35; cursor: default; }
+  #dexnav button:not(:disabled):hover { border-color: #ffd84d; }
+  @media (max-height: 560px), (max-width: 900px) {
+    #dex { grid-template-columns: minmax(210px, 32%) 1fr; } #dexhero { padding: 10px 14px 12px; gap: 6px; font-size: 12.5px; } #dexpv { width: min(100%, 50vh, 260px); }
+    #dextext h2 { font-size: 21px; } #dexuse { padding: 8px 10px; font-size: 14px; } #dexdet { padding: 6px 10px; font-size: 12px; } #dexmore { grid-template-columns: 1fr; font-size: 12px; }
+    #dexbar { padding: 8px 12px 6px; gap: 6px 10px; flex-wrap: nowrap; } #dexbar b { font-size: 15px; flex: 1; } #dexcount { display: none; } #dexseg button { padding: 5px 10px; font-size: 12.5px; } #dexfind { width: 0; flex: 1 1 90px; max-width: 160px; min-width: 70px; padding: 5px 9px; } #dexclose { width: 32px; height: 32px; flex: none; }
+    #dexgrid { grid-template-columns: repeat(auto-fill, minmax(84px, 1fr)); gap: 7px; padding: 4px 12px 10px; } .dcard { padding: 3px 4px 6px; border-radius: 10px; gap: 1px; } .dcard b { font-size: 11.5px; } .dcard small { font-size: 10px; }
+    .dcard .dth { aspect-ratio: 1.15; } .dcard .tchip { font-size: 8px; padding: 0 4px; letter-spacing: 0; } .dcard > div:not(.dth) { gap: 2px; min-height: 13px; }
+    #dexnav { padding: 5px 12px 8px; } #dexnav button { padding: 5px 12px; }
+  }
+  @media (max-width: 640px) and (orientation: portrait) {      /* em pé: a apresentação em cima e a grade embaixo */
+    #dex { grid-template-columns: 1fr; grid-template-rows: auto 1fr; } #dexhero { max-height: 50vh; } #dexpv { width: min(70%, 27vh); } #dexbar b { display: none; }
+  }
   .stat { display: grid; grid-template-columns: 62px 1fr 30px; align-items: center; gap: 8px; font-size: 13px; }
   .stat .bar { margin: 0; background: rgba(255,255,255,.15); } .stat .bar i { background: #e8c478; }
   .tag { position: fixed; left: 0; top: 0; color: #fff; font-size: 12px; text-align: center; white-space: nowrap; pointer-events: none; text-shadow: 0 1px 2px #000; will-change: transform; }
@@ -317,7 +342,6 @@
   <div class="row"><span>XP</span><span id="xptxt"></span></div>
   <div id="xpnext"></div>
   <div class="row"><span>Vidas nesta arena</span><span id="lives"></span></div>
-  <div id="roster"></div>
 </div>
 <div id="zone" class="hud"></div>
 <div id="round" class="hud panel"></div>
@@ -340,11 +364,22 @@
 <div id="quick"><label>Volume <input type="range" id="qVol" min="0" max="1" step="0.05"></label>
   <label>Transparência dos controles <input type="range" id="qPad" min="0.2" max="1" step="0.05"></label>
   <div class="zm"><span>Zoom</span><span><button id="qZoomOut">−</button> <button id="qZoomIn">+</button></span></div></div>
-<div id="dex"><div class="dbox">
-  <header><b>Bestiário de Feralis</b><span id="dexcount"></span><button id="dexclose" title="Fechar">✕</button></header>
-  <div id="dexlist"></div>
-  <div id="dexinfo">
-    <div id="dexpv"><canvas id="dexcanvas" width="230" height="230"></canvas><div id="dexq">?</div></div>
+<div id="dex">
+  <div id="dexhero">
+    <div id="dexpv"><canvas id="dexcanvas" width="480" height="480"></canvas></div>
+    <div id="dextext"></div>
+    <div id="dexacts"><button id="dexuse"></button><button id="dexdet">Mais detalhes</button></div>
+    <div id="dexmore" hidden></div>
+  </div>
+  <div id="dexmain">
+    <div id="dexbar"><b>Bestiário</b><span id="dexcount"></span>
+      <div id="dexseg"><button data-f="all">Todos</button><button data-f="own">Capturados</button></div>
+      <input id="dexfind" type="search" placeholder="Buscar por nome ou nº" autocomplete="off">
+      <button id="dexclose" title="Fechar">✕</button></div>
+    <div id="dexgrid"></div>
+    <div id="dexnav"><button id="dexprev">‹ Anterior</button><span id="dexpage"></span><button id="dexnext">Próxima ›</button></div>
+  </div>
+</div>
     <div id="dextext"></div>
     <div id="dexmore"></div>
   </div>
@@ -1889,7 +1924,7 @@ const handlers = {
   dex(m) {
     my.dex = m.dex || {};
     if (m.sp) log(`Bestiário: ${S.SPECIES[m.sp].name} ${m.st === 2 ? 'registrado por completo' : 'avistado pela primeira vez'}`);
-    if (dexOpen) { renderDexList(); if (m.sp === dexSel) showDex(dexSel); }
+    if (dexOpen) renderDex();
   },
   capstart(m) {
     const e = ents.get(m.tgt); if (!e || e.cap) return;
@@ -2049,19 +2084,8 @@ function connect(name) {
 }
 
 // ---------- tela inicial e troca de criatura ----------
-const rosterEl = $('roster');
-function markRoster() {
-  rosterEl.textContent = '';
-  for (const id of Object.keys(my.mons)) {
-    const mon = my.mons[id], form = S.SPECIES[S.resolve(id, mon.level)];
-    const b = document.createElement('button'); b.dataset.id = id;
-    b.innerHTML = `${form.name} <span>Nv. ${mon.level} · ${form.type}</span>`;
-    b.classList.toggle('on', id === myBase);
-    b.addEventListener('click', () => { rosterEl.classList.remove('open'); if (id !== myBase) { myBase = id; rememberLast(id); sendMsg({ t: 'species', id }); } });
-    rosterEl.appendChild(b);
-  }
-}
-$('pick').addEventListener('click', () => { rosterEl.classList.toggle('open'); $('pick').blur(); });
+function markRoster() { if (dexOpen) renderDex(); }      // acervo, nível ou criatura em uso mudaram: o Bestiário aberto acompanha
+$('pick').addEventListener('click', () => { $('pick').blur(); openDex(true, 'own'); });
 const nick = $('nick');
 try { nick.value = localStorage.getItem('feralis-nome') || ''; } catch {}
 if (location.protocol === 'file:') {
@@ -2319,45 +2343,69 @@ const DEX_TEXT = {
   alien: 'Ninguém sabe de onde veio. Inclina a cabeça e imita os sons que ouve, sempre meio segundo atrasado.',
 };
 const DEX_IDS = Object.keys(S.SPECIES), TYPES = Object.keys(S.MOVES);
-const dexEl = $('dex'), dexList = $('dexlist'), dexText = $('dextext'), dexMore = $('dexmore');
-let dexOpen = false, dexSel = DEX_IDS[0], pv3 = null;
+const dexEl = $('dex'), dexGrid = $('dexgrid'), dexText = $('dextext'), dexMore = $('dexmore');
+const DEX_PAGE = 24, hex = n => '#' + n.toString(16).padStart(6, '0'), typeColor = t => hex((EL[t] && (EL[t].c[2] ?? EL[t].c[0])) ?? 0x55606c);
+const typeInk = t => { const c = (EL[t] && (EL[t].c[2] ?? EL[t].c[0])) ?? 0x55606c; return (c >> 16) * 0.3 + (c >> 8 & 255) * 0.59 + (c & 255) * 0.11 > 170 ? ' ink' : ''; };      // tipo de cor clara: letra escura
+const typeChips = sp => sp.types.map(t => `<span class="tchip${typeInk(t)}" style="background:${typeColor(t)}">${t}</span>`).join('');
+let dexOpen = false, dexSel = null, dexFilter = 'all', dexPage = 0, dexQuery = '', dexItems = [], pv3 = null;
 const dexNo = id => String(S.RECORDS[id].num ?? S.RECORDS[id].dex).padStart(3, '0'), dexNum = id => 'Nº ' + dexNo(id);
-function openDex(on) {
+function openDex(on, filter) {
   dexOpen = on && joined;
   dexEl.style.display = dexOpen ? 'grid' : 'none';
-  if (dexOpen) { keys.clear(); renderDexList(); showDex(dexSel); }
+  if (!dexOpen) { thumbGen++; return; }
+  keys.clear();
+  if (filter) dexFilter = filter;
+  dexSel = 'o:' + myBase; dexPage = 0; dexQuery = $('dexfind').value = '';
+  renderDex();
 }
-function renderDexList() {
-  dexList.textContent = '';
-  let seen = 0, got = 0;
-  for (const id of DEX_IDS) {
-    const st = my.dex[id] || 0; if (st) seen++; if (st === 2) got++;
-    const b = document.createElement('button'); b.dataset.id = id;
-    b.className = 's' + st + (id === dexSel ? ' sel' : '');
-    b.innerHTML = `<small>${dexNo(id)}</small><span>${st ? S.SPECIES[id].name : '???'}</span><i>${st === 2 ? '◆' : st === 1 ? '○' : ''}</i>`;
-    b.addEventListener('click', () => showDex(id));
-    dexList.appendChild(b);
-  }
-  for (const id of S.PENDING) {                            // cadastrados na biblioteca, mas ainda sem modelo 3D integrado
-    const b = document.createElement('button'); b.className = 's0'; b.disabled = true; b.title = 'Cadastrado na biblioteca; modelo 3D pendente';
-    b.innerHTML = `<small>${dexNo(id)}</small><span>${S.RECORDS[id].name}</span><i>modelo pendente</i>`;
-    dexList.appendChild(b);
-  }
-  $('dexcount').textContent = `Avistados ${seen} / ${DEX_IDS.length} · Registrados ${got} / ${DEX_IDS.length}`;
+// Itens da grade: primeiro as criaturas do acervo (a em uso na frente), depois as demais espécies, na ordem do registro.
+function dexEntries() {
+  const own = Object.keys(my.mons).filter(k => S.SPECIES[k]).map(k => ({ key: 'o:' + k, own: k, sp: S.resolve(k, my.mons[k].level), level: my.mons[k].level }));
+  own.sort((a, b) => (b.own === myBase) - (a.own === myBase) || b.level - a.level);
+  let list = own;
+  if (dexFilter === 'all') { const has = new Set(own.map(e => e.sp)); list = own.concat(DEX_IDS.filter(id => !has.has(id)).map(id => ({ key: 's:' + id, sp: id }))); }
+  const q = dexQuery.trim().toLowerCase();
+  return q ? list.filter(e => dexNo(e.sp).includes(q) || ((e.own || my.dex[e.sp]) && S.SPECIES[e.sp].name.toLowerCase().includes(q))) : list;
 }
-function showDex(id) {
-  dexSel = id;
-  for (const b of dexList.children) b.classList.toggle('sel', b.dataset.id === id);
-  const st = my.dex[id] || 0, sp = S.SPECIES[id];
-  setPreview(st ? id : null);
-  if (!st) {
-    dexText.innerHTML = `<div class="num">${dexNum(id)}</div><h2>???</h2><p>Ainda não avistado. Explore o mundo para encontrar esta criatura.</p>`;
-    dexMore.innerHTML = ''; return;
+function renderDex() {
+  dexItems = dexEntries();
+  let seen = 0, got = 0; for (const id of DEX_IDS) { const st = my.dex[id] || 0; if (st) seen++; if (st === 2) got++; }
+  $('dexcount').textContent = `${Object.keys(my.mons).length} no acervo · ${got} de ${DEX_IDS.length} registradas`;
+  for (const b of $('dexseg').children) b.classList.toggle('on', b.dataset.f === dexFilter);
+  const pages = Math.max(1, Math.ceil(dexItems.length / DEX_PAGE)); dexPage = Math.max(0, Math.min(pages - 1, dexPage));
+  $('dexpage').textContent = `Página ${dexPage + 1} de ${pages}`; $('dexprev').disabled = dexPage === 0; $('dexnext').disabled = dexPage >= pages - 1;
+  if (!dexItems.some(e => e.key === dexSel)) dexSel = dexItems.length ? dexItems[0].key : null;
+  dexGrid.textContent = ''; thumbGen++;
+  if (!dexItems.length) dexGrid.innerHTML = `<p>${dexQuery ? 'Nenhuma criatura encontrada com esse nome ou número.' : 'Seu acervo está vazio.'}</p>`;
+  for (const e of dexItems.slice(dexPage * DEX_PAGE, (dexPage + 1) * DEX_PAGE)) {
+    const sp = S.SPECIES[e.sp], st = e.own ? 2 : my.dex[e.sp] || 0, b = document.createElement('button');
+    b.className = 'dcard' + (st === 2 ? '' : ' no') + (e.own && e.own === myBase ? ' use' : '') + (e.key === dexSel ? ' sel' : ''); b.dataset.key = e.key;
+    b.style.setProperty('--tc', typeColor(sp.type));
+    b.innerHTML = `<div class="dth"><img alt="" draggable="false"></div><b>${st ? sp.name : '???'}</b><div>${st ? typeChips(sp) : ''}</div>
+      <small>${e.own ? (e.own === myBase ? 'Em uso · ' : '') + 'Nv. ' + e.level : st === 2 ? 'Registrado · fora do acervo' : st === 1 ? 'Avistado' : dexNum(e.sp)}</small>`;
+    paintThumb(b.querySelector('img'), e.sp);
+    b.addEventListener('click', () => showDex(e.key));
+    dexGrid.appendChild(b);
   }
-  dexText.innerHTML = `<div class="num">${dexNum(id)} · ${st === 2 ? '◆ registrado' : '○ avistado'}</div><h2>${sp.name}</h2>
-    ${sp.legend ? `<span class="chip" style="background:#6a4a12;color:#ffe9a8">★ ${S.RARITY[sp.legend]}</span>` : ''}<span class="chip">Tipo ${sp.types.join(' / ')}</span><span class="chip">${S.HABITATS[sp.hab || 'land']}</span>${sp.zone ? `<span class="chip">${S.ZONES[sp.zone]}</span>` : ''}<span class="chip">${sp.h.toFixed(1)} m</span>${sp.kg ? `<span class="chip">${sp.kg} kg</span>` : ''}<p>${S.RECORDS[id].description || DEX_TEXT[id] || ''}</p><p id="dexasset" style="font-size:11px;opacity:.6"></p>`;
-  paintAsset(id);
-  if (st < 2) { dexMore.innerHTML = '<p style="grid-column:1/3;opacity:.75">Capture ou evolua uma criatura desta espécie para revelar atributos, ataques e evolução.</p>'; return; }
+  showDex(dexSel);
+}
+// Apresentação da criatura escolhida: miniatura 3D girando, dados e o botão de usar (só para as do acervo).
+function showDex(key) {
+  dexSel = key;
+  for (const b of dexGrid.children) b.classList.toggle('sel', b.dataset.key === key);
+  const e = dexItems.find(x => x.key === key), acts = $('dexacts'), use = $('dexuse'), det = $('dexdet');
+  if (!e) { setPreview(null); dexText.innerHTML = '<h2>Bestiário</h2><p>Nenhuma criatura para mostrar.</p>'; acts.hidden = true; dexMore.hidden = true; return; }
+  const id = e.sp, sp = S.SPECIES[id], st = e.own ? 2 : my.dex[id] || 0;
+  dexEl.style.setProperty('--tc', st ? typeColor(sp.type) : '#3a4654');
+  setPreview(id); $('dexcanvas').classList.toggle('shadow', !st);
+  const mon = e.own && my.mons[e.own], next = mon && sp.evolves;
+  dexText.innerHTML = !st ? `<div class="num">${dexNum(id)}</div><h2>???</h2><p>Ainda não avistado. Explore o mundo para encontrar esta criatura.</p>`
+    : `<div class="num">${dexNum(id)} · ${e.own ? (e.own === myBase ? 'em uso' : 'no seu acervo') : st === 2 ? 'registrado' : 'avistado'}</div><h2>${sp.name}</h2>
+    <div class="chips">${sp.legend ? `<span class="tchip" style="background:#8a6312">★ ${S.RARITY[sp.legend]}</span>` : ''}${typeChips(sp)}<span class="tchip plain">${S.HABITATS[sp.hab || 'land']}</span><span class="tchip plain">${sp.h.toFixed(1)} m</span>${sp.kg ? `<span class="tchip plain">${sp.kg} kg</span>` : ''}${mon ? `<span class="tchip plain">Nv. ${mon.level}</span>` : ''}</div>
+    ${mon ? `<p><b>${next ? `Evolui para ${S.SPECIES[next].name} no nível ${sp.evolveAt}` : 'Forma final'}</b></p>` : ''}<p>${S.RECORDS[id].description || DEX_TEXT[id] || ''}</p>`;
+  acts.hidden = !st; use.hidden = !e.own; det.hidden = st < 2;
+  if (e.own) { const on = e.own === myBase; use.disabled = on; use.textContent = on ? `${sp.name} está em uso` : `Usar — ${sp.name}`; use.onclick = on ? null : () => useMon(e.own); }
+  if (st < 2) { dexMore.hidden = true; dexMore.innerHTML = ''; if (st) { acts.hidden = false; use.hidden = true; det.hidden = true; dexMore.hidden = false; dexMore.innerHTML = '<p style="grid-column:1/-1;opacity:.8;margin:0">Capture ou evolua uma criatura desta espécie para revelar atributos, ataques e evolução.</p>'; } return; }
   const strong = TYPES.filter(t => S.typeMult(sp.type, t) > 1), weak = TYPES.filter(t => S.typeMultSp(t, id) > 1);
   const stat = (n, val, max) => `<div class="stat"><span>${n}</span><div class="bar"><i style="width:${Math.min(100, val / max * 100)}%"></i></div><span>${val}</span></div>`;
   const line = []; for (let s = S.rootOf(id); s; s = S.SPECIES[s].evolves) line.push(s);
@@ -2368,37 +2416,88 @@ function showDex(id) {
       <h3>Vantagens</h3><div>Forte contra: ${strong.join(', ') || 'nenhum tipo'}</div><div>Fraco contra: ${weak.join(', ') || 'nenhum tipo'}</div></div>
     <div><h3>Ataques</h3>${S.MOVES[sp.type].map((n, i) => `<div>${n} <small style="opacity:.65">· Nv. ${S.SLOTS[i].unlock}</small></div>`).join('')}
       <h3>Evolução</h3><div>${evo}</div></div>`;
+  det.textContent = dexMore.hidden ? 'Mais detalhes' : 'Menos detalhes';
+}
+function useMon(k) {                                     // põe em campo uma criatura do acervo e volta ao jogo
+  if (!my.mons[k] || k === myBase) return;
+  if (me && me.dead) return log('Espere voltar ao jogo para trocar de criatura.');
+  myBase = k; rememberLast(k); sendMsg({ t: 'species', id: k }); openDex(false);
+}
+$('dexdet').addEventListener('click', () => { dexMore.hidden = !dexMore.hidden; $('dexdet').textContent = dexMore.hidden ? 'Mais detalhes' : 'Menos detalhes'; });
+for (const b of $('dexseg').children) b.addEventListener('click', () => { dexFilter = b.dataset.f; dexPage = 0; renderDex(); });
+$('dexfind').addEventListener('input', () => { dexQuery = $('dexfind').value; dexPage = 0; renderDex(); });
+$('dexprev').addEventListener('click', () => { dexPage--; renderDex(); dexGrid.scrollTop = 0; });
+$('dexnext').addEventListener('click', () => { dexPage++; renderDex(); dexGrid.scrollTop = 0; });
+// Miniaturas dos cartões: a imagem pronta em assets/thumbs, se existir; senão, o modelo 3D é desenhado uma vez numa tela fora da página.
+const thumbs = new Map(), THUMB_DIR = 'assets/thumbs/';
+let thumb3 = null, thumbChain = Promise.resolve(), thumbGen = 0;
+function paintThumb(img, id) {
+  const draw = () => renderThumb(id, thumbGen).then(u => { if (u && img.isConnected) img.src = u; });
+  const got = thumbs.get(id);
+  if (typeof got === 'string') img.src = got;
+  else if (got === false) draw();
+  else { img.onerror = () => { img.onerror = null; thumbs.set(id, false); draw(); }; img.onload = () => { if (!thumbs.get(id)) thumbs.set(id, img.src); }; img.src = THUMB_DIR + id + '.webp'; }
+}
+function renderThumb(id, gen = thumbGen, size = 192) {     // uma por vez; as pedidas para uma página que já saiu da tela são puladas
+  const p = thumbChain.then(async () => {
+    if (typeof thumbs.get(id) === 'string') return thumbs.get(id);
+    if (gen !== thumbGen) return null;
+    if (!thumb3) {
+      const c = document.createElement('canvas'), r = new THREE.WebGLRenderer({ canvas: c, antialias: true, alpha: true, preserveDrawingBuffer: true });
+      const sc = new THREE.Scene(), d = new THREE.DirectionalLight(0xffffff, 1.8);
+      d.position.set(2, 4, 3); sc.add(new THREE.HemisphereLight(0xffffff, 0x667788, 1.5), d);
+      thumb3 = { c, r, sc, cam: new THREE.PerspectiveCamera(35, 1, 0.1, 50) };
+    }
+    const inst = await makeInstance(id).catch(() => null); if (!inst) return null;
+    thumb3.r.setPixelRatio(1); thumb3.r.setSize(size, size, false);
+    thumb3.sc.add(inst.root); setLoco(inst, 'idle'); inst.update(0.016); inst.root.rotation.y = 0.45;
+    frameBox(thumb3.cam, inst.root, S.SPECIES[id].h, false);
+    thumb3.r.render(thumb3.sc, thumb3.cam);
+    const url = thumb3.c.toDataURL('image/webp', 0.86);
+    creatures.disposeInstance(inst);
+    thumbs.set(id, url); return url;
+  });
+  thumbChain = p.catch(() => null); return p;
+}
+// Enquadra a câmera na caixa real do modelo (já na pose de espera), para a criatura ocupar o quadro seja qual for o tamanho ou a pose.
+const fbBox = new THREE.Box3(), fbSize = new THREE.Vector3(), fbMid = new THREE.Vector3();
+function frameBox(cam, root, h, spins) {
+  root.updateMatrixWorld(true);
+  root.traverse(o => { if (o.isSkinnedMesh) o.computeBoundingBox(); });
+  fbBox.setFromObject(root);
+  if (fbBox.isEmpty() || !isFinite(fbBox.min.x + fbBox.max.x)) return frameCreature(cam, h, 0);
+  fbBox.getSize(fbSize); fbBox.getCenter(fbMid);
+  const wide = spins ? Math.max(fbSize.x, fbSize.z) : Math.max(fbSize.x, fbSize.z * 0.6), span = Math.max(fbSize.y, wide, 0.2);
+  // na apresentação (spins) a criatura enche o quadro: todas aparecem do mesmo tamanho na tela, seja qual for o tamanho real
+  const dist = span / 2 / Math.tan(cam.fov * Math.PI / 360) * (spins ? 1.02 : 1.12) + (spins ? wide * 0.3 : fbSize.z / 2);
+  if (spins) { fbMid.x = 0; fbMid.z = 0; }                 // a miniatura giratória roda em torno do próprio eixo
+  cam.position.set(fbMid.x, fbMid.y + span * 0.12, fbMid.z + dist); cam.lookAt(fbMid);
+  cam.near = Math.max(0.05, dist / 50); cam.far = dist * 6 + 20; cam.updateProjectionMatrix();
 }
 async function setPreview(id) {                           // miniatura 3D girando
   if (!pv3) {
     const r = new THREE.WebGLRenderer({ canvas: $('dexcanvas'), antialias: Q.aa, alpha: true });
-    r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.setSize(230, 230, false);
+    r.setPixelRatio(1); r.setSize(480, 480, false);
     const sc = new THREE.Scene(), d = new THREE.DirectionalLight(0xffffff, 1.8);
     d.position.set(2, 4, 3); sc.add(new THREE.HemisphereLight(0xffffff, 0x667788, 1.5), d);
-    pv3 = { r, sc, cam: new THREE.PerspectiveCamera(35, 1, 0.1, 50), inst: null, tok: 0 };
+    pv3 = { r, sc, cam: new THREE.PerspectiveCamera(35, 1, 0.1, 50), inst: null, tok: 0, id: null };
   }
+  if (pv3.id === id && id) return;
+  pv3.id = id;
   const tok = ++pv3.tok;
   if (pv3.inst) { creatures.disposeInstance(pv3.inst); pv3.inst = null; }
-  $('dexq').style.display = id ? 'none' : 'grid';
   if (!id) return;
   const inst = await makeInstance(id).catch(e => modelFailed(id, e));
-  if (tok !== pv3.tok) return;
+  if (tok !== pv3.tok) { creatures.disposeInstance(inst); return; }
   pv3.inst = inst; pv3.sc.add(inst.root); setLoco(inst, 'idle');
-  frameCreature(pv3.cam, S.SPECIES[id].h, inst.fit);
-  if (dexSel === id) paintAsset(id);
-}
-function paintAsset(id) {                                 // origem, licença e estado do modelo (dados do registro + carregador)
-  const r = S.RECORDS[id], st = creatures.stateOf(id), el = $('dexasset');
-  if (!el || !r) return;
-  const state = { idle: 'não carregado', loading: 'carregando…', ready: 'carregado', error: 'falhou: ' + st.error }[st.state];
-  el.textContent = `Modelo 3D: ${r.model.file} · ${state}` + (st.clips ? ` · ${st.clips.length} animações${st.mapped.length ? '' : st.bones ? ' (esqueleto animado por procedimento)' : ' (movimento procedural, sem ossos reconhecidos)'} · ${st.tris.toLocaleString('pt-BR')} triângulos${st.tris > 40000 ? ' (pesado: sem sombra)' : ''} · ${st.textured}/${st.mats} materiais com textura${st.fixes.length ? ' · ajustes: ' + st.fixes.join(', ') : ''}` : '') + ` · Fonte: ${r.source.author} (${r.source.license})`;
+  inst.update(0.016); frameBox(pv3.cam, inst.root, S.SPECIES[id].h, true);
 }
 function updateDex(dt) {
   if (!dexOpen || !pv3) return;
   if (pv3.inst) { pv3.inst.update(dt); pv3.inst.root.rotation.y += dt * 0.8; }
   pv3.r.render(pv3.sc, pv3.cam);
 }
-$('dexbtn').addEventListener('click', () => { $('dexbtn').blur(); openDex(!dexOpen); });
+$('dexbtn').addEventListener('click', () => { $('dexbtn').blur(); openDex(!dexOpen, 'all'); });
 $('dexclose').addEventListener('click', () => openDex(false));
 dexEl.addEventListener('pointerdown', e => { if (e.target === dexEl) openDex(false); });
 
@@ -2499,6 +2598,7 @@ addEventListener('keydown', e => {
   if (!joined) return;
   if ($('onb').classList.contains('show')) { if (e.code === 'Escape') endOnb(); else if (e.code === 'Enter' || e.code === 'Space') $('onbNext').click(); return; }
   if (menuOpen) { if (e.code === 'Escape') closeHome(); return; }
+  if (dexOpen) { if (e.code === 'Escape' || (e.code === 'KeyB' && !e.repeat && e.target.tagName !== 'INPUT')) openDex(false); return; }      // Bestiário aberto: o jogo não recebe teclas
   if (BM.open) { if (e.code === 'Escape' || e.code === 'KeyM') openMap(false); return; }
   if (e.code === 'KeyM' && !e.repeat) return openMap(true);
   keys.add(e.code);
@@ -2797,6 +2897,9 @@ if (new URLSearchParams(location.search).has('debug')) window.feralisDebug = {
   probe: () => { const i = me.inst, r = i.root, g = r.children[0]; let leg = null, wing = null; g.traverse(o => { if (o.isBone && !leg && /thigh/i.test(o.name)) leg = o; if (o.isBone && !wing && /feeler|wing/i.test(o.name)) wing = o; });
     const f = v => +v.toFixed(3); return { x: f(state.x), z: f(state.z), y: f(state.y), mx: f(me.x), mz: f(me.z), ry: f(r.position.y), rx: f(r.rotation.x), gy: f(g.position.y), grx: f(g.rotation.x), leg: leg ? f(leg.quaternion.x) : null, wing: wing ? f(wing.quaternion.z) : null, loco: i.proc.loco, cur: i.cur?.getClip().name || null, mode: state.mode, sp: me.species }; },
   lockOf: () => lock ? lock.id : null,
+  thumb: (id, size) => renderThumb(id, thumbGen, size),
+  release: () => { releaseModels(); thumbs.clear(); },
+  dex: (on, f) => { openDex(on, f); return dexItems.length; },
   lock: id => { setLock(id ? ents.get(id) || null : null); return lock ? { id: lock.id, hp: lock.hp, x: lock.x, z: lock.z, d: Math.hypot(lock.x - state.x, lock.z - state.z), chase: !!chase } : { chase: !!chase }; },
   near: skip => { let out = []; for (const e of ents.values()) { if (e === me || e.dead || !e.group.visible || e.id === skip) continue; const p = toScreen(e.x, e.y + S.SPECIES[e.species].h / 2, e.z); if (p && p[0] > 300 && p[0] < innerWidth - 200 && p[1] > 120 && p[1] < innerHeight - 140) out.push([Math.hypot(e.x - state.x, e.z - state.z), e.id, Math.round(p[0]), Math.round(p[1])]); } out.sort((a, b) => a[0] - b[0]); return out[0] || null; },
   yaw: (v, p) => { cam.yaw = v; if (p != null) cam.pitch = p; },
