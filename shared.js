@@ -525,7 +525,70 @@
   // Elenco base: as arenas em que a linha aparece como selvagem também contam como região de origem (para todas as formas).
   for (const id of Object.keys(SPECIES)) for (let b = 0; b < BATTLE; b++) if (ARENAS[b].pool.includes(rootOf(id)) && !SPECIES[id].homes.includes(b)) SPECIES[id].homes.push(b);
 
-  const F = { WORLD, LIMIT, SPAWN, MAX_LIVES, ARENAS, BATTLE, OPEN, limitOf, biomeW, biomeAt, setArena, waterY, heightA, groundYA, arenaMult, flora, floraChunk, CHUNK, FOOD, FRUIT_TREES, lerp, smooth, height, groundY,
+  // ---------- itens: o que um selvagem derrotado deixa cair, além das moedas ----------
+  // Há itens universais (caem de qualquer selvagem) e, para cada tipo, um material bruto (comum) e uma gema (rara).
+  // Tudo vai para o Baú da conta. shape é o desenho do ícone; os universais trazem a própria cor, os de tipo usam a cor do tipo.
+  const RARITIES = { common: 'Comum', uncommon: 'Incomum', rare: 'Raro', epic: 'Épico' };
+  const ITEMS = {
+    'pedra-bruta':       { name: 'Pedra Bruta',          shape: 'stone',   rar: 'common',   col: 0x8c8f86 },
+    'fragmento-cristal': { name: 'Fragmento de Cristal', shape: 'crystal', rar: 'common',   col: 0xa9c7d8 },
+    'pepita-ouro':       { name: 'Pepita de Ouro',       shape: 'nugget',  rar: 'uncommon', col: 0xe8b93a },
+    'gema-prismatica':   { name: 'Gema Prismática',      shape: 'gem',     rar: 'rare',     col: 0xd77bff },
+    'nucleo-lendario':   { name: 'Núcleo Lendário',      shape: 'core',    rar: 'epic',     col: 0xffc94d },
+  };
+  // tipo -> [material bruto, gema], cada um como [id, nome, desenho]
+  const TYPE_DROPS = {
+    'Fogo':     [['pedra-fogo', 'Pedra do Fogo', 'stone'],              ['gema-lava', 'Gema de Lava']],
+    'Gelo':     [['cristal-gelo', 'Cristal de Gelo', 'crystal'],        ['gema-glacial', 'Gema Glacial']],
+    'Elétrico': [['cristal-eletrico', 'Cristal Elétrico', 'crystal'],   ['gema-trovao', 'Gema do Trovão']],
+    'Água':     [['pedra-mare', 'Pedra da Maré', 'stone'],              ['gema-abissal', 'Gema Abissal']],
+    'Planta':   [['ambar-bruto', 'Âmbar Bruto', 'nugget'],              ['gema-seiva', 'Gema de Seiva']],
+    'Terra':    [['geodo-terroso', 'Geodo Terroso', 'stone'],           ['gema-terra', 'Gema da Terra']],
+    'Voador':   [['cristal-vento', 'Cristal do Vento', 'crystal'],      ['gema-ceu', 'Gema do Céu']],
+    'Veneno':   [['cristal-toxico', 'Cristal Tóxico', 'crystal'],       ['gema-peconha', 'Gema Peçonhenta']],
+    'Fantasma': [['fragmento-espectral', 'Fragmento Espectral', 'crystal'], ['gema-alma', 'Gema da Alma']],
+    'Sombra':   [['pedra-sombria', 'Pedra Sombria', 'stone'],           ['gema-eclipse', 'Gema do Eclipse']],
+    'Psíquico': [['cristal-mental', 'Cristal Mental', 'crystal'],       ['gema-mente', 'Gema da Mente']],
+    'Neutro':   [['quartzo-bruto', 'Quartzo Bruto', 'stone'],           ['gema-pura', 'Gema Pura']],
+    'Inseto':   [['casulo-petrificado', 'Casulo Petrificado', 'nugget'], ['gema-enxame', 'Gema do Enxame']],
+    'Luta':     [['pedra-vigor', 'Pedra do Vigor', 'stone'],            ['gema-bravura', 'Gema da Bravura']],
+    'Metal':    [['minerio-ferro', 'Minério de Ferro', 'stone'],        ['gema-aco', 'Gema de Aço']],
+    'Dragão':   [['escama-fossil', 'Escama Fossilizada', 'nugget'],     ['gema-draconica', 'Gema Dracônica']],
+    'Fada':     [['cristal-encantado', 'Cristal Encantado', 'crystal'], ['gema-lunar', 'Gema Lunar']],
+  };
+  const TYPE_ITEMS = {};                             // tipo -> [id do material bruto, id da gema]
+  for (const [type, [raw, gem]] of Object.entries(TYPE_DROPS)) {
+    ITEMS[raw[0]] = { name: raw[1], shape: raw[2], rar: 'common', type };
+    ITEMS[gem[0]] = { name: gem[1], shape: 'gem', rar: 'rare', type };
+    TYPE_ITEMS[type] = [raw[0], gem[0]];
+  }
+  const ITEM_MAX = 9999;                             // quanto de cada item cabe no Baú
+  // Sorteia o que um selvagem derrotado deixa cair: lista de [id, quantidade], muitas vezes vazia.
+  // Universais: Pedra Bruta 30%, Fragmento de Cristal 14%, Pepita de Ouro 5%, Gema Prismática 1,2%.
+  // Do tipo do selvagem (com dois tipos, sorteia um): material bruto 32%; gema 3% + 0,4% por nível, até 12%.
+  // Lendário: sempre o Núcleo Lendário, uma Gema Prismática, a gema de cada tipo seu e de 2 a 4 materiais brutos.
+  function lootRoll(spId, level, legend, r = Math.random) {
+    const sp = SPECIES[spId], out = {}, add = (id, n = 1) => { out[id] = (out[id] || 0) + n; };
+    const types = (sp && (sp.types || [sp.type]) || []).filter(t => TYPE_ITEMS[t]);
+    const pick = () => TYPE_ITEMS[types[Math.floor(r() * types.length)]];
+    if (legend) {
+      add('nucleo-lendario'); add('gema-prismatica');
+      for (const t of types) add(TYPE_ITEMS[t][1]);
+      if (types.length) add(pick()[0], 2 + Math.floor(r() * 3));
+      return Object.entries(out);
+    }
+    if (r() < 0.30) add('pedra-bruta');
+    if (r() < 0.14) add('fragmento-cristal');
+    if (r() < 0.05) add('pepita-ouro');
+    if (r() < 0.012) add('gema-prismatica');
+    if (types.length) {
+      if (r() < 0.32) add(pick()[0]);
+      if (r() < Math.min(0.12, 0.03 + 0.004 * level)) add(pick()[1]);
+    }
+    return Object.entries(out);
+  }
+
+  const F = { ITEMS, TYPE_ITEMS, RARITIES, ITEM_MAX, lootRoll, WORLD, LIMIT, SPAWN, MAX_LIVES, ARENAS, BATTLE, OPEN, limitOf, biomeW, biomeAt, setArena, waterY, heightA, groundYA, arenaMult, flora, floraChunk, CHUNK, FOOD, FRUIT_TREES, lerp, smooth, height, groundY,
               BASIC, battleBonus, battlePerks, SPECIES, STARTERS, FIRST, LIBRARY, RECORDS, PENDING, register, HABITATS, RARITY, LAIR, lairOf, LEGENDS, ZONES, RELIEFS, reliefAt, homesOf, heightOfSize, envOf, zoneFit, typeMultSp, fbm, habitatOf, swims, flies, ceilOf, mediumAt, needsAir, airUse, AIR, sheetAt, lastSheet: () => lastSheet, ashBand, VOLCANO, volcanoNear, RIVER, LAKES, CAVE, CAVE_BIOMES, caveFloor, caveHead, caveBiome, caveSpace, caveMouth, MOUTH_CELL, AQ_DEPTH, findWater, SLOTS, MOVES, typeMult, maxHp, xpNeed, resolve, catchChance, rootOf, minLevel };
   root.FERALIS = F;
   if (typeof module !== 'undefined' && module.exports) module.exports = F;

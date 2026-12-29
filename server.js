@@ -79,7 +79,8 @@ async function flushDb() {
       const s = saved[name]; if (!s || !s.uid) continue;
       const js = JSON.stringify(s); if (js === last) continue;
       loaded.set(name, js);
-      try { await db('players?on_conflict=uid', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify([{ uid: s.uid, nick: name, data: s, updated_at: new Date().toISOString() }]) }); }
+      const { coins, ...data } = s;                            // as moedas têm coluna própria (players.coins); o resto do progresso vai em "data"
+      try { await db('players?on_conflict=uid', { method: 'POST', headers: { Prefer: 'resolution=merge-duplicates,return=minimal' }, body: JSON.stringify([{ uid: s.uid, nick: name, coins: Math.max(0, coins | 0), data, updated_at: new Date().toISOString() }]) }); }
       catch (e) { if (/23503/.test(e.message)) { loaded.delete(name); delete saved[name]; } else loaded.set(name, last); console.error('não gravei', name, '-', e.message); }      // 23503: a conta foi apagada no Supabase
     }
     if (tunQueue.length) {
@@ -97,10 +98,10 @@ if (DB) {
 async function loadAccount(u, nick) {
   if (loaded.has(nick) && saved[nick] && saved[nick].uid === u.id) return true;      // já está na memória (acabou de recarregar a página)
   const pat = encodeURIComponent(nick.replace(/[\\_%]/g, '\\$&'));
-  const [mine, same] = await Promise.all([db(`players?select=uid,nick,data&uid=eq.${u.id}`), db(`players?select=uid&nick=ilike.${pat}`)]);
+  const [mine, same] = await Promise.all([db(`players?select=uid,nick,data,coins&uid=eq.${u.id}`), db(`players?select=uid&nick=ilike.${pat}`)]);
   if (same.some(r => r.uid !== u.id) || (saved[nick] && saved[nick].uid && saved[nick].uid !== u.id)) return false;
   const row = mine[0];
-  if (row) { if (row.nick !== nick) { delete saved[row.nick]; loaded.delete(row.nick); } saved[nick] = { ...row.data, uid: u.id }; loaded.set(nick, row.nick === nick ? JSON.stringify(saved[nick]) : ''); }
+  if (row) { if (row.nick !== nick) { delete saved[row.nick]; loaded.delete(row.nick); } saved[nick] = { ...row.data, coins: row.coins | 0, uid: u.id }; loaded.set(nick, row.nick === nick ? JSON.stringify(saved[nick]) : ''); }
   else { delete saved[nick]; loaded.set(nick, ''); }
   return true;
 }
@@ -400,7 +401,7 @@ function persist(p) {
   // lugar onde o jogador está no Mundo Aberto: ao voltar ao jogo ele reaparece ali (derrotado, volta ao acampamento)
   if (p.arena === OPEN && !p.dead && num(p.x) && num(p.z)) p.openPos = { x: r1(p.x), z: r1(p.z), y: r1(p.y || 0), f: r2(p.f || 0) };
   else if (p.arena === OPEN && p.dead) p.openPos = null;
-  saved[p.name] = { base: p.base, mons: p.mons, dex: p.dex, arena: battleOf(p), lives: p.lives, titles: p.titles || 0, st: p.st, avatar: p.avatar, created: p.created, pos: p.openPos || null, uid: p.uid || undefined }; save();
+  saved[p.name] = { base: p.base, mons: p.mons, dex: p.dex, arena: battleOf(p), lives: p.lives, titles: p.titles || 0, coins: p.coins | 0, items: p.items || {}, st: p.st, avatar: p.avatar, created: p.created, pos: p.openPos || null, uid: p.uid || undefined }; save();
 }
 function markDex(p, sp, st) {
   if ((p.dex[sp] || 0) >= st) return;
@@ -607,7 +608,7 @@ function kill(tgt, by) {
   broadcastA(tgt.arena, { t: 'die', tgt: tgt.id, by: by.id });
   if (tgt.kind === 'wild') {
     tgt.respawnAt = now() + 8000;
-    if (by.kind === 'player') { by.st.kills++; shareXp(by, Math.round((10 + 6 * tgt.level) * S.SPECIES[tgt.sp].xpk)); }
+    if (by.kind === 'player') { by.st.kills++; shareXp(by, Math.round((10 + 6 * tgt.level) * S.SPECIES[tgt.sp].xpk)); giveCoins(by, coinDrop(tgt), tgt); giveLoot(by, S.lootRoll(tgt.sp, tgt.level, tgt.legend), tgt); }
   } else if (tgt.kind === 'rival') {
     by.ko = (by.ko || 0) + 1;
     if (by.kind === 'player') { by.st.kills++; shareXp(by, 12 + 5 * tgt.level); }
@@ -618,6 +619,30 @@ function kill(tgt, by) {
     if (tgt.inRound) { tgt.inRound = false; by.ko = (by.ko || 0) + 1; checkRound(tgt.arena); }
     setTimeout(() => afterDeath(tgt), 3000);
   }
+}
+
+// ---------- moedas (teste): selvagem derrotado deixa cair algumas ----------
+// Poucas por vez: 1 a 3, mais 1 a cada 5 níveis do selvagem; lendário solta bem mais. Ficam na conta, não na criatura.
+const coinDrop = w => w.legend ? 20 + w.level : 1 + Math.floor(rnd(0, 3)) + Math.floor(w.level / 5);
+function giveCoins(p, n, from) {
+  if (!players.has(p.id) || !(n > 0)) return;
+  p.coins = (p.coins | 0) + n;
+  persist(p);
+  send(p.ws, { t: 'coins', n, total: p.coins, from: from ? from.id : null });
+}
+
+// ---------- itens: pedras, cristais e gemas que o selvagem derrotado deixa cair; vão para o Baú da conta ----------
+// Só entram itens do catálogo, em quantidade inteira de 1 a ITEM_MAX (o que veio gravado é conferido ao entrar).
+function cleanItems(src) {
+  const out = {};
+  if (src && typeof src === 'object') for (const [id, n] of Object.entries(src)) if (Object.hasOwn(S.ITEMS, id) && Number.isFinite(n) && n >= 1) out[id] = Math.min(S.ITEM_MAX, Math.floor(n));
+  return out;
+}
+function giveLoot(p, list, from) {
+  if (!players.has(p.id) || !list.length) return;
+  for (const [id, n] of list) p.items[id] = Math.min(S.ITEM_MAX, (p.items[id] | 0) + n);
+  persist(p);
+  send(p.ws, { t: 'loot', got: list, items: p.items, from: from ? from.id : null });
 }
 
 // ---------- grupo: quem está junto divide o XP das batalhas ----------
@@ -1003,14 +1028,14 @@ wss.on('connection', ws => {
       p = { id: 'p' + nextId++, kind: 'player', ws, name, base, sp, level, xp: mon.xp, mons, dex: loadDex(name, mons), arena, battleArena, lives,
             x: S.SPAWN.x + rnd(-2, 2), z: S.SPAWN.z + rnd(-2, 2), y: 0, f: Math.PI, def: false, dead: false, lastAtk: 0, safeUntil: now() + 4000, energy: 100, inRound: false, wantDef: false, air: S.AIR.max, titles: (old && old.titles) | 0,
             st: Object.assign(newStats(), old && old.st), avatar: old ? old.avatar | 0 : pendingAvatar, created: (old && old.created) || now() };
-      p.bx = mon.bx | 0; p.uid = uid || (old && old.uid) || null;
+      p.bx = mon.bx | 0; p.uid = uid || (old && old.uid) || null; p.coins = Math.max(0, (old && old.coins) | 0); p.items = cleanItems(old && old.items);
       spawnAt(p, arena);
       p.openPos = old && old.pos && num(old.pos.x) && num(old.pos.z) ? old.pos : null;
       if (arena === OPEN) restorePos(p);                       // volta ao mesmo lugar em que saiu
       p.maxHp = S.maxHp(sp, level); p.hp = p.maxHp;
       persist(p);
       players.set(p.id, p);
-      send(ws, { t: 'welcome', id: p.id, you: pubPlayer(p), xp: p.xp, need: S.xpNeed(level, p.base), mons: p.mons, base: p.base, dex: p.dex, arena, lives, battle: battleArena,
+      send(ws, { t: 'welcome', id: p.id, you: pubPlayer(p), xp: p.xp, need: S.xpNeed(level, p.base), mons: p.mons, base: p.base, dex: p.dex, arena, lives, coins: p.coins, items: p.items, battle: battleArena,
                  players: inArena(arena).map(pubPlayer), wilds: [...wilds[arena].values()].map(pubWild), foods: foodList(arena), ...openExtras(arena) });
       broadcastA(arena, { t: 'pjoin', p: pubPlayer(p) }, p);
       sendRound(p);
