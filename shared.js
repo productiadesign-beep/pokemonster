@@ -537,61 +537,58 @@
     'nucleo-lendario':   { name: 'Núcleo Lendário',      shape: 'core',    rar: 'epic',     val: 2000, col: 0xffc94d, bonus: { atk: 0.1, def: 0.1, hp: 0.1 } },
   };
   // val é o valor do item em moedas: quanto mais vale, mais raro de cair (ver lootRoll).
-  // tipo -> [material bruto, gema], cada um como [id, nome, desenho]
+  // tipo -> [material bruto, gema, pedra lapidada], cada um como [id, nome, desenho]
   const TYPE_DROPS = {
-    'Fogo':     [['pedra-fogo', 'Pedra do Fogo', 'stone'],              ['gema-lava', 'Gema de Lava']],
-    'Gelo':     [['cristal-gelo', 'Cristal de Gelo', 'crystal'],        ['gema-glacial', 'Gema Glacial']],
-    'Elétrico': [['cristal-eletrico', 'Cristal Elétrico', 'crystal'],   ['gema-trovao', 'Gema do Trovão']],
-    'Água':     [['pedra-mare', 'Pedra da Maré', 'stone'],              ['gema-abissal', 'Gema Abissal']],
-    'Planta':   [['ambar-bruto', 'Âmbar Bruto', 'nugget'],              ['gema-seiva', 'Gema de Seiva']],
-    'Terra':    [['geodo-terroso', 'Geodo Terroso', 'stone'],           ['gema-terra', 'Gema da Terra']],
-    'Voador':   [['cristal-vento', 'Cristal do Vento', 'crystal'],      ['gema-ceu', 'Gema do Céu']],
-    'Veneno':   [['cristal-toxico', 'Cristal Tóxico', 'crystal'],       ['gema-peconha', 'Gema Peçonhenta']],
-    'Fantasma': [['fragmento-espectral', 'Fragmento Espectral', 'crystal'], ['gema-alma', 'Gema da Alma']],
-    'Sombra':   [['pedra-sombria', 'Pedra Sombria', 'stone'],           ['gema-eclipse', 'Gema do Eclipse']],
-    'Psíquico': [['cristal-mental', 'Cristal Mental', 'crystal'],       ['gema-mente', 'Gema da Mente']],
-    'Neutro':   [['quartzo-bruto', 'Quartzo Bruto', 'stone'],           ['gema-pura', 'Gema Pura']],
-    'Inseto':   [['casulo-petrificado', 'Casulo Petrificado', 'nugget'], ['gema-enxame', 'Gema do Enxame']],
-    'Luta':     [['pedra-vigor', 'Pedra do Vigor', 'stone'],            ['gema-bravura', 'Gema da Bravura']],
-    'Metal':    [['minerio-ferro', 'Minério de Ferro', 'stone'],        ['gema-aco', 'Gema de Aço']],
-    'Dragão':   [['escama-fossil', 'Escama Fossilizada', 'nugget'],     ['gema-draconica', 'Gema Dracônica']],
-    'Fada':     [['cristal-encantado', 'Cristal Encantado', 'crystal'], ['gema-lunar', 'Gema Lunar']],
+    'Fogo':     [['pedra-fogo', 'Pedra do Fogo', 'stone'],              ['gema-lava', 'Gema de Lava'], ['rubi-ardente', 'Rubi Ardente']],
+    'Gelo':     [['cristal-gelo', 'Cristal de Gelo', 'crystal'],        ['gema-glacial', 'Gema Glacial'], ['safira-geada', 'Safira de Geada']],
+    'Elétrico': [['cristal-eletrico', 'Cristal Elétrico', 'crystal'],   ['gema-trovao', 'Gema do Trovão'], ['topazio-faiscante', 'Topázio Faiscante']],
+    'Água':     [['pedra-mare', 'Pedra da Maré', 'stone'],              ['gema-abissal', 'Gema Abissal'], ['perola-profundezas', 'Pérola das Profundezas']],
+    'Planta':   [['ambar-bruto', 'Âmbar Bruto', 'nugget'],              ['gema-seiva', 'Gema de Seiva'], ['esmeralda-viva', 'Esmeralda Viva']],
+    'Terra':    [['geodo-terroso', 'Geodo Terroso', 'stone'],           ['gema-terra', 'Gema da Terra'], ['jaspe-ancestral', 'Jaspe Ancestral']],
+    'Voador':   [['cristal-vento', 'Cristal do Vento', 'crystal'],      ['gema-ceu', 'Gema do Céu'], ['opala-celeste', 'Opala Celeste']],
+    'Veneno':   [['cristal-toxico', 'Cristal Tóxico', 'crystal'],       ['gema-peconha', 'Gema Peçonhenta'], ['ametista-corrosiva', 'Ametista Corrosiva']],
+    'Fantasma': [['fragmento-espectral', 'Fragmento Espectral', 'crystal'], ['gema-alma', 'Gema da Alma'], ['pedra-da-lua', 'Pedra-da-Lua Pálida']],
+    'Sombra':   [['pedra-sombria', 'Pedra Sombria', 'stone'],           ['gema-eclipse', 'Gema do Eclipse'], ['onix-noturno', 'Ônix Noturno']],
+    'Psíquico': [['cristal-mental', 'Cristal Mental', 'crystal'],       ['gema-mente', 'Gema da Mente'], ['alexandrita-vidente', 'Alexandrita Vidente']],
+    'Neutro':   [['quartzo-bruto', 'Quartzo Bruto', 'stone'],           ['gema-pura', 'Gema Pura'], ['cristal-de-rocha', 'Cristal de Rocha']],
+    'Inseto':   [['casulo-petrificado', 'Casulo Petrificado', 'nugget'], ['gema-enxame', 'Gema do Enxame'], ['jade-crisalida', 'Jade de Crisálida']],
+    'Luta':     [['pedra-vigor', 'Pedra do Vigor', 'stone'],            ['gema-bravura', 'Gema da Bravura'], ['granada-rubra', 'Granada Rubra']],
+    'Metal':    [['minerio-ferro', 'Minério de Ferro', 'stone'],        ['gema-aco', 'Gema de Aço'], ['hematita-polida', 'Hematita Polida']],
+    'Dragão':   [['escama-fossil', 'Escama Fossilizada', 'nugget'],     ['gema-draconica', 'Gema Dracônica'], ['olho-de-dragao', 'Olho de Dragão']],
+    'Fada':     [['cristal-encantado', 'Cristal Encantado', 'crystal'], ['gema-lunar', 'Gema Lunar'], ['turmalina-encantada', 'Turmalina Encantada']],
   };
   // Joias: todo item do Baú pode ser encaixado numa criatura e, enquanto estiver nela, aumenta um atributo (bonus, em fração).
-  // As de tipo só servem a criaturas daquele tipo e rendem mais: o material bruto dá +5% no atributo do tipo; a gema, +12% nele
-  // e +4% nos outros dois. As universais servem a qualquer criatura e rendem menos pelo mesmo valor.
+  // As de tipo só servem a criaturas daquele tipo e rendem mais: o material bruto dá +5% no atributo do tipo; a pedra lapidada,
+  // +8% num segundo atributo; a gema, +12% no atributo do tipo e +4% nos outros dois. As universais servem a qualquer criatura e rendem menos pelo mesmo valor.
   const STATS = { atk: 'ataque', def: 'defesa', hp: 'vida' };
   const TYPE_STAT = { 'Fogo': 'atk', 'Gelo': 'def', 'Elétrico': 'atk', 'Água': 'hp', 'Planta': 'hp', 'Terra': 'def', 'Voador': 'atk', 'Veneno': 'atk', 'Fantasma': 'atk',
                       'Sombra': 'atk', 'Psíquico': 'atk', 'Neutro': 'hp', 'Inseto': 'hp', 'Luta': 'atk', 'Metal': 'def', 'Dragão': 'atk', 'Fada': 'def' };
-  const TYPE_ITEMS = {};                             // tipo -> [id do material bruto, id da gema]
-  for (const [type, [raw, gem]] of Object.entries(TYPE_DROPS)) {
+  const TYPE_ITEMS = {};                             // tipo -> [id do material bruto, id da gema, id da pedra lapidada]
+  const STAT_2 = { atk: 'hp', def: 'atk', hp: 'def' };   // a pedra lapidada reforça um segundo atributo, diferente do atributo do tipo
+  for (const [type, [raw, gem, cut]] of Object.entries(TYPE_DROPS)) {
     ITEMS[raw[0]] = { name: raw[1], shape: raw[2], rar: 'common', val: 8, type, bonus: { [TYPE_STAT[type]]: 0.05 } };
     ITEMS[gem[0]] = { name: gem[1], shape: 'gem', rar: 'rare', val: 150, type, bonus: { atk: 0.04, def: 0.04, hp: 0.04, [TYPE_STAT[type]]: 0.12 } };
-    TYPE_ITEMS[type] = [raw[0], gem[0]];
+    ITEMS[cut[0]] = { name: cut[1], shape: 'cut', rar: 'uncommon', val: 40, type, bonus: { [STAT_2[TYPE_STAT[type]]]: 0.08 } };
+    TYPE_ITEMS[type] = [raw[0], gem[0], cut[0]];
   }
   // As joias em uso são de cada criatura (ficam em mons[id].gems), não da conta: trocar de criatura troca as joias.
-  // Elas se encaixam num octógono de 8 lugares, e cada joia tem o seu: os cinco universais têm lugar próprio, o material
-  // bruto e a gema do tipo têm os deles, e o oitavo ("reforço") aceita mais uma joia de tipo, igual ou do segundo tipo.
+  // Elas se encaixam num octógono de 8 lugares, e cada joia tem o seu: os cinco universais têm lugar próprio, e as três joias
+  // do tipo da criatura (material bruto, pedra lapidada e gema) têm os delas. Criatura de dois tipos escolhe de qual tipo põe cada uma.
   // Com os 8 lugares acesos o octógono fica completo e dá mais GEM_SET em todos os atributos.
   // Se a criatura evoluir e perder o tipo de uma joia, a joia fica no lugar sem efeito.
-  const GEM_PLACES = ['pedra-bruta', 'fragmento-cristal', 'pepita-ouro', 'gema-prismatica', 'nucleo-lendario', 'raw', 'gem', 'extra'];
-  const GEM_PLACE_NAMES = { raw: 'Material bruto do tipo da criatura', gem: 'Gema do tipo da criatura', extra: 'Reforço: mais uma joia do tipo da criatura' };
+  const GEM_PLACES = ['pedra-bruta', 'fragmento-cristal', 'pepita-ouro', 'gema-prismatica', 'nucleo-lendario', 'raw', 'gem', 'cut'];
+  const GEM_PLACE_NAMES = { raw: 'Material bruto do tipo da criatura', gem: 'Gema do tipo da criatura', cut: 'Pedra lapidada do tipo da criatura' };
   const GEM_SLOTS = GEM_PLACES.length, GEM_SET = 0.05;
   const isItem = id => typeof id === 'string' && Object.hasOwn(ITEMS, id);
-  const gemKind = id => !isItem(id) ? null : !ITEMS[id].type ? id : ITEMS[id].shape === 'gem' ? 'gem' : 'raw';      // universal: o próprio item; de tipo: bruto ou gema
-  const gemFits = (slot, id) => { const k = gemKind(id), p = GEM_PLACES[slot]; return !!k && !!p && (p === k || (p === 'extra' && (k === 'raw' || k === 'gem'))); };
-  // Lugar para onde uma joia vai: o dela; para joia de tipo, o do tipo se estiver livre, senão o reforço, senão troca a do lugar dela.
-  function gemPlace(id, gems) {
-    const k = gemKind(id), own = GEM_PLACES.indexOf(k);
-    if (own < 0) return -1;
-    return k !== 'raw' && k !== 'gem' || !gems[own] || gems[GEM_SLOTS - 1] ? own : GEM_SLOTS - 1;
-  }
+  const gemKind = id => !isItem(id) ? null : !ITEMS[id].type ? id : ITEMS[id].shape === 'gem' ? 'gem' : ITEMS[id].shape === 'cut' ? 'cut' : 'raw';      // universal: o próprio item; de tipo: bruto, gema ou lapidada
+  const gemFits = (slot, id) => { const k = gemKind(id), p = GEM_PLACES[slot]; return !!k && p === k; };
+  const gemPlace = id => GEM_PLACES.indexOf(gemKind(id));      // o lugar de uma joia no octógono (-1 se não for joia)
   const canUse = (itemId, spId) => { const it = isItem(itemId) ? ITEMS[itemId] : null, sp = SPECIES[spId]; return !!it && !!sp && (!it.type || (sp.types || [sp.type]).includes(it.type)); };
   function cleanGems(g) {
     const out = Array(GEM_SLOTS).fill(null);
     if (!Array.isArray(g)) return out;
     if (g.length === GEM_SLOTS) { for (let i = 0; i < GEM_SLOTS; i++) if (gemFits(i, g[i])) out[i] = g[i]; return out; }
-    for (const id of g) { const s = isItem(id) ? gemPlace(id, out) : -1; if (s >= 0 && !out[s]) out[s] = id; }      // formato antigo (3 slots livres): cada joia vai para o seu lugar
+    for (const id of g) { const s = gemPlace(id); if (s >= 0 && !out[s]) out[s] = id; }      // formato antigo (3 slots livres): cada joia vai para o seu lugar
     return out;
   }
   function gemBonus(gems, spId) {
@@ -606,12 +603,12 @@
   // Sorteia o que um selvagem derrotado deixa cair: lista de [id, quantidade], quase sempre vazia.
   // Ao contrário das moedas, item não cai de todo abate: a chance é de 18% (mais 0,2% por nível do selvagem, até 26%),
   // e cai um só. Qual deles sai por peso, e o peso é menor quanto mais o item vale:
-  //   Pedra Bruta 40 · material bruto do tipo 34 · Fragmento de Cristal 16 · Pepita de Ouro 6 ·
+  //   Pedra Bruta 40 · material bruto do tipo 34 · Fragmento de Cristal 16 · pedra lapidada do tipo 8 · Pepita de Ouro 6 ·
   //   gema do tipo 3 (mais 0,1 por nível, até 6) · Gema Prismática 1
   // A joia de tipo vem do tipo do selvagem, e a que serve à criatura do jogador (userTypes) é mais difícil de achar: o peso
   // dela cai a 40%, de modo que o mais comum é achar joias para outras criaturas (ou para vender). Com dois tipos, o selvagem
   // sorteia um deles, com a mesma preferência. Lendário é a exceção: sempre solta o Núcleo Lendário, uma Gema Prismática,
-  // a gema de cada tipo seu e de 2 a 4 materiais brutos.
+  // a gema de cada tipo seu, uma pedra lapidada e de 2 a 4 materiais brutos.
   const LOOT = { chance: 0.18, perLevel: 0.002, max: 0.26 };
   const LOOT_OWN = 0.4;
   function lootRoll(spId, level, legend, userTypes, r = Math.random) {
@@ -623,12 +620,12 @@
     if (legend) {
       const out = { 'nucleo-lendario': 1, 'gema-prismatica': 1 };
       for (const t of types) out[TYPE_ITEMS[t][1]] = 1;
-      if (mine) out[mine[0]] = 2 + Math.floor(r() * 3);
+      if (mine) { out[mine[0]] = 2 + Math.floor(r() * 3); out[mine[2]] = 1; }
       return Object.entries(out);
     }
     if (r() >= Math.min(LOOT.max, LOOT.chance + LOOT.perLevel * level)) return [];
     const table = [['pedra-bruta', 40], ['fragmento-cristal', 16], ['pepita-ouro', 6], ['gema-prismatica', 1]];
-    if (mine) table.push([mine[0], 34 * own(type)], [mine[1], Math.min(6, 3 + 0.1 * level) * own(type)]);
+    if (mine) table.push([mine[0], 34 * own(type)], [mine[2], 8 * own(type)], [mine[1], Math.min(6, 3 + 0.1 * level) * own(type)]);
     let k = r() * table.reduce((a, t) => a + t[1], 0);
     for (const [id, w] of table) if ((k -= w) < 0) return [[id, 1]];
     return [[table[0][0], 1]];
