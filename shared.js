@@ -728,11 +728,22 @@
     add('Metal', 'cave', 'numa gruta de forja, no extremo leste', pickLand(6 * T, T, null, flat));
     return totemCache = out;
   }
+  // Farol do totem: acende sozinho por BEACON.on e fica apagado de 30 min a 1 h, sem ordem; cada totem tem o seu ritmo.
+  // O horário sai só do tipo do totem e do relógio, então todos os jogadores veem o mesmo farol aceso ao mesmo tempo.
+  // Como funciona: o tempo de cada totem é cortado em janelas de BEACON.win (com um deslocamento próprio do totem); em cada
+  // janela o farol acende num instante sorteado dentro dos primeiros BEACON.jitter. Daí o intervalo apagado varia de 30 a 60 min.
+  const BEACON = { on: 10 * 60e3, win: 55 * 60e3, jitter: 15 * 60e3 };
+  const hash01 = (str, k) => { let h = 2166136261 ^ k; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13; return ((h >>> 0) % 100000) / 100000; };
+  function beaconOn(type, t) {
+    const u = t + hash01(type, 7) * BEACON.win, k = Math.floor(u / BEACON.win);
+    for (const w of [k, k - 1]) { const start = w * BEACON.win + hash01(type, w) * BEACON.jitter; if (u >= start && u < start + BEACON.on) return true; }      // a janela anterior ainda pode estar acesa
+    return false;
+  }
   // O totem ao alcance de quem está em (x, y, z), se houver (a altura conta: o do céu e os das cavernas não servem a quem está no chão).
   const totemNear = (x, y, z) => TOTEMS().find(t => Math.hypot(t.x - x, t.z - z) <= TOTEM_RANGE && Math.abs(t.y - y) <= 8) || null;
   const totemTakes = (t, key) => { const it = itemOf(key); return !!it && !it.pot && (!it.type || it.type === t.type); };
 
-  const F = { POTIONS, SHOP, POT_DROP, BAR_SLOTS, POT_COOLDOWN, potionRoll, isPotion, GEM_MAX_LV, LV_BONUS, refineCost, keyOf, parseKey, isItem, itemOf, itemName, itemBonus, itemVal, TOTEMS, TOTEM_RANGE, totemNear, totemTakes, ITEMS, TYPE_ITEMS, RARITIES, ITEM_MAX, LOOT, lootRoll, STATS, GEM_SLOTS, GEM_PLACES, GEM_PLACE_NAMES, GEM_SET, gemKind, gemFits, gemPlace, canUse, cleanGems, gemBonus, WORLD, LIMIT, SPAWN, MAX_LIVES, ARENAS, BATTLE, OPEN, limitOf, biomeW, biomeAt, setArena, waterY, heightA, groundYA, arenaMult, flora, floraChunk, CHUNK, FOOD, FRUIT_TREES, lerp, smooth, height, groundY,
+  const F = { BEACON, beaconOn, POTIONS, SHOP, POT_DROP, BAR_SLOTS, POT_COOLDOWN, potionRoll, isPotion, GEM_MAX_LV, LV_BONUS, refineCost, keyOf, parseKey, isItem, itemOf, itemName, itemBonus, itemVal, TOTEMS, TOTEM_RANGE, totemNear, totemTakes, ITEMS, TYPE_ITEMS, RARITIES, ITEM_MAX, LOOT, lootRoll, STATS, GEM_SLOTS, GEM_PLACES, GEM_PLACE_NAMES, GEM_SET, gemKind, gemFits, gemPlace, canUse, cleanGems, gemBonus, WORLD, LIMIT, SPAWN, MAX_LIVES, ARENAS, BATTLE, OPEN, limitOf, biomeW, biomeAt, setArena, waterY, heightA, groundYA, arenaMult, flora, floraChunk, CHUNK, FOOD, FRUIT_TREES, lerp, smooth, height, groundY,
               BASIC, battleBonus, battlePerks, SPECIES, STARTERS, FIRST, LIBRARY, RECORDS, PENDING, register, HABITATS, RARITY, LAIR, lairOf, LEGENDS, ZONES, RELIEFS, reliefAt, homesOf, heightOfSize, envOf, zoneFit, typeMultSp, fbm, habitatOf, swims, flies, ceilOf, mediumAt, needsAir, airUse, AIR, sheetAt, lastSheet: () => lastSheet, ashBand, VOLCANO, volcanoNear, RIVER, LAKES, CAVE, CAVE_BIOMES, caveFloor, caveHead, caveBiome, caveSpace, caveMouth, MOUTH_CELL, AQ_DEPTH, findWater, SLOTS, MOVES, typeMult, maxHp, xpNeed, resolve, catchChance, rootOf, minLevel };
   root.FERALIS = F;
   if (typeof module !== 'undefined' && module.exports) module.exports = F;
