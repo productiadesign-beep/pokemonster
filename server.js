@@ -743,6 +743,7 @@ function candidates(src) {                                     // quem pode ser 
 }
 // Alcance vertical dos golpes: quem voa alto, mergulha fundo ou está sob a terra só é atingido por quem chega perto.
 const VREACH = { melee: 3.5, area: 4.5, proj: 11 };
+const MELEE_AREA = 3.2, PROJ_AREA = 2.5;                       // raio do golpe em área: corpo a corpo (em volta da criatura) e projétil (em volta do impacto)
 const vnear = (a, b, r) => Math.abs((a.y || 0) - (b.y || 0)) <= r;
 function aim(src, range, minDot, vr) {                         // alvo mais próximo à frente
   const dx = Math.sin(src.f), dz = Math.cos(src.f);
@@ -757,29 +758,41 @@ function aim(src, range, minDot, vr) {                         // alvo mais pró
 }
 function useMove(src, idx, prefId) {
   const slot = idx === S.BASIC.id ? S.BASIC : S.SLOTS[idx], arena = src.arena;
-  let pref = null;                                             // alvo travado pelo jogador: vale se estiver ao alcance, sem exigir estar de frente
+  let pref = null, locked = false;                             // alvo travado pelo jogador: vale se estiver ao alcance, sem exigir estar de frente
   if (prefId) {
     const e = candidates(src).find(c => c.id === prefId);
+    locked = !!e;
     const reach = slot.kind === 'melee' ? 2.9 : slot.kind === 'proj' ? slot.range : 0;
     if (e) {
       src.f = Math.atan2(e.x - src.x, e.z - src.z);            // a criatura se alinha com o alvo ao disparar
       if (Math.hypot(e.x - src.x, e.z - src.z) < reach && vnear(src, e, VREACH[slot.kind] || 0)) pref = e;
     }
   }
+  // Jogador sem alvo travado: o golpe pega em área — todos os que estiverem ali levam o dano (e os selvagens atingidos revidam).
+  const wide = src.kind === 'player' && !locked;
   if (slot.kind === 'melee') {
-    broadcastA(arena, { t: 'atk', src: src.id, m: idx });
-    const tg = pref || aim(src, 2.9, 0.3, VREACH.melee);
-    if (tg) damage(src, tg, slot.power);
+    broadcastA(arena, wide ? { t: 'atk', src: src.id, m: idx, ar: MELEE_AREA } : { t: 'atk', src: src.id, m: idx });
+    if (wide) { for (const e of candidates(src)) if (Math.hypot(e.x - src.x, e.z - src.z) <= MELEE_AREA && vnear(src, e, VREACH.melee)) damage(src, e, slot.power); }
+    else {
+      const tg = locked ? pref : aim(src, 2.9, 0.3, VREACH.melee);      // com alvo travado, só ele (e só se estiver ao alcance)
+      if (tg) damage(src, tg, slot.power);
+    }
   } else if (slot.kind === 'area') {
     broadcastA(arena, { t: 'atk', src: src.id, m: idx });
     for (const e of candidates(src)) if (Math.hypot(e.x - src.x, e.z - src.z) <= slot.radius && vnear(src, e, VREACH.area)) damage(src, e, slot.power);
   } else {                                                     // projétil: o dano chega junto com o efeito
-    const tg = pref || aim(src, slot.range, 0.75, VREACH.proj);
+    const tg = locked ? pref : aim(src, slot.range, 0.75, VREACH.proj);
+    const ar = wide ? Math.max(slot.splash || 0, PROJ_AREA) : 0;
     const d = tg ? Math.hypot(tg.x - src.x, tg.z - src.z) : slot.range;
     const dl = Math.round(Math.max(120, d / slot.speed * 1000));
-    broadcastA(arena, { t: 'atk', src: src.id, m: idx, tid: tg ? tg.id : null, dl,
-                        tx: r2(tg ? tg.x : src.x + Math.sin(src.f) * d), tz: r2(tg ? tg.z : src.z + Math.cos(src.f) * d) });
-    if (tg) setTimeout(() => {
+    const ex = tg ? tg.x : src.x + Math.sin(src.f) * d, ez = tg ? tg.z : src.z + Math.cos(src.f) * d, ey = src.y || 0;
+    broadcastA(arena, { t: 'atk', src: src.id, m: idx, tid: tg ? tg.id : null, dl, tx: r2(ex), tz: r2(ez), ...(ar ? { ar } : null) });
+    if (ar) setTimeout(() => {                                   // sem alvo travado: explode onde chega e atinge todos em volta
+      if (src.arena !== arena || src.dead) return;
+      const hit = tg && tg.arena === arena && !tg.dead, ix = hit ? tg.x : ex, iz = hit ? tg.z : ez, at = hit ? tg : { y: ey };
+      for (const e of candidates(src)) if (e === tg ? hit : Math.hypot(e.x - ix, e.z - iz) <= ar && vnear(at, e, VREACH.area)) damage(src, e, slot.power);
+    }, dl);
+    else if (tg) setTimeout(() => {
       if (src.arena !== arena || tg.arena !== arena || tg.dead) return;      // alguém trocou de arena no meio do caminho
       const ix = tg.x, iz = tg.z;
       damage(src, tg, slot.power);

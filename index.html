@@ -1454,7 +1454,7 @@ function fxMelee(e, type) {
 function fxProj(e, m, type, slot) {
   const el = EL[type], tgt = ents.get(m.tid), big = !!slot.big, st = STYLE[type];
   const end = new THREE.Vector3(m.tx, (tgt ? tgt.y : groundY(m.tx, m.tz)) + 1, m.tz), dl = Math.max(0.12, m.dl / 1000);
-  const boom = () => { splash(el, end.x, end.y, end.z, big ? 45 : 18, big ? 7 : 4.5, big ? 1.6 : 1.1); burst(end.x, end.y - 0.9, end.z, el.c[0], big ? slot.splash + 0.5 : 1.5); };
+  const boom = () => { splash(el, end.x, end.y, end.z, big ? 45 : 18, big ? 7 : 4.5, big ? 1.6 : 1.1); burst(end.x, end.y - 0.9, end.z, el.c[0], big ? slot.splash + 0.5 : m.ar || 1.5); };
   if (st === 'stream') return fxStream(e, type, end, Math.max(0.45, dl + 0.2) + (big ? 0.35 : 0), big, tgt, boom);
   if (st === 'bolt' || st === 'beam') return fxBolt(e, type, end, Math.max(0.3, dl) + (big ? 0.25 : 0), big, tgt, boom, st === 'beam');
   const from = muzzle(e, false)[0], sx = from.x, sy = from.y, sz = from.z;
@@ -1816,10 +1816,22 @@ function refreshMoves() {
     movesEl.appendChild(b);
   });
 }
+// Golpe corpo a corpo num alvo travado que está longe: a criatura corre até ele e bate ao chegar (qualquer comando de andar cancela).
+const MELEE_NEAR = 2.4, MELEE_RUN = 16;
+let chase = null, farMsg = 0;
+function meleeReach(m) {                                   // true: já dá para bater; false: foi atrás do alvo (ou ele está longe demais)
+  if (!lock || lock.dead || lock.gone) return true;
+  const d = Math.hypot(lock.x - state.x, lock.z - state.z), t = performance.now();
+  if (d <= MELEE_NEAR + 0.1) return true;
+  if (d > MELEE_RUN) { chase = null; if (t > farMsg) { farMsg = t + 1500; log(`${lock.label} está longe demais para um golpe corpo a corpo.`); } }
+  else chase = { m, until: t + 4000 };
+  return false;
+}
 let basicCd = 0;
 function tryBasic() {                                      // ataque básico: fraco e barato, sem recarga de habilidade
   const B = S.BASIC, t = performance.now();
   if (!me || me.dead || me.def || wantDef || t < basicCd || t < globalCd) return;
+  if (!meleeReach(-1)) return;
   if (my.energy < B.cost) { if (t > noEnergyMsg) { noEnergyMsg = t + 1500; log('Sem energia até para o ataque básico. Coma frutinhas ou cogumelos.'); } return; }
   my.energy -= B.cost; refreshEnergy();
   basicCd = t + B.cd * 1000; globalCd = t + 320; sfx('atk');
@@ -1831,6 +1843,7 @@ function tryBasic() {                                      // ataque básico: fr
 function tryAttack(i) {
   const slot = S.SLOTS[i], t = performance.now();
   if (!me || me.dead || me.def || wantDef || me.level < slot.unlock || t < cdEnd[i] || t < globalCd) return;
+  if (slot.kind === 'melee' && !meleeReach(i)) return;
   if (my.energy < slot.cost) { if (t > noEnergyMsg) { noEnergyMsg = t + 1500; log(`Energia insuficiente para ${S.MOVES[S.SPECIES[me.species].type][i]} (custa ${slot.cost}). Coma frutinhas ou cogumelos.`); } return; }
   my.energy -= slot.cost; refreshEnergy();
   cdEnd[i] = t + slot.cd * 1000; globalCd = t + 320; sfx('atk');
@@ -1974,7 +1987,7 @@ const handlers = {
     const e = ents.get(m.src); if (!e) return;
     if (e !== me && e.inst && !e.dead) playOnce(e.inst, 'attack');
     const slot = S.SLOTS[m.m] || S.SLOTS[0], type = S.SPECIES[e.species].type;
-    if (slot.kind === 'melee') fxMelee(e, type);
+    if (slot.kind === 'melee') { fxMelee(e, type); if (m.ar) burst(e.x, e.y, e.z, EL[type].c[0], m.ar); }      // sem alvo travado: o golpe pega em volta
     else if (slot.kind === 'area') fxArea(e, type, slot.radius);
     else fxProj(e, m, type, slot);
   },
@@ -2551,8 +2564,15 @@ function updateMe(dt) {
   const str = alive ? Math.max(-1, Math.min(1, (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0) - (keys.has('KeyA') || keys.has('ArrowLeft') ? 1 : 0) + joy.x)) : 0;
   const s = Math.sin(cam.yaw), c = Math.cos(cam.yaw);
   let mx = -s * fwd + c * str, mz = -c * fwd - s * str;      // a direção é sempre a do jogador (câmera), com ou sem mira travada
-  const len = Math.hypot(mx, mz);
+  let len = Math.hypot(mx, mz);
   if (len > 1) { mx /= len; mz /= len; }                    // o direcional de toque é analógico: meio curso, meia velocidade
+  if (chase) {                                             // indo bater no alvo travado
+    const ok = alive && len === 0 && lock && !lock.dead && !lock.gone && performance.now() < chase.until;
+    const dx = ok ? lock.x - state.x : 0, dz = ok ? lock.z - state.z : 0, d = Math.hypot(dx, dz);
+    if (!ok) chase = null;
+    else if (d <= MELEE_NEAR) { const m = chase.m; chase = null; if (m < 0) tryBasic(); else tryAttack(m); }
+    else { mx = dx / d; mz = dz / d; len = 1; }
+  }
   if (!alive) wantDef = false;
   // habitat: todos podem mergulhar (Q na água); só escavadores cavam (Q em terra) e só voadores decolam (Espaço). O ar é contado pelo servidor.
   const sp0 = S.SPECIES[me.species], hab = sp0.hab || 'land', h = sp0.h, A = S.ARENAS[curArena];
@@ -2777,6 +2797,7 @@ if (new URLSearchParams(location.search).has('debug')) window.feralisDebug = {
   probe: () => { const i = me.inst, r = i.root, g = r.children[0]; let leg = null, wing = null; g.traverse(o => { if (o.isBone && !leg && /thigh/i.test(o.name)) leg = o; if (o.isBone && !wing && /feeler|wing/i.test(o.name)) wing = o; });
     const f = v => +v.toFixed(3); return { x: f(state.x), z: f(state.z), y: f(state.y), mx: f(me.x), mz: f(me.z), ry: f(r.position.y), rx: f(r.rotation.x), gy: f(g.position.y), grx: f(g.rotation.x), leg: leg ? f(leg.quaternion.x) : null, wing: wing ? f(wing.quaternion.z) : null, loco: i.proc.loco, cur: i.cur?.getClip().name || null, mode: state.mode, sp: me.species }; },
   lockOf: () => lock ? lock.id : null,
+  lock: id => { setLock(id ? ents.get(id) || null : null); return lock ? { id: lock.id, hp: lock.hp, x: lock.x, z: lock.z, d: Math.hypot(lock.x - state.x, lock.z - state.z), chase: !!chase } : { chase: !!chase }; },
   near: skip => { let out = []; for (const e of ents.values()) { if (e === me || e.dead || !e.group.visible || e.id === skip) continue; const p = toScreen(e.x, e.y + S.SPECIES[e.species].h / 2, e.z); if (p && p[0] > 300 && p[0] < innerWidth - 200 && p[1] > 120 && p[1] < innerHeight - 140) out.push([Math.hypot(e.x - state.x, e.z - state.z), e.id, Math.round(p[0]), Math.round(p[1])]); } out.sort((a, b) => a[0] - b[0]); return out[0] || null; },
   yaw: (v, p) => { cam.yaw = v; if (p != null) cam.pitch = p; },
   swap: id => { myBase = id; sendMsg({ t: 'species', id }); },
