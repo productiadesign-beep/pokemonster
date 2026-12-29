@@ -569,18 +569,37 @@
     ITEMS[gem[0]] = { name: gem[1], shape: 'gem', rar: 'rare', val: 150, type, bonus: { atk: 0.04, def: 0.04, hp: 0.04, [TYPE_STAT[type]]: 0.12 } };
     TYPE_ITEMS[type] = [raw[0], gem[0]];
   }
-  // Os slots de joia são de cada criatura (ficam em mons[id].gems), não da conta: trocar de criatura troca as joias em uso.
-  // Uma criatura não usa duas joias iguais. Se ela evoluir e perder o tipo de uma joia, a joia fica no slot sem efeito.
-  const GEM_SLOTS = 3;
-  const canUse = (itemId, spId) => { const it = Object.hasOwn(ITEMS, itemId) ? ITEMS[itemId] : null, sp = SPECIES[spId]; return !!it && !!sp && (!it.type || (sp.types || [sp.type]).includes(it.type)); };
+  // As joias em uso são de cada criatura (ficam em mons[id].gems), não da conta: trocar de criatura troca as joias.
+  // Elas se encaixam num octógono de 8 lugares, e cada joia tem o seu: os cinco universais têm lugar próprio, o material
+  // bruto e a gema do tipo têm os deles, e o oitavo ("reforço") aceita mais uma joia de tipo, igual ou do segundo tipo.
+  // Com os 8 lugares acesos o octógono fica completo e dá mais GEM_SET em todos os atributos.
+  // Se a criatura evoluir e perder o tipo de uma joia, a joia fica no lugar sem efeito.
+  const GEM_PLACES = ['pedra-bruta', 'fragmento-cristal', 'pepita-ouro', 'gema-prismatica', 'nucleo-lendario', 'raw', 'gem', 'extra'];
+  const GEM_PLACE_NAMES = { raw: 'Material bruto do tipo da criatura', gem: 'Gema do tipo da criatura', extra: 'Reforço: mais uma joia do tipo da criatura' };
+  const GEM_SLOTS = GEM_PLACES.length, GEM_SET = 0.05;
+  const isItem = id => typeof id === 'string' && Object.hasOwn(ITEMS, id);
+  const gemKind = id => !isItem(id) ? null : !ITEMS[id].type ? id : ITEMS[id].shape === 'gem' ? 'gem' : 'raw';      // universal: o próprio item; de tipo: bruto ou gema
+  const gemFits = (slot, id) => { const k = gemKind(id), p = GEM_PLACES[slot]; return !!k && !!p && (p === k || (p === 'extra' && (k === 'raw' || k === 'gem'))); };
+  // Lugar para onde uma joia vai: o dela; para joia de tipo, o do tipo se estiver livre, senão o reforço, senão troca a do lugar dela.
+  function gemPlace(id, gems) {
+    const k = gemKind(id), own = GEM_PLACES.indexOf(k);
+    if (own < 0) return -1;
+    return k !== 'raw' && k !== 'gem' || !gems[own] || gems[GEM_SLOTS - 1] ? own : GEM_SLOTS - 1;
+  }
+  const canUse = (itemId, spId) => { const it = isItem(itemId) ? ITEMS[itemId] : null, sp = SPECIES[spId]; return !!it && !!sp && (!it.type || (sp.types || [sp.type]).includes(it.type)); };
   function cleanGems(g) {
-    const out = [];
-    for (let i = 0; i < GEM_SLOTS; i++) { const id = Array.isArray(g) ? g[i] : null; out.push(typeof id === 'string' && Object.hasOwn(ITEMS, id) && !out.includes(id) ? id : null); }
+    const out = Array(GEM_SLOTS).fill(null);
+    if (!Array.isArray(g)) return out;
+    if (g.length === GEM_SLOTS) { for (let i = 0; i < GEM_SLOTS; i++) if (gemFits(i, g[i])) out[i] = g[i]; return out; }
+    for (const id of g) { const s = isItem(id) ? gemPlace(id, out) : -1; if (s >= 0 && !out[s]) out[s] = id; }      // formato antigo (3 slots livres): cada joia vai para o seu lugar
     return out;
   }
   function gemBonus(gems, spId) {
-    const b = { atk: 0, def: 0, hp: 0 };
-    for (const id of cleanGems(gems)) if (id && canUse(id, spId)) for (const k of Object.keys(b)) b[k] += ITEMS[id].bonus[k] || 0;
+    const b = { atk: 0, def: 0, hp: 0 }, g = cleanGems(gems);
+    let lit = 0;
+    for (const id of g) if (id && canUse(id, spId)) { lit++; for (const k of Object.keys(b)) b[k] += ITEMS[id].bonus[k] || 0; }
+    if (lit === GEM_SLOTS) for (const k of Object.keys(b)) b[k] += GEM_SET;
+    for (const k of Object.keys(b)) b[k] = Math.round(b[k] * 1000) / 1000;
     return b;
   }
   const ITEM_MAX = 9999;                             // quanto de cada item cabe no Baú
@@ -615,7 +634,7 @@
     return [[table[0][0], 1]];
   }
 
-  const F = { ITEMS, TYPE_ITEMS, RARITIES, ITEM_MAX, LOOT, lootRoll, STATS, GEM_SLOTS, canUse, cleanGems, gemBonus, WORLD, LIMIT, SPAWN, MAX_LIVES, ARENAS, BATTLE, OPEN, limitOf, biomeW, biomeAt, setArena, waterY, heightA, groundYA, arenaMult, flora, floraChunk, CHUNK, FOOD, FRUIT_TREES, lerp, smooth, height, groundY,
+  const F = { ITEMS, TYPE_ITEMS, RARITIES, ITEM_MAX, LOOT, lootRoll, STATS, GEM_SLOTS, GEM_PLACES, GEM_PLACE_NAMES, GEM_SET, gemKind, gemFits, gemPlace, canUse, cleanGems, gemBonus, WORLD, LIMIT, SPAWN, MAX_LIVES, ARENAS, BATTLE, OPEN, limitOf, biomeW, biomeAt, setArena, waterY, heightA, groundYA, arenaMult, flora, floraChunk, CHUNK, FOOD, FRUIT_TREES, lerp, smooth, height, groundY,
               BASIC, battleBonus, battlePerks, SPECIES, STARTERS, FIRST, LIBRARY, RECORDS, PENDING, register, HABITATS, RARITY, LAIR, lairOf, LEGENDS, ZONES, RELIEFS, reliefAt, homesOf, heightOfSize, envOf, zoneFit, typeMultSp, fbm, habitatOf, swims, flies, ceilOf, mediumAt, needsAir, airUse, AIR, sheetAt, lastSheet: () => lastSheet, ashBand, VOLCANO, volcanoNear, RIVER, LAKES, CAVE, CAVE_BIOMES, caveFloor, caveHead, caveBiome, caveSpace, caveMouth, MOUTH_CELL, AQ_DEPTH, findWater, SLOTS, MOVES, typeMult, maxHp, xpNeed, resolve, catchChance, rootOf, minLevel };
   root.FERALIS = F;
   if (typeof module !== 'undefined' && module.exports) module.exports = F;

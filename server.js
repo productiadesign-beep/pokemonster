@@ -1108,9 +1108,9 @@ wss.on('connection', ws => {
       const gems = S.cleanGems(mon.gems), old = gems[slot];
       if (id === old) return;
       if (id) {
-        if (!Object.hasOwn(S.ITEMS, id) || !(p.items[id] > 0)) return;
+        if (old && !(p.items[id] > 0)) return;
+        if (!Object.hasOwn(S.ITEMS, id) || !(p.items[id] > 0) || !S.gemFits(slot, id)) return;      // cada joia só entra no lugar dela no octógono
         if (!S.canUse(id, p.sp)) return send(ws, { t: 'note', text: `Só criaturas do tipo ${S.ITEMS[id].type} usam ${S.ITEMS[id].name}.` });
-        if (gems.includes(id)) return send(ws, { t: 'note', text: 'Esta criatura já usa uma joia igual.' });
         if (--p.items[id] <= 0) delete p.items[id];
       }
       if (old) p.items[old] = Math.min(S.ITEM_MAX, (p.items[old] | 0) + 1);
