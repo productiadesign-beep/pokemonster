@@ -1022,8 +1022,8 @@ function makeTotem(T) {
   const gy = BASE + y * TS + 2.4, gem = add(new THREE.OctahedronGeometry(0.75, 0), glow, 0, gy, 0, g);      // a joia do totem, girando acima dele
   const ring = add(new THREE.RingGeometry(3.3, 3.7, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide }), 0, BASE + 0.06, 0, g);
   const bh = 170, beamMat = (o, w) => new THREE.MeshBasicMaterial({ color: col.clone().lerp(T_WHITE, w), transparent: true, opacity: o, depthWrite: false, side: THREE.DoubleSide, fog: false });      // clareada: aparece contra o céu mesmo nos tipos de cor escura
-  const beam = add(new THREE.CylinderGeometry(4.2, 2.6, bh, 14, 1, true), beamMat(0.26, 0.6), 0, bh / 2, 0, g);      // farol: coluna de luz translúcida, vista de muito longe (nasce no chão, em volta do totem; a do mar sai acima da água)
-  add(new THREE.CylinderGeometry(1.5, 1.1, bh, 10, 1, true), beamMat(0.9, 0.2), 0, bh / 2, 0, g);      // miolo na cor do tipo, bem marcado contra o céu (passa por dentro da coluna)
+  const beam = add(new THREE.CylinderGeometry(4.2, 2.6, bh, 14, 1, true), beamMat(0.12, 0.6), 0, bh / 2, 0, g);      // farol: coluna de luz translúcida, vista de muito longe (nasce no chão, em volta do totem; a do mar sai acima da água)
+  add(new THREE.CylinderGeometry(1.5, 1.1, bh, 10, 1, true), beamMat(0.32, 0.3), 0, bh / 2, 0, g);      // miolo na cor do tipo, suave (passa por dentro da coluna)
   const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64;      // placa com o nome
   const cx = cv.getContext('2d'); cx.font = '700 30px system-ui, sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.lineWidth = 6; cx.strokeStyle = 'rgba(0,0,0,.85)'; cx.fillStyle = '#fff';
   cx.strokeText('Totem de ' + T.type, 128, 32); cx.fillText('Totem de ' + T.type, 128, 32);
@@ -1045,7 +1045,7 @@ function updateTotems(dt, t) {
     const T = o.T, d = Math.hypot(T.x - state.x, T.z - state.z);
     if (d <= S.TOTEM_RANGE && Math.abs(T.y - state.y) <= 8) near = o;
     o.g.visible = d < 780; if (!o.g.visible) continue;
-    o.beam.material.opacity = 0.24 + 0.07 * Math.sin(t * 1.5 + T.x);      // o farol respira
+    o.beam.material.opacity = 0.11 + 0.04 * Math.sin(t * 1.5 + T.x);      // o farol respira
     o.flash = Math.max(0, o.flash - dt);
     const f = o.flash / 1.4, hot = near === o && drag && drag.ghost ? 1 : 0;      // aceso enquanto uma joia é arrastada perto dele
     o.gem.rotation.y = t * 1.3; o.gem.position.y = o.gy + Math.sin(t * 2 + T.x) * 0.18; o.gem.scale.setScalar(1 + (o.ok ? 1.3 : -0.7) * f + hot * 0.25);
