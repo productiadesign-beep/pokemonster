@@ -281,6 +281,36 @@
   #trade .btns { display: flex; gap: 10px; padding: 10px 12px 12px; } #trade .btns button { all: unset; flex: 1; box-sizing: border-box; text-align: center; padding: 8px; border-radius: 9px; font-weight: 700; font-size: 13.5px; cursor: pointer; background: #2a3242; border: 1px solid rgba(255,255,255,.25); }
   #trade .btns button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; } #trade #tryes { background: #2f7d46; border-color: #7df08a; } #trade .btns button:disabled { opacity: .45; cursor: not-allowed; }
   body.touch #trade { top: 50px; transform: translateX(-50%); }
+  /* mercado: chat global só de anúncios (canto inferior esquerdo), janela de anunciar e cartão do anúncio */
+  #chat { position: fixed; left: 10px; bottom: 72px; z-index: 4; width: min(360px, 42vw); display: none; flex-direction: column; gap: 5px; color: #fff; font-size: 12.5px; line-height: 1.35; user-select: none; -webkit-user-select: none; }
+  #chat.show { display: flex; }
+  #chatlog { max-height: 148px; overflow-y: auto; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 5px 7px; border-radius: 8px; background: linear-gradient(rgba(8,12,18,.18), rgba(8,12,18,.5)); scrollbar-width: thin; }
+  #chatlog:empty::before { content: 'Mercado: nenhum anúncio por enquanto.'; opacity: .7; }
+  #chatlog .cl { all: unset; display: block; text-shadow: 0 1px 2px #000, 0 0 3px rgba(0,0,0,.8); color: #dfe6ee; overflow-wrap: anywhere; }
+  #chatlog .cl.on { color: #ffe08a; font-weight: 700; cursor: pointer; text-decoration: underline dotted rgba(255,224,138,.6); text-underline-offset: 3px; } #chatlog .cl.on:hover, #chatlog .cl.on:focus-visible { color: #fff; }
+  #chatlog .cl.on.mine { color: #9fe6ff; } #chatlog .cl.off { opacity: .55; text-decoration: line-through; }
+  #chatbtn { all: unset; box-sizing: border-box; cursor: pointer; padding: 6px 10px; border-radius: 7px; background: rgba(10,14,20,.82); border: 1px solid rgba(201,164,74,.85); color: #ffe08a; font-weight: 700; font-size: 12.5px; }
+  #chatbtn:hover, #chatbtn:focus-visible { background: rgba(40,48,62,.95); border-color: #ffd84d; color: #fff; }
+  body.touch #chat { left: 8px; bottom: auto; top: 172px; width: 44vw; font-size: 11px; } body.touch #chatlog { max-height: 74px; }
+  #mkt, #mcard { position: fixed; top: 62px; left: 50%; transform: translateX(-50%); display: none; box-sizing: border-box; color: #eef2f5; font-size: 12.5px; background: rgba(18,22,30,.97); border: 1px solid #c9a44a; border-radius: 12px; box-shadow: 0 14px 40px rgba(0,0,0,.6); }
+  #mkt { z-index: 9; width: min(430px, calc(100vw - 16px)); max-height: calc(100vh - 140px); overflow-y: auto; } #mcard { z-index: 10; width: min(350px, calc(100vw - 16px)); }
+  #mkt.show, #mcard.show { display: block; } body.touch #mkt, body.touch #mcard { top: 50px; max-height: calc(100vh - 60px); }
+  .mkbar { display: flex; align-items: center; justify-content: space-between; padding: 9px 12px; border-bottom: 1px solid rgba(255,255,255,.12); } .mkbar b { font-size: 15px; }
+  .mkbar button { all: unset; cursor: pointer; width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; background: rgba(255,255,255,.1); } .mkbar button:hover, .mkbar button:focus-visible { background: rgba(255,255,255,.25); }
+  .mkbody { padding: 10px 12px 12px; } .mkbody p { margin: 8px 0 0; line-height: 1.4; } .mkbody p.dim { opacity: .78; } .mkbody p.warn { color: #ffb0a0; font-weight: 700; } .mkbody p.ask { color: #ffe08a; font-weight: 700; }
+  #mkttabs { display: flex; gap: 6px; margin-bottom: 9px; } #mkttabs button { all: unset; flex: 1; text-align: center; padding: 6px; border-radius: 8px; cursor: pointer; font-weight: 700; background: #232a38; border: 1px solid rgba(255,255,255,.18); }
+  #mkttabs button.on { background: #3a3320; border-color: #ffd84d; color: #ffe08a; } #mkttabs button:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+  #mktgrid { display: grid; grid-template-columns: repeat(8, 1fr); gap: 5px; max-height: 150px; overflow-y: auto; padding: 2px; } #mktgrid.mons { grid-template-columns: 1fr 1fr; }
+  #mktgrid .none { grid-column: 1 / -1; opacity: .75; padding: 8px 2px; }
+  .mkmon { all: unset; box-sizing: border-box; cursor: pointer; padding: 6px 9px; border-radius: 8px; background: rgba(0,0,0,.4); border: 1px solid rgba(255,255,255,.16); display: flex; justify-content: space-between; gap: 6px; font-weight: 600; }
+  .mkmon small { opacity: .8; font-weight: 400; } .mkmon.sel { border-color: #ffd84d; box-shadow: 0 0 0 1px #ffd84d; } .mkmon:hover, .mkmon:focus-visible { border-color: #fff; }
+  .mkrow { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 9px; min-height: 28px; } .mkrow span { white-space: nowrap; }
+  .mkrow input { width: 96px; box-sizing: border-box; padding: 4px 6px; border-radius: 6px; border: 1px solid rgba(255,255,255,.3); background: #0b0f16; color: #fff; font: inherit; font-weight: 700; text-align: right; } .mkrow input:focus-visible { outline: 2px solid #ffd84d; outline-offset: 1px; }
+  .mkbtns { display: flex; gap: 10px; margin-top: 12px; } .mkbtns button { all: unset; flex: 1; box-sizing: border-box; text-align: center; padding: 8px; border-radius: 9px; font-weight: 700; font-size: 13.5px; cursor: pointer; background: #2a3242; border: 1px solid rgba(255,255,255,.25); }
+  .mkbtns button.go { background: #2f7d46; border-color: #7df08a; } .mkbtns button.bad { background: #6a2a2a; border-color: #ff8f7a; } .mkbtns button:disabled { opacity: .45; cursor: not-allowed; } .mkbtns button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+  .mksale { display: grid; grid-template-columns: 58px 1fr; gap: 10px; align-items: start; } .mksale .slot { width: 58px; cursor: default; } .mksale .badge { width: 58px; height: 58px; border-radius: 10px; display: grid; place-items: center; font-weight: 800; font-size: 15px; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
+  .mksale h4 { margin: 0 0 3px; font-size: 14.5px; } .mksale .tchip { font-size: 9.5px; padding: 0 6px; margin: 0 4px 0 0; } .mksale dl { margin: 6px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; } .mksale dt { opacity: .75; } .mksale dd { margin: 0; font-weight: 600; }
+  .mkprice { margin-top: 10px; padding: 7px 10px; border-radius: 8px; background: rgba(255,216,77,.1); border: 1px solid rgba(255,216,77,.35); display: flex; justify-content: space-between; align-items: baseline; } .mkprice b { color: #ffd84d; font-size: 16px; }
   .dmg.loot.bad { color: #ff8f7a; font-size: 17px; }
   #gghost { position: fixed; left: 0; top: 0; width: 46px; height: 46px; z-index: 40; pointer-events: none; filter: drop-shadow(0 6px 8px rgba(0,0,0,.6)); } #gghost svg { width: 100%; height: 100%; }
   .slot.has { touch-action: none; -webkit-user-select: none; user-select: none; } .slot.drag { opacity: .35; }
@@ -516,6 +546,26 @@
   <div id="shbar"><b id="shtitle"></b><span id="shcoins"></span><button id="shclose" title="Fechar">✕</button></div>
   <div id="shlist"></div>
   <p id="shfoot">Cada clique gasta 1 da poção. Arraste a poção do Baú para um dos slots 5 a 8 da barra e use pela tecla do número. Para refinar uma joia, arraste-a do Baú e solte no totem.</p>
+</div>
+<div id="chat" aria-label="Mercado"><div id="chatlog" role="log" aria-live="polite"></div><button id="chatbtn">＋ Abrir negociação</button></div>
+<div id="mkt" role="dialog" aria-label="Abrir negociação">
+  <div class="mkbar"><b>Abrir negociação</b><button id="mktclose" title="Fechar">✕</button></div>
+  <div class="mkbody">
+    <div id="mktmine" hidden><div id="mktminebox"></div><p class="dim">Enquanto o anúncio estiver no mercado, o que foi anunciado fica guardado nele: para vender de outra forma, cancele o anúncio.</p>
+      <div class="mkbtns"><button id="mktcancel" class="bad">Cancelar anúncio</button><button id="mktback">Fechar</button></div></div>
+    <div id="mktnew">
+      <div id="mkttabs"><button data-tab="item">Vender um item</button><button data-tab="mon">Vender um monstro</button></div>
+      <div id="mktgrid"></div>
+      <label class="mkrow" id="mktqtyrow">Quantidade <span><input id="mktqty" type="number" min="1" step="1" inputmode="numeric" value="1"> <em id="mktqtymax"></em></span></label>
+      <label class="mkrow">Valor da venda <span><input id="mktprice" type="number" min="1" step="1" inputmode="numeric" placeholder="0"> 🪙</span></label>
+      <p id="mktsum" class="dim"></p><p id="mktst" class="dim"></p>
+      <div class="mkbtns"><button id="mktok" class="go">Confirmar</button><button id="mktno">Cancelar</button></div>
+    </div>
+  </div>
+</div>
+<div id="mcard" role="dialog" aria-label="Anúncio do mercado">
+  <div class="mkbar"><b id="mcardt">Anúncio</b><button id="mcardclose" title="Fechar">✕</button></div>
+  <div class="mkbody"><div id="mcardbox"></div><p id="mcardmsg"></p><div class="mkbtns" id="mcardbtns"></div></div>
 </div>
 <div id="trade" role="dialog" aria-label="Negociação">
   <div id="trbar"><b>Negociação</b><button id="trclose" title="Cancelar a negociação">✕</button></div>
@@ -2203,7 +2253,7 @@ const handlers = {
       const e = new Ent(p, p.id === m.id ? 'me' : 'player'); ents.set(p.id, e);
       if (p.id === m.id) me = e;
     }
-    my.coins = m.coins | 0; $('coins').textContent = '🪙 ' + my.coins; my.items = m.items || {}; my.bar = m.bar || []; renderBar();
+    my.coins = m.coins | 0; $('coins').textContent = '🪙 ' + my.coins; my.items = m.items || {}; my.bar = m.bar || []; renderBar(); setMarket(m.market);
     my.xp = m.xp; my.need = m.need; my.mons = m.mons || {}; myBase = m.base || myBase; rememberLast(myBase); my.dex = m.dex || {};
     state.x = me.x; state.z = me.z; state.y = me.y; state.facing = me.f;
     joined = true; endPromo(); closeHome(); refreshArenaHud(); maybeOnboard();
@@ -2377,6 +2427,18 @@ const handlers = {
     }
     renderTrade(); renderPmenu();
   },
+  chat(m) {                                               // linha nova no chat do mercado; a lista de anúncios ativos vem junto
+    mk.sales = m.sales || []; mk.log.push(m.line); if (mk.log.length > 40) mk.log.shift();
+    if (mk.mine && !mk.sales.some(s => s.id === mk.mine)) mk.mine = null;
+    renderChat(); renderMkt(); renderCard();
+  },
+  mstate(m) {                                             // o meu lado do mercado mudou (anunciei, cancelei, vendi ou comprei): Baú, carteira e acervo ficam como o servidor diz
+    mk.wait = m.wait | 0; mk.at = performance.now(); mk.mine = m.mine || null;
+    my.items = m.items || {}; my.coins = m.coins | 0; my.mons = m.mons || {}; my.dex = m.dex || my.dex; $('coins').textContent = '🪙 ' + my.coins; $('baufoot').textContent = '🪙 ' + my.coins;
+    if (mk.mine) { mk.pick = null; $('mktprice').value = ''; }
+    markRoster(); renderGems(); renderBar(); if (bauOpen) renderBau(); renderChat(); renderMkt(); renderCard();
+  },
+  mdone(m) { log(m.text); sfx('up'); if (!m.sold) { mk.card = null; mk.confirm = false; renderCard(); } },      // compra feita, ou o meu anúncio foi vendido
   tradeend(m) {                                           // negócio fechado ou cancelado: o Baú e a carteira ficam como o servidor diz
     tr = null; trPending = null; trDirty = false; clearTimeout(trT);
     my.items = m.items || {}; my.coins = m.coins | 0; $('coins').textContent = '🪙 ' + my.coins; $('baufoot').textContent = '🪙 ' + my.coins;
@@ -3097,6 +3159,106 @@ $('trmine').addEventListener('click', e => { const b = e.target.closest('.slot.h
 $('tryes').addEventListener('click', () => { if (tr) { trFlush(); sendMsg({ t: 'tok', ok: !tr.me.ok }); } });
 $('trno').addEventListener('click', () => sendMsg({ t: 'tcancel' }));
 $('trclose').addEventListener('click', () => sendMsg({ t: 'tcancel' }));
+// ---------- mercado: o chat global só mostra anúncios de venda; ninguém digita nele ----------
+// mk.sales = anúncios ativos (vêm do servidor) · mk.log = linhas do chat · mk.wait = quanto falta para eu poder anunciar de novo
+const mk = { sales: [], log: [], wait: 0, at: 0, fee: 0.05, mine: null, open: false, tab: 'item', pick: null, card: null, confirm: false };
+const mkFee = n => n > 0 ? Math.max(1, Math.ceil(n * mk.fee)) : 0, mkWait = () => Math.max(0, mk.wait - (performance.now() - mk.at));
+const escH = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+function setMarket(m) {
+  if (!m) return;
+  mk.sales = m.sales || []; mk.log = (m.log || []).slice(); mk.wait = m.wait | 0; mk.at = performance.now(); mk.fee = m.fee ?? mk.fee; mk.mine = null;
+  $('chat').classList.add('show'); renderChat();
+}
+function renderChat() {
+  const el = $('chatlog'), live = new Set(mk.sales.map(s => s.id)); el.textContent = '';
+  for (const l of mk.log.slice(-40)) {
+    const on = l.sale && live.has(l.sale), d = document.createElement(on ? 'button' : 'div');
+    d.className = 'cl' + (on ? ' on' + (l.sale === mk.mine ? ' mine' : '') : l.sale ? ' off' : ''); d.textContent = l.text;
+    if (on) { d.dataset.sale = l.sale; d.title = 'Ver o anúncio'; }
+    el.appendChild(d);
+  }
+  el.scrollTop = el.scrollHeight;
+  $('chatbtn').textContent = mk.mine ? 'Meu anúncio no mercado' : '＋ Abrir negociação';
+}
+// O que está à venda, com os detalhes: item (raridade, tipo, nível, bônus) ou criatura (nível, atributos já com as joias, joias encaixadas).
+function saleHtml(s) {
+  if (s.kind === 'mon') {
+    const mo = s.mon, sp = S.resolve(mo.id, mo.level), P = S.SPECIES[sp], g = S.gemBonus(mo.gems, sp), gems = S.cleanGems(mo.gems).filter(Boolean), lv = mo.level;
+    const hp = Math.round(S.maxHp(sp, lv) * (1 + g.hp)), atk = Math.round(P.atk * (1 + 0.12 * (lv - 1)) * (1 + g.atk)), def = Math.round(P.def * (1 + 0.10 * (lv - 1)) * (1 + g.def));
+    return `<div class="mksale"><div class="badge" style="background:${typeColor(P.types[0])}">Nv ${lv}</div><div><h4>${escH(P.name)}</h4>` + P.types.map(t => `<span class="tchip${typeInk(t)}" style="background:${typeColor(t)}">${t}</span>`).join('') +
+      `<dl><dt>Nível</dt><dd>${lv}${P.legend ? ' · lendário' : ''}</dd><dt>Força (ataque)</dt><dd>${atk}</dd><dt>Defesa</dt><dd>${def}</dd><dt>Vida</dt><dd>${hp}</dd>` +
+      `<dt>Joias</dt><dd>${gems.length ? gems.map(k => escH(S.itemName(k))).join(', ') : 'nenhuma'}</dd>` + (gems.length && bonusText(g) ? `<dt>Bônus das joias</dt><dd style="color:#d9ccff">${bonusText(g)}</dd>` : '') +
+      (P.evolves ? `<dt>Evolução</dt><dd>${escH(S.SPECIES[P.evolves].name)} no nível ${P.evolveAt}</dd>` : '') + `</dl></div></div>`;
+  }
+  const it = S.itemOf(s.key), lv = S.parseKey(s.key).lv;
+  return `<div class="mksale"><div class="slot has" style="--rc:${RAR_COL[it.rar]}">${itemIcon(it)}${lv ? `<u>+${lv}</u>` : ''}<i>${s.n}</i></div><div><h4>${escH(S.itemName(s.key))}</h4>` +
+    (it.pot ? '' : it.type ? `<span class="tchip${typeInk(it.type)}" style="background:${typeColor(it.type)}">${it.type}</span>` : '<span class="tchip plain">Qualquer tipo</span>') +
+    `<dl><dt>Raridade</dt><dd style="color:${RAR_COL[it.rar]}">${S.RARITIES[it.rar]}</dd>` + (it.pot ? `<dt>Cliques</dt><dd>${s.n}</dd><dt>Efeito</dt><dd>${potText(it)}</dd>`
+      : `<dt>Quantidade</dt><dd>${s.n}</dd><dt>Nível</dt><dd>${lv} de ${S.GEM_MAX_LV}</dd><dt>Bônus</dt><dd style="color:#d9ccff">${bonusText(S.itemBonus(s.key))}</dd>`) + `</dl></div></div>`;
+}
+const saleLabel = s => s.kind === 'mon' ? `${S.SPECIES[S.resolve(s.mon.id, s.mon.level)].name} nível ${s.mon.level}` : (s.n > 1 ? s.n + '× ' : '') + S.itemName(s.key);
+function openMkt(on) { mk.open = on; if (on) { mk.card = null; renderCard(); } renderMkt(); }
+function renderMkt() {
+  $('mkt').classList.toggle('show', mk.open); if (!mk.open) return;
+  const mine = mk.sales.find(s => s.id === mk.mine);
+  $('mktmine').hidden = !mine; $('mktnew').hidden = !!mine;
+  if (mine) { $('mktminebox').innerHTML = saleHtml(mine) + `<div class="mkprice"><span>Anunciado por</span><b>${mine.price} 🪙</b></div>`; return; }
+  for (const b of $('mkttabs').children) b.classList.toggle('on', b.dataset.tab === mk.tab);
+  const grid = $('mktgrid'), items = my.items || {}; grid.classList.toggle('mons', mk.tab === 'mon');
+  let h = '';
+  if (mk.tab === 'item') {
+    const own = Object.keys(items).filter(id => S.isItem(id) && items[id] > 0); if (!own.includes(mk.pick)) mk.pick = null;
+    for (const id of own) { const it = S.itemOf(id), lv = S.parseKey(id).lv; h += `<button class="slot has${id === mk.pick ? ' sel' : ''}" data-id="${id}" style="--rc:${RAR_COL[it.rar]}" aria-label="${escH(S.itemName(id))}, ${items[id]}" title="${escH(S.itemName(id))}">${itemIcon(it)}${lv ? `<u>+${lv}</u>` : ''}<i>${items[id]}</i></button>`; }
+    if (!own.length) h = '<div class="none">O Baú está vazio: não há item para anunciar.</div>';
+  } else {
+    const own = Object.keys(my.mons || {}).filter(id => id !== myBase && S.SPECIES[id]); if (!own.includes(mk.pick)) mk.pick = null;
+    for (const id of own) { const lv = my.mons[id].level; h += `<button class="mkmon${id === mk.pick ? ' sel' : ''}" data-id="${id}">${escH(S.SPECIES[S.resolve(id, lv)].name)}<small>nível ${lv}</small></button>`; }
+    if (!own.length) h = '<div class="none">Você só tem a criatura que está usando. A criatura em uso não pode ser vendida.</div>';
+  }
+  grid.innerHTML = h;
+  const have = mk.tab === 'item' && mk.pick ? items[mk.pick] | 0 : 0;
+  $('mktqtyrow').style.display = have > 1 ? '' : 'none'; $('mktqty').max = have || 1; $('mktqtymax').textContent = have > 1 ? `de ${have}` : '';
+  if (have <= 1) $('mktqty').value = 1; else if (+$('mktqty').value > have) $('mktqty').value = have;
+  mktSum();
+}
+const mktDraft = () => { const price = Math.floor(Number($('mktprice').value) || 0); if (!mk.pick) return null; return mk.tab === 'mon' ? { kind: 'mon', id: mk.pick, mon: { id: mk.pick, ...my.mons[mk.pick] }, price } : { kind: 'item', key: mk.pick, n: Math.max(1, Math.min((my.items || {})[mk.pick] | 0, Math.floor(Number($('mktqty').value) || 1))), price }; };
+function mktSum() {
+  const d = mktDraft(), wait = mkWait(), ok = d && d.price >= 1;
+  $('mktsum').textContent = !d ? (mk.tab === 'mon' ? 'Escolha a criatura que quer vender.' : 'Escolha o item que quer vender.') : !ok ? `${saleLabel(d)}: informe o valor da venda.`
+    : `No chat: "${myName()} vende ${saleLabel(d)} por ${d.price} moedas". Vendido, você recebe ${d.price - mkFee(d.price)} (taxa do jogo de ${Math.round(mk.fee * 100)}%).`;
+  $('mktst').className = wait > 0 ? 'warn' : 'dim';
+  $('mktst').textContent = wait > 0 ? `Você só pode abrir uma negociação por hora. Faltam ${Math.ceil(wait / 60e3)} min.` : 'Uma negociação por hora. O que for anunciado sai do Baú (ou do acervo) até ser vendido ou você cancelar o anúncio.';
+  $('mktok').disabled = !ok || wait > 0;
+}
+const myName = () => (me && me.name) || 'Você';
+function renderCard() {
+  const s = mk.card && mk.sales.find(x => x.id === mk.card);
+  $('mcard').classList.toggle('show', !!mk.card); if (!mk.card) return;
+  const btn = (id, cls, text) => `<button id="${id}"${cls ? ` class="${cls}"` : ''}>${text}</button>`, msg = $('mcardmsg');
+  if (!s) { $('mcardt').textContent = 'Anúncio'; $('mcardbox').innerHTML = ''; msg.className = 'warn'; msg.textContent = 'Esse anúncio não está mais disponível.'; $('mcardbtns').innerHTML = btn('mcno', '', 'Fechar'); return; }
+  const mine = s.id === mk.mine, coins = my.coins | 0;
+  $('mcardt').textContent = mine ? 'Meu anúncio' : `${s.seller} vende`;
+  $('mcardbox').innerHTML = saleHtml(s) + `<div class="mkprice"><span>Preço</span><b>${s.price} 🪙</b></div>`;
+  if (mine) { msg.className = 'dim'; msg.textContent = `Vendido, você recebe ${s.price - mkFee(s.price)} moedas (taxa do jogo de ${Math.round(mk.fee * 100)}%).`; $('mcardbtns').innerHTML = btn('mccancel', 'bad', 'Cancelar anúncio') + btn('mcno', '', 'Fechar'); }
+  else if (!mk.confirm) { msg.className = 'dim'; msg.textContent = `Sua carteira: ${coins} moedas.`; $('mcardbtns').innerHTML = btn('mcbuy', 'go', 'Comprar') + btn('mcno', '', 'Fechar'); }
+  else if (coins < s.price) { msg.className = 'warn'; msg.textContent = `Saldo insuficiente: você tem ${coins} moedas e o anúncio pede ${s.price}.`; $('mcardbtns').innerHTML = btn('mcback', '', 'Voltar'); }
+  else { msg.className = 'ask'; msg.textContent = `Seu saldo é de ${coins} moedas; depois da compra ficam ${coins - s.price}. Confirma a compra de ${saleLabel(s)} por ${s.price} moedas?`; $('mcardbtns').innerHTML = btn('mcyes', 'go', 'Sim, comprar') + btn('mcback', '', 'Não'); }
+}
+$('chatbtn').addEventListener('click', () => { $('chatbtn').blur(); openMkt(!mk.open); });
+$('chatlog').addEventListener('click', e => { const b = e.target.closest('.cl.on'); if (!b) return; b.blur(); mk.open = false; renderMkt(); mk.card = b.dataset.sale; mk.confirm = false; renderCard(); });
+$('mkttabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { mk.tab = b.dataset.tab; mk.pick = null; renderMkt(); } });
+$('mktgrid').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) { mk.pick = b.dataset.id; renderMkt(); } });
+for (const id of ['mktprice', 'mktqty']) { $(id).addEventListener('input', mktSum); $(id).addEventListener('focus', e => e.target.select()); }
+$('mktok').addEventListener('click', () => { const d = mktDraft(); if (!d || !(d.price >= 1)) return; sendMsg(d.kind === 'mon' ? { t: 'mpost', kind: 'mon', id: d.id, price: d.price } : { t: 'mpost', kind: 'item', key: d.key, n: d.n, price: d.price }); });
+for (const id of ['mktclose', 'mktno', 'mktback']) $(id).addEventListener('click', () => openMkt(false));
+$('mktcancel').addEventListener('click', () => sendMsg({ t: 'mcancel' }));
+$('mcardclose').addEventListener('click', () => { mk.card = null; renderCard(); });
+$('mcardbtns').addEventListener('click', e => {
+  const id = e.target.closest('button')?.id; if (!id) return;
+  if (id === 'mcno') mk.card = null; else if (id === 'mcbuy') mk.confirm = true; else if (id === 'mcback') mk.confirm = false;
+  else if (id === 'mccancel') sendMsg({ t: 'mcancel' }); else if (id === 'mcyes') { sendMsg({ t: 'mbuy', id: mk.card }); e.target.disabled = true; return; }
+  renderCard();
+});
 // Refino: antes de mandar a joia ao totem, o jogo avisa do risco e pede um sim ou não. As chances ficam só no servidor.
 // A tela mostra a joia no slot do totem; depois do sim ela continua aberta e o slot passa a mostrar a joia refinada, ou fica vazio se ela foi destruída.
 let refineAsk = null;                                      // { key, totem, st: 'ask' | 'wait' | 'done' }
@@ -3310,7 +3472,7 @@ function updateLock(t) {
 const keys = new Set();
 addEventListener('keydown', e => {
   if (!joined) return;
-  if (e.target.tagName === 'INPUT' && e.target.closest('#trade')) { if (e.code === 'Escape' || e.code === 'Enter') e.target.blur(); return; }      // digitando um valor na negociação
+  if (e.target.tagName === 'INPUT' && e.target.closest('#trade, #mkt')) { if (e.code === 'Escape' || e.code === 'Enter') e.target.blur(); return; }      // digitando um valor na negociação
   if ($('onb').classList.contains('show')) { if (e.code === 'Escape') endOnb(); else if (e.code === 'Enter' || e.code === 'Space') $('onbNext').click(); return; }
   if (refineAsk) { if (e.code === 'Escape') closeRefine(false); return; }      // tela de refino aberta: só sim, não ou Esc
   if (menuOpen) { if (e.code === 'Escape') closeHome(); return; }
@@ -3326,7 +3488,7 @@ addEventListener('keydown', e => {
   if (/^(Digit|Numpad)[5-8]$/.test(e.code) && !e.repeat) usePot(+e.code.slice(-1) - 5);      // slots de uso: poções
   if (e.code === 'KeyT' && !e.repeat && (totemNearNow || shopFor)) openShop(shopFor ? null : totemNearNow);
   if (e.code === 'KeyI' && !e.repeat) openBau(!bauOpen);                 // o Baú é uma janela: o jogo continua com ela aberta
-  if (e.code === 'Escape') { if (shopFor) openShop(null); else if (bauOpen) openBau(false); else if (gemsOpen) openGems(false); else if (aiming || dexOpen) { setAim(false); openDex(false); } else openMenu(); }
+  if (e.code === 'Escape') { if (mk.card) { mk.card = null; renderCard(); } else if (mk.open) openMkt(false); else if (shopFor) openShop(null); else if (bauOpen) openBau(false); else if (gemsOpen) openGems(false); else if (aiming || dexOpen) { setAim(false); openDex(false); } else openMenu(); }
 });
 addEventListener('keyup', e => keys.delete(e.code));
 addEventListener('blur', () => keys.clear());

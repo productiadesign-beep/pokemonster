@@ -402,7 +402,7 @@ function persist(p) {
   // lugar onde o jogador está no Mundo Aberto: ao voltar ao jogo ele reaparece ali (derrotado, volta ao acampamento)
   if (p.arena === OPEN && !p.dead && num(p.x) && num(p.z)) p.openPos = { x: r1(p.x), z: r1(p.z), y: r1(p.y || 0), f: r2(p.f || 0) };
   else if (p.arena === OPEN && p.dead) p.openPos = null;
-  saved[p.name] = { base: p.base, mons: p.mons, dex: p.dex, arena: battleOf(p), lives: p.lives, titles: p.titles || 0, coins: p.coins | 0, items: p.items || {}, bar: p.bar && p.bar.some(Boolean) ? p.bar : undefined, heat: p.heat && Object.keys(p.heat).length ? p.heat : undefined, st: p.st, avatar: p.avatar, created: p.created, pos: p.openPos || null, uid: p.uid || undefined }; save();
+  saved[p.name] = { base: p.base, mons: p.mons, dex: p.dex, arena: battleOf(p), lives: p.lives, titles: p.titles || 0, coins: p.coins | 0, items: p.items || {}, sale: p.sale ? { ...p.sale, sid: undefined } : undefined, saleAt: p.saleAt || undefined, bar: p.bar && p.bar.some(Boolean) ? p.bar : undefined, heat: p.heat && Object.keys(p.heat).length ? p.heat : undefined, st: p.st, avatar: p.avatar, created: p.created, pos: p.openPos || null, uid: p.uid || undefined }; save();
 }
 function markDex(p, sp, st) {
   if ((p.dex[sp] || 0) >= st) return;
@@ -845,6 +845,99 @@ function tradeOk(p, m) {                                   // aceitar (ou desfaz
   endTrade(tr, 'Negócio fechado.' + (paid.length ? ' ' + paid.join('. ') + '.' : ''), true);
 }
 
+// ---------- mercado: anúncios de venda no chat global ----------
+// O chat não aceita texto digitado: só o jogo escreve nele. Um jogador anuncia um item do Baú ou uma criatura do acervo por um
+// preço; todos veem a linha "X vende Y por N moedas" e quem clicar nela vê o cartão do anúncio e pode comprar, de onde estiver.
+// O que foi anunciado sai do Baú (ou do acervo) e fica guardado no anúncio (p.sale): assim não dá para vender a mesma coisa
+// duas vezes nem negociá-la em pessoa sem antes cancelar o anúncio. Cada jogador tem um anúncio por vez e só abre outro depois
+// de MARKET.cooldown. Quem sai do jogo tem o anúncio retirado e o bem devolvido. A taxa é a mesma da negociação em pessoa.
+const MARKET = { cooldown: Number(process.env.MARKET_COOLDOWN_MS) || 3600e3, keep: 40 };
+const market = new Map(), marketLog = [];                   // id -> anúncio ativo · últimas linhas do chat
+let saleSeq = 1;
+const pubSale = s => ({ id: s.id, seller: s.seller, kind: s.kind, key: s.key, n: s.n, mon: s.mon, price: s.price, at: s.at });
+const saleName = s => s.kind === 'mon' ? `${S.SPECIES[S.resolve(s.mon.id, s.mon.level)].name} nível ${s.mon.level}` : (s.n > 1 ? s.n + '× ' : '') + S.itemName(s.key);
+const marketWait = p => Math.max(0, (p.saleAt || 0) + MARKET.cooldown - Date.now());
+const marketState = p => send(p.ws, { t: 'mstate', wait: marketWait(p), mine: p.sale ? p.sale.id : null, items: p.items, coins: p.coins | 0, mons: p.mons, dex: p.dex });
+function chatLine(text, sale) {
+  const line = { at: Date.now(), text, sale: sale || null };
+  marketLog.push(line); if (marketLog.length > MARKET.keep) marketLog.shift();
+  const msg = JSON.stringify({ t: 'chat', line, sales: [...market.values()].map(pubSale) });
+  for (const q of players.values()) if (q.ws.readyState === 1) q.ws.send(msg);
+}
+// Formas da linha de uma criatura do acervo, da que foi obtida até a atual.
+const formsOf = (id, level) => { const out = [], top = S.resolve(id, level); for (let sp = id; sp; sp = sp === top ? null : S.SPECIES[sp].evolves) out.push(sp); return out; };
+// A criatura saiu do acervo: no Bestiário as formas dela voltam a "avistada" (o registro completo faria a criatura reaparecer ao entrar no jogo).
+function dexDrop(p, id, level) {
+  const has = new Set(); for (const k of Object.keys(p.mons)) for (const sp of formsOf(k, p.mons[k].level)) has.add(sp);
+  for (const sp of formsOf(id, level)) if (!has.has(sp) && p.dex[sp] === 2) p.dex[sp] = 1;
+}
+// Devolve ao dono o que estava guardado no anúncio.
+function saleBack(p, s) {
+  if (s.kind === 'mon') {
+    const have = p.mons[s.mon.id], m = s.mon;
+    if (!have || have.level < m.level) p.mons[m.id] = { level: m.level, xp: m.xp | 0, bx: m.bx | 0, ...(m.gems ? { gems: m.gems } : {}) };
+    for (const sp of formsOf(m.id, p.mons[m.id].level)) p.dex[sp] = 2;
+  } else p.items[s.key] = Math.min(S.ITEM_MAX, (p.items[s.key] | 0) + s.n);
+}
+// Anúncio gravado (o servidor caiu com ele aberto): confere e devolve na entrada do jogador.
+function saleRestore(p, s) {
+  if (!s || typeof s !== 'object') return;
+  if (s.kind === 'mon' && s.mon && S.SPECIES[s.mon.id] && s.mon.level >= 1) saleBack(p, { kind: 'mon', mon: { id: s.mon.id, level: s.mon.level | 0, xp: s.mon.xp | 0, bx: s.mon.bx | 0, gems: s.mon.gems ? S.cleanGems(s.mon.gems) : undefined } });
+  else if (s.kind === 'item' && S.isItem(s.key) && s.n >= 1) saleBack(p, { kind: 'item', key: s.key, n: Math.floor(s.n) });
+}
+function marketPost(p, m) {
+  const note = text => send(p.ws, { t: 'note', text });
+  if (p.sale) return note('Você já tem um anúncio no mercado. Cancele-o para anunciar outra coisa.');
+  const wait = marketWait(p);
+  if (wait > 0) return note(`Você só pode abrir uma negociação por hora. Faltam ${Math.ceil(wait / 60e3)} min.`);
+  const price = Math.floor(Number(m.price));
+  if (!(price >= 1 && price <= 1e9)) return note('Informe o valor da venda, em moedas.');
+  let sale;
+  if (m.kind === 'mon') {
+    const id = String(m.id), mon = p.mons[id];
+    if (!mon) return;
+    if (id === p.base) return note('Não dá para vender a criatura que você está usando. Troque de criatura antes.');
+    sale = { kind: 'mon', mon: { id, level: mon.level, xp: mon.xp | 0, bx: mon.bx | 0, ...(mon.gems && mon.gems.some(Boolean) ? { gems: mon.gems } : {}) } };
+    delete p.mons[id]; dexDrop(p, id, mon.level);
+  } else {
+    const key = String(m.key), have = S.isItem(key) ? p.items[key] | 0 : 0, n = Math.min(have, Math.max(1, Math.floor(Number(m.n)) || 1));
+    if (have < 1) return note('Esse item não está no seu Baú.');
+    sale = { kind: 'item', key, n };
+    p.items[key] -= n; if (p.items[key] <= 0) delete p.items[key];
+  }
+  Object.assign(sale, { id: 's' + saleSeq++, sid: p.id, seller: p.name, price, at: Date.now() });
+  p.sale = sale; p.saleAt = sale.at; market.set(sale.id, sale);
+  if (p.trade) { for (const x of p.trade.s.values()) x.ok = false; tradeMsg(p.trade); }      // o que foi anunciado pode estar na mesa de uma negociação: os aceites caem
+  persist(p); marketState(p);
+  console.log(`  mercado: ${p.name} anunciou ${saleName(sale)} por ${price}`);
+  chatLine(`${p.name} vende ${saleName(sale)} por ${price} moedas`, sale.id);
+}
+function marketCancel(p, why) {
+  const s = p.sale; if (!s) return;
+  p.sale = null; market.delete(s.id); saleBack(p, s); persist(p);
+  if (players.has(p.id)) marketState(p);
+  chatLine(why || `${p.name} retirou do mercado: ${saleName(s)}`, null);
+}
+function marketBuy(p, m) {
+  const note = text => send(p.ws, { t: 'note', text });
+  const s = market.get(String(m.id)), q = s && players.get(s.sid);
+  if (!s || !q || q.sale !== s) return note('Esse anúncio não está mais disponível.');
+  if (q === p) return note('Esse anúncio é seu.');
+  if ((p.coins | 0) < s.price) return note(`Saldo insuficiente: o anúncio pede ${s.price} moedas e você tem ${p.coins | 0}.`);
+  if (s.kind === 'mon') { if (p.mons[s.mon.id]) return note(`Você já tem ${S.SPECIES[s.mon.id].name} no acervo.`); }
+  else if ((p.items[s.key] | 0) + s.n > S.ITEM_MAX) return note(`O seu Baú não comporta mais ${S.itemName(s.key)}.`);
+  const fee = tradeFee(s.price);
+  p.coins = (p.coins | 0) - s.price; q.coins = (q.coins | 0) + s.price - fee;
+  q.sale = null; market.delete(s.id);
+  if (s.kind === 'mon') { const mo = s.mon; p.mons[mo.id] = { level: mo.level, xp: mo.xp | 0, bx: mo.bx | 0, ...(mo.gems ? { gems: mo.gems } : {}) }; for (const sp of formsOf(mo.id, mo.level)) p.dex[sp] = 2; }
+  else p.items[s.key] = (p.items[s.key] | 0) + s.n;
+  persist(p); persist(q); marketState(p); marketState(q);
+  send(p.ws, { t: 'mdone', text: `Compra feita: ${saleName(s)} por ${s.price} moedas.`, kind: s.kind, key: s.key });
+  send(q.ws, { t: 'mdone', text: `${p.name} comprou ${saleName(s)}. Você recebeu ${s.price - fee} moedas (taxa do jogo: ${fee}).`, sold: true });
+  console.log(`  mercado: ${p.name} comprou de ${q.name} ${saleName(s)} por ${s.price} (taxa ${fee})`);
+  chatLine(`${q.name} vendeu ${saleName(s)} para ${p.name} por ${s.price} moedas`, null);
+}
+
 function invite(p, m) {
   const t = now(), q = players.get(m.id), kind = m.kind === 'duel' ? 'duel' : m.kind === 'trade' ? 'trade' : 'group', note = text => send(p.ws, { t: 'note', text });
   if (!q || q === p || q.arena !== p.arena || p.dead || t - (p.lastInv || 0) < 3000) return;
@@ -1183,13 +1276,14 @@ wss.on('connection', ws => {
             x: S.SPAWN.x + rnd(-2, 2), z: S.SPAWN.z + rnd(-2, 2), y: 0, f: Math.PI, def: false, dead: false, lastAtk: 0, safeUntil: now() + 4000, energy: 100, inRound: false, wantDef: false, air: S.AIR.max, titles: (old && old.titles) | 0,
             st: Object.assign(newStats(), old && old.st), avatar: old ? old.avatar | 0 : pendingAvatar, created: (old && old.created) || now() };
       p.bx = mon.bx | 0; p.uid = uid || (old && old.uid) || null; p.coins = Math.max(0, (old && old.coins) | 0); p.items = cleanItems(old && old.items); p.heat = cleanHeat(old && old.heat); p.bar = cleanBar(old && old.bar);
+      p.sale = null; p.saleAt = old && Number.isFinite(old.saleAt) ? old.saleAt : 0; if (old && old.sale) saleRestore(p, old.sale);      // anúncio que ficou aberto numa queda do servidor: o bem volta ao dono
       spawnAt(p, arena);
       p.openPos = old && old.pos && num(old.pos.x) && num(old.pos.z) ? old.pos : null;
       if (arena === OPEN) restorePos(p);                       // volta ao mesmo lugar em que saiu
       p.maxHp = hpMax(p); p.hp = p.maxHp;
       persist(p);
       players.set(p.id, p);
-      send(ws, { t: 'welcome', id: p.id, you: pubPlayer(p), xp: p.xp, need: S.xpNeed(level, p.base), mons: p.mons, base: p.base, dex: p.dex, arena, lives, coins: p.coins, items: p.items, bar: p.bar, battle: battleArena,
+      send(ws, { t: 'welcome', id: p.id, you: pubPlayer(p), xp: p.xp, need: S.xpNeed(level, p.base), mons: p.mons, base: p.base, dex: p.dex, arena, lives, coins: p.coins, items: p.items, bar: p.bar, battle: battleArena, market: { sales: [...market.values()].map(pubSale), log: marketLog, wait: marketWait(p), fee: TRADE.fee },
                  players: inArena(arena).map(pubPlayer), wilds: [...wilds[arena].values()].map(pubWild), foods: foodList(arena), ...openExtras(arena) });
       broadcastA(arena, { t: 'pjoin', p: pubPlayer(p) }, p);
       sendRound(p);
@@ -1215,6 +1309,9 @@ wss.on('connection', ws => {
       broadcastA(OPEN, { t: 'tun', n: [n] }, p);
     } else if (m.t === 'attack') {
       playerAttack(p, m.m | 0, typeof m.tid === 'string' ? m.tid : null);
+    } else if (m.t === 'mpost') { marketPost(p, m);
+    } else if (m.t === 'mcancel') { marketCancel(p);
+    } else if (m.t === 'mbuy') { marketBuy(p, m);
     } else if (m.t === 'tset') { tradeSet(p, m);
     } else if (m.t === 'tok') { tradeOk(p, m);
     } else if (m.t === 'tcancel') { if (p.trade) endTrade(p.trade, `${p.name} cancelou a negociação.`);
@@ -1297,8 +1394,9 @@ wss.on('connection', ws => {
     if (!p) return;
     if (p.duel) endDuel(p.duel, foeOf(p), 'left');
     leaveGroup(p);
-    persist(p);                                               // grava onde e com quem o jogador saiu
     players.delete(p.id);
+    if (p.sale) marketCancel(p, `${p.name} saiu do jogo: o anúncio de ${saleName(p.sale)} foi retirado`);      // o bem anunciado volta ao dono
+    persist(p);                                               // grava onde e com quem o jogador saiu
     if (p.trade) endTrade(p.trade, `${p.name} saiu: negociação cancelada.`);
     broadcastA(p.arena, { t: 'pleave', id: p.id });
     checkRound(p.arena);
