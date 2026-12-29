@@ -184,6 +184,35 @@ function openSpot(minR, maxR, minH) {            // ponto em terra firme em volt
   }
   return [x, z];
 }
+// Oferta de formas evoluídas: a graça é evoluir a própria criatura, então a oferta cai a cada estágio da evolução.
+// Três freios, do mais brando ao mais duro, para um selvagem cujo nível já daria a forma evoluída:
+//   EVO.up     sorteio: 30% passam da forma básica para a 1ª evolução e, desses, 30% chegam à 2ª (em 100: 70, 21 e 9);
+//   EVO.max    teto por raio de EVO.radius metros: no máximo 5 da 1ª evolução e 2 da 2ª vivos ao mesmo tempo;
+//   EVO.apart  distância: evoluído não nasce a menos de 40 m de outro evoluído, nem um da 2ª a menos de 100 m de outro da 2ª.
+// Quem é barrado nasce um estágio abaixo, com o nível limitado ao último antes da evolução. Espécies sem evolução não mudam.
+// Nas arenas, que são pequenas, raio e distâncias valem a metade.
+const EVO = { up: [0.3, 0.3], max: [Infinity, 5, 2], radius: 120, apart: [40, 100] };
+const evoChain = (id, level) => { const root = S.rootOf(id), top = S.resolve(root, level), out = [root]; for (let sp = root; sp !== top;) { sp = S.SPECIES[sp].evolves; out.push(sp); } return out; };
+function evoSet(w, chain, st) { w.evo = st; w.sp = chain[st]; if (st < chain.length - 1) w.level = Math.min(w.level, S.SPECIES[chain[st]].evolveAt - 1); }
+function evoPick(w, id) {                        // sorteia até que forma da linha este selvagem chega
+  const chain = evoChain(id, w.level); let st = 0;
+  while (st < chain.length - 1 && st < 2 && Math.random() < EVO.up[st]) st++;
+  w.chain = chain; evoSet(w, chain, st);
+}
+function evoSpace(w) {                           // já no lugar definitivo: teto do raio cheio, ou outro evoluído perto demais, desce um estágio
+  const k = w.arena === OPEN ? 1 : 0.5;
+  const barred = () => {
+    let n = 0;
+    for (const o of wilds[w.arena].values()) {
+      if (o === w || o.dead || o.kind !== 'wild' || !(o.evo > 0)) continue;
+      const d = Math.hypot(o.x - w.x, o.z - w.z);
+      if (d < EVO.apart[0] * k || (w.evo > 1 && o.evo > 1 && d < EVO.apart[1] * k)) return true;
+      if (o.evo === w.evo && d < EVO.radius * k) n++;
+    }
+    return n >= EVO.max[w.evo];
+  };
+  while (w.evo > 0 && barred()) evoSet(w, w.chain, w.evo - 1);
+}
 // Selvagens das cavernas: nascem no subterrâneo, perto de quem está lá embaixo, com espécies do bioma da caverna.
 const CAVE_POOL = {};
 for (const k of Object.keys(S.CAVE_BIOMES)) CAVE_POOL[k] = Object.keys(S.SPECIES).filter(id => { const sp = S.SPECIES[id];
@@ -198,9 +227,9 @@ function placeCaveWild(w, p) {
     let s = (((Math.floor(x / 160) * 73856093) ^ (Math.floor(z / 160) * 19349663) ^ (cb.length * 83492791 + 17)) >>> 0) % 2147483646 + 1;
     const sub = []; for (let i = 0; i < 6; i++) { s = (s * 16807) % 2147483647; sub.push(pool[s % pool.length]); }
     w.level = Math.min(40, 6 + Math.floor(Math.hypot(x, z) / 80)) + Math.floor(rnd(0, 4));       // lá embaixo todos são mais fortes
-    w.sp = S.resolve(sub[Math.floor(rnd(0, 6))], w.level);
+    evoPick(w, sub[Math.floor(rnd(0, 6))]);
     if (S.caveHead(x, z) < S.SPECIES[w.sp].h + 0.6) continue;
-    w.x = w.hx = x; w.z = w.hz = z; w.cave = true; w.hb = -1;
+    w.x = w.hx = x; w.z = w.hz = z; w.cave = true; w.hb = -1; evoSpace(w);
     w.y = S.caveFloor(x, z); w.alt = 0; w.dv = Math.random(); w.under = false;
     w.maxHp = S.maxHp(w.sp, w.level); w.hp = w.maxHp;
     w.f = rnd(0, 6.28); w.dead = false; w.def = false; w.held = false;
@@ -243,14 +272,16 @@ function placeWild(w, caveFor) {
     pool = sub;
   }
   for (let k = 0; k < 6; k++) {                                // o habitat decide onde nasce: peixe na água, anfíbio quase sempre também
-    w.sp = S.resolve(pool[Math.floor(rnd(0, pool.length))], w.level);        // selvagem de nível alto já vem evoluído
+    const lv0 = w.level0 ?? (w.level0 = w.level); w.level = lv0;
+    if (w.kind === 'wild') evoPick(w, pool[Math.floor(rnd(0, pool.length))]); else w.sp = S.resolve(pool[Math.floor(rnd(0, pool.length))], w.level);        // selvagem evoluído é raro (EVO); rival segue o nível
     const hab = S.habitatOf(w.sp);
     if (hab !== 'aquatic' && !(hab === 'water' && Math.random() < 0.6)) { settleInZone(w); break; }
     const spot = A.lava ? null : S.findWater(w.arena, w.x, w.z, 90, true);
     if (spot) { w.x = w.hx = spot[0]; w.z = w.hz = spot[1]; break; }
     if (hab === 'water') break;                                // anfíbio sem água por perto fica em terra; peixe não: sorteia outra espécie
-    if (k === 5) w.sp = S.resolve(A.pool.find(id => S.habitatOf(id) !== 'aquatic') || 'mushnub', w.level);
+    if (k === 5) { w.level = lv0; evoPick(w, A.pool.find(id => S.habitatOf(id) !== 'aquatic') || 'mushnub'); }
   }
+  w.level0 = undefined; if (w.kind === 'wild' && w.chain) evoSpace(w);
   w.y = undefined; w.alt = 0; w.dv = Math.random(); w.under = S.habitatOf(w.sp) === 'burrow';
   w.hb = w.arena === OPEN ? S.biomeAt(w.hx, w.hz) : w.arena;   // bioma de casa: o selvagem não passeia para fora dele
   w.maxHp = S.maxHp(w.sp, w.level); w.hp = w.maxHp;
