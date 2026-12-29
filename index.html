@@ -21,7 +21,7 @@
   .bar { height: 8px; border-radius: 4px; background: rgba(255,255,255,.25); margin-top: 6px; overflow: hidden; }
   .bar i { display: block; height: 100%; width: 100%; background: #6ee06e; transition: width .2s; }
   /* XP: quatro esferas de vidro que enchem uma a uma até o próximo nível (cada uma vale um quarto do que falta) */
-  #xporbs { display: flex; gap: 8px; align-items: center; margin-top: 10px; position: relative; }
+  #xporbs { display: flex; gap: 8px; align-items: center; position: relative; flex: none; }
   #xporbs i { position: relative; width: 30px; height: 30px; border-radius: 50%; overflow: hidden; flex: none; border: 1.5px solid rgba(255,255,255,.6);
               background: radial-gradient(circle at 50% 65%, rgba(255,255,255,.08), rgba(8,18,32,.6)); box-shadow: inset 0 -4px 7px rgba(0,0,0,.4), inset 0 2px 4px rgba(255,255,255,.3); }
   #xporbs i::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: var(--f, 0%); background: linear-gradient(#9be8ff, #2f8fe8); transition: height .45s ease; }
@@ -82,15 +82,19 @@
   #pbDef { right: 302px; bottom: 22px; } #pbCap { right: 240px; bottom: 22px; border-color: rgba(95,240,224,.8); }
   #pbCap.on { background: rgba(42,212,192,.6); }
   /* as habilidades orbitam o direcional de ação (canto direito) pelo lado esquerdo e por cima, como luas em volta de um planeta */
-  body.touch #moves { left: auto; right: 0; bottom: 0; transform: none; display: block; width: 250px; height: 250px; opacity: var(--pad-a, .6); z-index: 4; pointer-events: none; }
-  body.touch .mv { position: absolute; pointer-events: auto; box-sizing: border-box; width: 58px; height: 58px; padding: 10px 3px 0; border-radius: 50%; font-size: 9px; line-height: 1.1; overflow: hidden; touch-action: none; }
-  body.touch .mv b { font-size: 15px; opacity: 1; } body.touch .mv b { height: 17px; overflow: hidden; } body.touch .mv small { display: none; }
+  /* no toque a barra não ocupa o rodapé (ali ficam os direcionais): vida, energia, ar e XP viram uma faixa pequena no meio de baixo, e o resto fica onde estava */
+  body.touch #hudbar { left: 160px; right: 262px; bottom: 5px; height: auto; padding: 0; gap: 8px; justify-content: center; background: none; border: 0; box-shadow: none; pointer-events: none; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+  body.touch #hbvit { width: 150px; } body.touch #xporbs { gap: 5px; } body.touch #xporbs i { width: 21px; height: 21px; } body.touch #xplv, body.touch #useslots, body.touch #hudbar kbd { display: none; }
+  body.touch #hbslots, body.touch #hbsys { display: contents; }
+  body.touch #moves { position: fixed; color: #fff; left: auto; right: 0; bottom: 0; transform: none; display: block; width: 250px; height: 250px; opacity: var(--pad-a, .6); z-index: 4; pointer-events: none; }
+  body.touch .mv { position: absolute; display: block; pointer-events: auto; box-sizing: border-box; width: 58px; height: 58px; padding: 10px 3px 0; border-radius: 50%; font-size: 9px; line-height: 1.1; overflow: hidden; touch-action: none; }
+  body.touch .mv b { position: static; display: block; color: #fff; font-size: 15px; opacity: 1; } body.touch .mv b { height: 17px; overflow: hidden; } body.touch .mv small { display: none; }
   body.touch .mv:nth-child(1) { right: 168px; bottom: 30px; } body.touch .mv:nth-child(2) { right: 158px; bottom: 99px; } body.touch .mv:nth-child(3) { right: 112px; bottom: 151px; } body.touch .mv:nth-child(4) { right: 45px; bottom: 169px; }
   body.touch #capbtn { display: none; }
   body.touch #card { transform: scale(.72); transform-origin: top left; top: 6px; left: 6px; }
   body.touch #zone { font-size: 13px; top: 6px; max-width: 46vw; } body.touch #zone small { font-size: 10.5px; }
   body.touch #round { top: 62px; font-size: 11.5px; } body.touch #online { display: none; }
-  body.touch #dexbtn, body.touch #menubtn, body.touch #quickbtn { top: 8px; padding: 0; width: 38px; height: 38px; text-align: center; line-height: 38px; font-size: 18px; border-radius: 50%; overflow: hidden; white-space: nowrap; }
+  body.touch #dexbtn, body.touch #menubtn, body.touch #quickbtn { position: fixed; display: block; pointer-events: auto; color: #fff; background: rgba(20,30,40,.62); border: 2px solid rgba(255,255,255,.45); top: 8px; padding: 0; width: 38px; height: 38px; text-align: center; line-height: 38px; font-size: 18px; border-radius: 50%; overflow: hidden; white-space: nowrap; }
   body.touch #menubtn { right: 8px; } body.touch #dexbtn { right: 54px; }
   body.touch #quickbtn { all: unset; display: block; position: fixed; top: 8px; right: 100px; width: 38px; height: 38px; text-align: center; line-height: 38px; font-size: 18px; border-radius: 50%; color: #fff;
                          background: rgba(20,30,40,.62); border: 2px solid rgba(255,255,255,.45); z-index: 6; }
@@ -100,21 +104,43 @@
   #quick.show { display: block; } #quick label { display: block; margin: 0 0 10px; } #quick input[type=range] { width: 100%; margin-top: 4px; }
   #quick .zm { display: flex; align-items: center; justify-content: space-between; } #quick .zm button { all: unset; width: 40px; height: 34px; text-align: center; border-radius: 8px; background: rgba(255,255,255,.15); font-size: 20px; }
   .cfg input[type=range] { width: 150px; }
-  #log { bottom: 14px; right: 16px; font-size: 13px; line-height: 1.5; text-align: right; max-width: 320px; }
+  #log { bottom: 78px; right: 16px; font-size: 13px; line-height: 1.5; text-align: right; max-width: 320px; }
   #log div { animation: fade 7s forwards; }
   @keyframes fade { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
   #banner { top: 26%; left: 50%; transform: translateX(-50%); font-size: 30px; font-weight: 700; text-align: center; opacity: 0; transition: opacity .4s; }
   #banner.show { opacity: 1; }
   kbd { background: rgba(255,255,255,.2); border-radius: 4px; padding: 1px 6px; font-family: inherit; }
-  #moves { bottom: 14px; left: 50%; transform: translateX(-50%); display: flex; gap: 8px; pointer-events: auto; }
-  .mv { all: unset; position: relative; overflow: hidden; cursor: pointer; width: 118px; padding: 7px 8px 8px; border-radius: 10px; text-align: center;
-        background: rgba(20,30,40,.62); border: 2px solid rgba(255,255,255,.25); font-size: 12.5px; line-height: 1.3; color: #fff; }
-  .mv b { display: block; font-size: 11px; opacity: .75; }
+  /* ---------- barra do rodapé: vitalidade (vida, energia, ar) · esferas de XP · slots de uso · Bestiário, Baú e Menu ---------- */
+  #hudbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 4; height: 64px; box-sizing: border-box; display: flex; align-items: center; gap: 14px; padding: 0 12px; color: #fff; user-select: none; -webkit-user-select: none;
+            background: linear-gradient(180deg, rgba(24,33,44,.9), rgba(9,13,18,.96)); border-top: 2px solid rgba(232,196,120,.55); box-shadow: 0 -6px 18px rgba(0,0,0,.35); }
+  #hbvit { width: 200px; flex: none; display: grid; gap: 4px; }
+  .hb { position: relative; height: 16px; box-sizing: border-box; border-radius: 4px; background: rgba(0,0,0,.6); border: 1px solid rgba(255,255,255,.2); overflow: hidden; }
+  .hb i { display: block; height: 100%; width: 100%; transition: width .2s; }
+  .hb span { position: absolute; inset: 0; text-align: center; font-size: 10.5px; line-height: 14px; font-weight: 700; text-shadow: 0 1px 2px #000, 0 0 3px #000; }
+  .hb.hp i { background: linear-gradient(#ff8474, #c4261c); }
+  .hb.en { height: 13px; } .hb.en i { background: linear-gradient(#86c8ff, #2a6fe0); transition: width .1s linear; } .hb.en span { font-size: 9.5px; line-height: 11px; }
+  .hb.air { height: 7px; } .hb.air i { background: linear-gradient(#ffe89a, #dfa02a); transition: width .1s linear; } .hb.air span { display: none; } .hb.air.low i { background: #ff5a4c; }
+  #hbslots { flex: 1; min-width: 0; display: flex; justify-content: center; align-items: center; gap: 6px; }
+  #useslots { display: flex; gap: 6px; margin-left: 10px; }
+  #useslots i { width: 46px; height: 46px; box-sizing: border-box; border-radius: 10px; background: rgba(0,0,0,.4); border: 2px dashed rgba(255,255,255,.2); font-style: normal; font-size: 10px; line-height: 1; padding: 3px 5px; color: rgba(255,255,255,.55); }
+  #hbsys { flex: none; display: flex; gap: 6px; }
+  #dexbtn, #baubtn, #menubtn { all: unset; position: relative; box-sizing: border-box; width: 46px; height: 46px; cursor: pointer; border-radius: 10px; display: grid; place-items: center; color: #fff; font-size: 21px; line-height: 1;
+                               background: rgba(255,255,255,.08); border: 2px solid rgba(232,196,120,.5); }
+  #dexbtn:hover, #dexbtn:focus-visible, #baubtn:hover, #baubtn:focus-visible, #baubtn.on, #menubtn:hover, #menubtn:focus-visible { border-color: #fff; background: rgba(255,255,255,.18); }
+  #baubtn svg { width: 32px; height: 32px; display: block; }
+  #hudbar kbd { position: absolute; left: 3px; bottom: 2px; font-family: inherit; font-weight: 700; font-size: 9.5px; line-height: 1; color: #e8c478; text-shadow: 0 1px 2px #000; pointer-events: none; }
+  @media (max-width: 1250px) { #useslots { display: none; } }
+  @media (max-width: 1080px) { #xplv { display: none; } #hbvit { width: 160px; } .mv { width: 72px !important; } }
+  #moves { display: flex; gap: 6px; pointer-events: auto; }
+  .mv { all: unset; position: relative; overflow: hidden; cursor: pointer; box-sizing: border-box; width: 86px; height: 46px; padding: 11px 4px 2px; border-radius: 10px; text-align: center;
+        display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.4); border: 2px solid rgba(255,255,255,.25); font-size: 11px; line-height: 1.15; color: #fff; }
+  .mv b { position: absolute; left: 5px; top: 3px; font-size: 10px; line-height: 1; color: #e8c478; }
+  .mv small { position: absolute; right: 5px; top: 3px; font-size: 9.5px; line-height: 1; opacity: .8; }
   .mv:hover, .mv:focus-visible { border-color: #fff; }
   .mv.locked { opacity: .5; cursor: default; }
   .mv i { position: absolute; left: 0; bottom: 0; width: 100%; height: 0; background: rgba(0,0,0,.6); pointer-events: none; }
-  #capbtn { all: unset; position: fixed; bottom: 86px; left: 50%; transform: translateX(-50%); cursor: pointer; color: #fff; font-size: 13px;
-            padding: 6px 14px; border-radius: 18px; background: rgba(20,30,40,.62); border: 2px solid rgba(95,240,224,.6); text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+  #capbtn { all: unset; position: relative; box-sizing: border-box; width: 46px; height: 46px; cursor: pointer; border-radius: 10px; display: grid; place-items: center; color: #5ff0e0; font-size: 20px; line-height: 1;
+            background: rgba(0,0,0,.4); border: 2px solid rgba(95,240,224,.6); }
   #capbtn.on { background: rgba(42,212,192,.55); border-color: #fff; }
   #reticle { position: fixed; left: 0; top: 0; display: none; pointer-events: none; z-index: 5; }
   #reticle::before { content: ''; position: absolute; left: -17px; top: -17px; width: 30px; height: 30px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 4px #000, inset 0 0 4px #000; }
@@ -123,10 +149,7 @@
   #reticle.lock::after { background: #5ff0e0; }
   #retinfo { position: absolute; left: 28px; top: -10px; white-space: nowrap; color: #fff; font-size: 13px; font-weight: 600; text-shadow: 0 1px 3px #000; }
   body.aim canvas, body.aim canvas:active { cursor: none; }
-  #menubtn { all: unset; position: fixed; top: 104px; right: 16px; cursor: pointer; color: #fff; font-size: 13px; padding: 7px 13px; border-radius: 10px;
-             background: rgba(20,30,40,.62); border: 2px solid rgba(255,255,255,.45); text-shadow: 0 1px 3px rgba(0,0,0,.6); }
-  #menubtn:hover, #menubtn:focus-visible { border-color: #fff; }
-  #mini { position: fixed; top: 150px; right: 16px; width: 150px; height: 150px; border-radius: 50%; border: 2px solid rgba(255,255,255,.6); background: rgba(20,30,40,.5); cursor: pointer; }
+  #mini { position: fixed; top: 62px; right: 16px; width: 150px; height: 150px; border-radius: 50%; border: 2px solid rgba(255,255,255,.6); background: rgba(20,30,40,.5); cursor: pointer; }
   #bigmap { position: fixed; inset: 0; z-index: 40; display: none; place-items: center; background: rgba(6,9,14,.78); touch-action: none; }
   #bigmap.show { display: grid; }
   #bmbox { position: relative; line-height: 0; }
@@ -152,19 +175,10 @@
   #hmodes button:hover, #hmodes button:focus-visible { border-color: #fff; }
   #bexplore { background: #2f8a55; } #bbattle { background: #a8443a; }
   #hback { all: unset; cursor: pointer; display: block; margin: 12px auto 0; font-size: 13px; opacity: .8; text-decoration: underline; }
-  #dexbtn { all: unset; position: fixed; top: 62px; right: 16px; cursor: pointer; color: #fff; font-size: 13px; padding: 7px 13px; border-radius: 10px;
-            background: rgba(20,30,40,.62); border: 2px solid rgba(232,196,120,.6); text-shadow: 0 1px 3px rgba(0,0,0,.6); }
-  #dexbtn:hover, #dexbtn:focus-visible { border-color: #fff; }
   /* ---------- Baú: ícone flutuante à direita e janela de slots (cada item ocupa um slot); o jogo segue por trás ---------- */
-  #baubtn { all: unset; position: fixed; top: 354px; right: 16px; width: 58px; height: 58px; box-sizing: border-box; cursor: pointer; border-radius: 16px; display: grid; place-items: center; z-index: 5;
-            background: rgba(20,30,40,.7); border: 2px solid rgba(232,196,120,.7); box-shadow: 0 6px 16px rgba(0,0,0,.4); animation: baufloat 3.2s ease-in-out infinite; }
-  #baubtn svg { width: 40px; height: 40px; display: block; filter: drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
-  #baubtn:hover, #baubtn:focus-visible, #baubtn.on { border-color: #fff; background: rgba(40,54,70,.85); } #baubtn.got svg { animation: coinpop .45s ease-out; }
-  #baubtn kbd { position: absolute; left: -7px; bottom: -7px; font-family: inherit; font-weight: 700; font-size: 10.5px; line-height: 16px; min-width: 16px; text-align: center; border-radius: 6px; background: #10161d; color: #e8c478; border: 1px solid rgba(232,196,120,.6); }
-  #baubtn b { position: absolute; right: -7px; top: -7px; font-size: 11px; line-height: 18px; min-width: 18px; padding: 0 4px; box-sizing: border-box; text-align: center; border-radius: 9px; background: #d8483a; color: #fff; display: none; }
+  #baubtn.got svg { animation: coinpop .45s ease-out; }
+  #baubtn b { position: absolute; right: -6px; top: -6px; font-size: 11px; line-height: 18px; min-width: 18px; padding: 0 4px; box-sizing: border-box; text-align: center; border-radius: 9px; background: #d8483a; color: #fff; display: none; }
   #baubtn.new b { display: block; }
-  @keyframes baufloat { 50% { transform: translateY(-5px); } }
-  @media (prefers-reduced-motion: reduce) { #baubtn { animation: none; } }
   #bau { position: fixed; top: 62px; right: 186px; z-index: 7; display: none; width: 304px; box-sizing: border-box; max-height: calc(100vh - 152px); grid-template-rows: auto 1fr auto auto; color: #eef2f5;
          background: rgba(13,19,27,.95); border: 2px solid rgba(232,196,120,.55); border-radius: 14px; box-shadow: 0 14px 34px rgba(0,0,0,.55); overflow: hidden; }
   #bau.show { display: grid; } #bau, #bau * { touch-action: pan-y; }
@@ -184,7 +198,7 @@
   #baufoot { padding: 7px 12px 9px; text-align: right; font-weight: 700; font-size: 13px; color: #ffd84d; background: rgba(0,0,0,.3); border-top: 1px solid rgba(255,255,255,.1); }
   .dmg.loot { color: #dfe7ee; font-size: 15px; animation-duration: 1.3s; white-space: nowrap; } .dmg.loot.uncommon { color: #7df08a; } .dmg.loot.rare { color: #7cc0ff; font-size: 17px; } .dmg.loot.epic { color: #ffb84d; font-size: 19px; }
   /* ---------- Joias: os slots da criatura em uso, logo abaixo do baú; arrasta-se a joia do Baú para cá ---------- */
-  #gems { position: fixed; top: 424px; right: 16px; width: 58px; z-index: 5; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 5px 0 7px; box-sizing: border-box; border-radius: 16px;
+  #gems { position: fixed; top: 226px; right: 16px; width: 58px; z-index: 5; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 5px 0 7px; box-sizing: border-box; border-radius: 16px;
           background: rgba(20,30,40,.62); border: 2px solid rgba(160,130,232,.6); box-shadow: 0 6px 16px rgba(0,0,0,.35); }
   #gems > span { font-size: 10.5px; font-weight: 700; letter-spacing: .6px; text-transform: uppercase; color: #d9ccff; text-shadow: 0 1px 2px #000; }
   .gsock { all: unset; box-sizing: border-box; width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: rgba(0,0,0,.45); border: 2px dashed rgba(255,255,255,.3); box-shadow: inset 0 2px 6px rgba(0,0,0,.6); }
@@ -197,7 +211,7 @@
   #gghost { position: fixed; left: 0; top: 0; width: 46px; height: 46px; z-index: 40; pointer-events: none; filter: drop-shadow(0 6px 8px rgba(0,0,0,.6)); } #gghost svg { width: 100%; height: 100%; }
   .slot.has { touch-action: none; -webkit-user-select: none; user-select: none; } .slot.drag { opacity: .35; }
   #gemtxt { color: #d9ccff; text-align: right; }
-  body.touch #baubtn { top: 56px; right: 108px; width: 46px; height: 46px; border-radius: 13px; } body.touch #baubtn svg { width: 31px; height: 31px; } body.touch #baubtn kbd { display: none; }
+  body.touch #baubtn { position: fixed; pointer-events: auto; top: 56px; right: 108px; width: 46px; height: 46px; border-radius: 13px; background: rgba(20,30,40,.7); } body.touch #baubtn svg { width: 31px; height: 31px; }
   body.touch #gems { top: 56px; right: 160px; width: auto; flex-direction: row; padding: 3px 6px; gap: 4px; border-radius: 13px; } body.touch #gems > span { display: none; } body.touch .gsock { width: 36px; height: 36px; }
   body.touch #bau { top: 106px; right: 108px; width: 262px; max-height: calc(100vh - 112px); } body.touch #baugrid { gap: 4px; padding: 7px; } body.touch #bauinfo { min-height: 40px; padding: 5px 10px; }
   /* ---------- Bestiário: tela cheia, com a apresentação da criatura escolhida de um lado e a grade de cartões do outro ---------- */
@@ -381,13 +395,6 @@
 <div id="card" class="hud panel">
   <button id="pick" title="Trocar de criatura"><b id="cname">…</b> <small id="clevel"></small><br>
   <small id="ctype"></small></button>
-  <div class="bar"><i id="hpbar"></i></div>
-  <div class="row"><span>Vida</span><span id="hptxt"></span></div>
-  <div class="bar en"><i id="enbar"></i></div>
-  <div class="row"><span>Energia</span><span id="entxt"></span></div>
-  <div id="airbox" style="display:none"><div class="bar air" id="airwrap"><i id="airbar"></i></div>
-  <div class="row"><span>Ar</span><span id="airtxt"></span></div></div>
-  <div id="xporbs" title="Experiência: as quatro esferas enchem até o próximo nível"><i></i><i></i><i></i><i></i><span id="xplv"></span><b id="xpgain"></b></div>
   <div class="row"><span>XP</span><span id="xptxt"></span></div>
   <div id="xpnext"></div>
   <div class="row"><span>Vidas nesta arena</span><span id="lives"></span></div>
@@ -399,11 +406,24 @@
 <div id="online" class="hud panel"></div>
 <div id="banner" class="hud"></div>
 <div id="log" class="hud"></div>
-<div id="moves" class="hud"></div>
-<button id="capbtn">◆ Capturar (C)</button>
-<button id="dexbtn">📖 Bestiário (B)</button>
+<div id="hudbar">
+  <div id="hbvit">
+    <div class="hb hp" title="Vida"><i id="hpbar"></i><span id="hptxt"></span></div>
+    <div class="hb en" title="Energia: gasta nos golpes e na defesa, volta comendo"><i id="enbar"></i><span id="entxt"></span></div>
+    <div class="hb air" id="airwrap" title="Ar: acaba debaixo d’água e sob a terra"><i id="airbar"></i><span id="airtxt"></span></div>
+  </div>
+  <div id="xporbs" title="Experiência: as quatro esferas enchem até o próximo nível"><i></i><i></i><i></i><i></i><span id="xplv"></span><b id="xpgain"></b></div>
+  <div id="hbslots">
+    <div id="moves"></div>
+    <button id="capbtn" title="Mira de captura (C)">◆<kbd>C</kbd></button>
+    <div id="useslots" title="Slots de uso (em breve)"><i>5</i><i>6</i><i>7</i><i>8</i></div>
+  </div>
+  <div id="hbsys">
+    <button id="dexbtn" title="Bestiário (B)" aria-label="Bestiário">📖<kbd>B</kbd></button>
 <button id="baubtn" title="Baú (I)" aria-label="Baú"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 18C4 9 9 6 20 6s16 3 16 12Z" fill="#b5793f" stroke="#3a2413" stroke-width="1.5"/><path d="M6 17C6 11 10 8.500 20 8.500" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1.5"/><rect x="4" y="18" width="32" height="16" rx="2" fill="#8a5a2b" stroke="#3a2413" stroke-width="1.5"/><path d="M10 6.800V34M30 6.800V34" stroke="#e8c478" stroke-width="3"/><path d="M4 18H36" stroke="#3a2413" stroke-width="1.5"/><rect x="16" y="14.500" width="8" height="9" rx="1.500" fill="#ffd84d" stroke="#3a2413" stroke-width="1.200"/><circle cx="20" cy="18.500" r="1.400" fill="#3a2413"/><path d="M20 19V21.500" stroke="#3a2413" stroke-width="1.200"/></svg><kbd>I</kbd><b id="baunew"></b></button>
-<button id="menubtn">☰ Menu (Esc)</button>
+    <button id="menubtn" title="Menu e configurações (Esc)" aria-label="Menu e configurações">⚙<kbd>Esc</kbd></button>
+  </div>
+</div>
 <div id="gems" aria-label="Joias da criatura em uso"><span>Joias</span><button class="gsock" data-i="0"></button><button class="gsock" data-i="1"></button><button class="gsock" data-i="2"></button></div>
 <div id="bau" role="dialog" aria-label="Baú">
   <div id="baubar"><b>Baú</b><span id="baucount"></span><button id="bauclose" title="Fechar">✕</button></div>
@@ -1805,7 +1825,6 @@ function refreshEnergy() {
 my.air = 100;
 function refreshAir() {
   const a = my.air, was = refreshAir.last ?? 100; refreshAir.last = a;
-  $('airbox').style.display = a < 100 ? '' : 'none';
   $('airbar').style.width = Math.max(0, a) + '%'; $('airtxt').textContent = Math.round(a) + ' / 100'; $('airwrap').classList.toggle('low', a < 30);
   if (a < 30 && was >= 30) log('Pouco ar! Volte à superfície.');
   if (a <= 0 && was > 0) log('Sem ar: sua criatura está perdendo vida.');
@@ -1880,7 +1899,8 @@ function refreshMoves() {
   S.SLOTS.forEach((slot, i) => {
     const b = document.createElement('button'), locked = me.level < slot.unlock;
     b.className = 'mv' + (locked ? ' locked' : '');
-    b.innerHTML = `<b>${i + 1}${locked ? ' · libera no Nv. ' + slot.unlock : ''}</b>${S.MOVES[type][i]}${slot.cost ? ` <small style="opacity:.75">⚡${slot.cost}</small>` : ''}<i></i>`;
+    b.innerHTML = `<b>${i + 1}</b><span>${S.MOVES[type][i]}</span><small>${locked ? 'Nv. ' + slot.unlock : slot.cost ? '⚡' + slot.cost : ''}</small><i></i>`;
+    b.title = S.MOVES[type][i] + (locked ? ` — libera no nível ${slot.unlock}` : slot.cost ? ` — gasta ${slot.cost} de energia` : '');
     b.addEventListener('click', () => { b.blur(); tryAttack(i); });
     movesEl.appendChild(b);
   });
@@ -3259,7 +3279,7 @@ $('cfgTutorial').addEventListener('click', () => { if (joined) closeHome(); show
 const joy = { x: 0, y: 0, id: null }, act = { id: null, hold: false, moved: false, t: 0 };
 if (TOUCH) {
   document.body.classList.add('touch');
-  $('dexbtn').textContent = '📖'; $('menubtn').textContent = '☰';
+  $('menubtn').firstChild.textContent = '☰';
   const J = $('joy'), knob = J.firstChild;
   const moveJoy = e => { const r = J.getBoundingClientRect(), R = r.width / 2; let x = (e.clientX - r.left - R) / (R * 0.72), y = (e.clientY - r.top - R) / (R * 0.72); const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; }
     joy.x = Math.abs(x) < 0.12 ? 0 : x; joy.y = Math.abs(y) < 0.12 ? 0 : y; knob.style.transform = `translate(${x * R * 0.6}px, ${y * R * 0.6}px)`; J.classList.toggle('run', Math.hypot(x, y) > 0.92); };
