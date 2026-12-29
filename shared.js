@@ -680,8 +680,8 @@
   // dos habitats não tem totem, e quem quer refinar precisa viajar. O desenho dos biomas se repete em ladrilhos; cada totem fica
   // num ladrilho diferente, num bioma do seu tipo. Os lugares são sempre os mesmos (cliente e servidor recebem a mesma lista).
   // O totem refina as joias do seu tipo; as universais, qualquer totem refina.
-  //   place: 'land' no chão · 'peak' no alto · 'sea' no fundo do mar · 'cave' num salão subterrâneo · 'sky' numa ilha flutuante
-  const TOTEM_RANGE = 7, TOTEM_APART = 450;
+  //   place: 'land' no chão · 'peak' no alto · 'sea' no fundo do mar · 'cave' numa gruta de pedra na superfície · 'sky' numa ilha flutuante
+  const TOTEM_RANGE = 9, TOTEM_APART = 450;
   let totemCache = null;
   function TOTEMS() {
     if (totemCache) return totemCache;
@@ -696,20 +696,12 @@
         let best = null, bs = -1e9;
         for (let k = 0; k < 600; k++) {
           const an = r() * 6.2832, d = Math.sqrt(r()) * R, x = cx + Math.cos(an) * d, z = cz + Math.sin(an) * d, h = land(x, z);
-          if (h == null || biomeAt(x, z) !== biome || !far(x, z)) continue;
+          if (h == null || (biome != null && biomeAt(x, z) !== biome) || !far(x, z)) continue;
           const sc = score(h, x, z); if (sc > bs) { bs = sc; best = { x, z, y: h }; }
         }
         if (best) return best;
       }
       return { x: cx, z: cz, y: Math.max(heightA(OPEN, cx, cz), wy + 0.8) };
-    }
-    // um salão subterrâneo do bioma de caverna pedido, o mais perto que houver de (cx, cz), sob terra firme
-    function pickCave(cx, cz, kind) {
-      for (let k = 0; k < 12000; k++) {
-        const R = 30 + k * 0.08, x = cx + (r() - 0.5) * 2 * R, z = cz + (r() - 0.5) * 2 * R;
-        if (caveHead(x, z) >= 5 && caveBiome(x, z) === kind && far(x, z) && heightA(OPEN, x, z) > wy + 1) return { x, z, y: caveFloor(x, z) };
-      }
-      return { x: cx, z: cz, y: caveFloor(cx, cz) };
     }
     const add = (type, place, where, p) => out.push({ type, place, where, x: rd(p.x), y: rd(p.y), z: rd(p.z) });
     const T = TILE;      // centros de bioma no ladrilho espelhado: Campina em (2T·a, 2T·b); os outros nos cantos (T + 2T·a, T + 2T·b)
@@ -728,11 +720,12 @@
     add('Dragão', 'peak', 'numa crista de cinzas da Cratera de Magma, bem ao norte', pickLand(-T, -5 * T, 4, (h, x, z) => { const v = volcanoNear(x, z); return Math.hypot(x - v[0], z - v[1]) > VOLCANO.r + 12 ? h : -1e9; }));
     const isle = pickLand(5 * T, -T, 1, high);
     add('Voador', 'sky', 'numa ilha flutuante sobre o deserto do leste', { x: isle.x, z: isle.z, y: isle.y + 14 });
-    add('Terra', 'cave', 'no fundo das Galerias de pedra, sob o leste', pickCave(2 * T, -T, 'rock'));
-    add('Sombra', 'cave', 'num canto escuro das Galerias de pedra, sob o noroeste', pickCave(-2 * T, -3 * T, 'rock'));
-    add('Psíquico', 'cave', 'na Gruta de Cristal, sob o extremo sul', pickCave(0, 5 * T, 'crystal'));
-    add('Inseto', 'cave', 'no Bosque Fungal, sob o extremo oeste', pickCave(-5 * T, 2 * T, 'fungal'));
-    add('Metal', 'cave', 'na Forja Subterrânea, sob o extremo leste', pickCave(6 * T, T, 'magma'));
+    // os cinco tipos "de caverna" ficam na superfície, cada um dentro de uma gruta de pedra aberta (os salões subterrâneos só são alcançados por escavadores)
+    add('Terra', 'cave', 'numa gruta de pedra, a leste', pickLand(2 * T, -T, null, flat));
+    add('Sombra', 'cave', 'numa gruta sombria, a noroeste', pickLand(-2 * T, -3 * T, null, flat));
+    add('Psíquico', 'cave', 'numa gruta de cristal, no extremo sul', pickLand(0, 5 * T, null, flat));
+    add('Inseto', 'cave', 'numa gruta coberta de fungos, no extremo oeste', pickLand(-5 * T, 2 * T, null, flat));
+    add('Metal', 'cave', 'numa gruta de forja, no extremo leste', pickLand(6 * T, T, null, flat));
     return totemCache = out;
   }
   // O totem ao alcance de quem está em (x, y, z), se houver (a altura conta: o do céu e os das cavernas não servem a quem está no chão).
