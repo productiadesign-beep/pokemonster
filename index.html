@@ -90,9 +90,9 @@
   body.touch #card { transform: scale(.72); transform-origin: top left; top: 6px; left: 6px; }
   body.touch #zone { font-size: 13px; top: 6px; max-width: 46vw; } body.touch #zone small { font-size: 10.5px; }
   body.touch #round { top: 62px; font-size: 11.5px; } body.touch #online { display: none; }
-  body.touch #dexbtn, body.touch #baubtn, body.touch #menubtn, body.touch #quickbtn { top: 8px; padding: 0; width: 38px; height: 38px; text-align: center; line-height: 38px; font-size: 18px; border-radius: 50%; overflow: hidden; white-space: nowrap; }
-  body.touch #menubtn { right: 8px; } body.touch #dexbtn { right: 54px; } body.touch #baubtn { right: 100px; }
-  body.touch #quickbtn { all: unset; display: block; position: fixed; top: 8px; right: 146px; width: 38px; height: 38px; text-align: center; line-height: 38px; font-size: 18px; border-radius: 50%; color: #fff;
+  body.touch #dexbtn, body.touch #menubtn, body.touch #quickbtn { top: 8px; padding: 0; width: 38px; height: 38px; text-align: center; line-height: 38px; font-size: 18px; border-radius: 50%; overflow: hidden; white-space: nowrap; }
+  body.touch #menubtn { right: 8px; } body.touch #dexbtn { right: 54px; }
+  body.touch #quickbtn { all: unset; display: block; position: fixed; top: 8px; right: 100px; width: 38px; height: 38px; text-align: center; line-height: 38px; font-size: 18px; border-radius: 50%; color: #fff;
                          background: rgba(20,30,40,.62); border: 2px solid rgba(255,255,255,.45); z-index: 6; }
   body.touch #mini { top: 56px; right: 8px; width: 92px; height: 92px; }
   body.touch #log { bottom: auto; top: 156px; right: 8px; font-size: 11px; max-width: 46vw; }
@@ -123,10 +123,10 @@
   #reticle.lock::after { background: #5ff0e0; }
   #retinfo { position: absolute; left: 28px; top: -10px; white-space: nowrap; color: #fff; font-size: 13px; font-weight: 600; text-shadow: 0 1px 3px #000; }
   body.aim canvas, body.aim canvas:active { cursor: none; }
-  #menubtn { all: unset; position: fixed; top: 146px; right: 16px; cursor: pointer; color: #fff; font-size: 13px; padding: 7px 13px; border-radius: 10px;
+  #menubtn { all: unset; position: fixed; top: 104px; right: 16px; cursor: pointer; color: #fff; font-size: 13px; padding: 7px 13px; border-radius: 10px;
              background: rgba(20,30,40,.62); border: 2px solid rgba(255,255,255,.45); text-shadow: 0 1px 3px rgba(0,0,0,.6); }
   #menubtn:hover, #menubtn:focus-visible { border-color: #fff; }
-  #mini { position: fixed; top: 192px; right: 16px; width: 150px; height: 150px; border-radius: 50%; border: 2px solid rgba(255,255,255,.6); background: rgba(20,30,40,.5); cursor: pointer; }
+  #mini { position: fixed; top: 150px; right: 16px; width: 150px; height: 150px; border-radius: 50%; border: 2px solid rgba(255,255,255,.6); background: rgba(20,30,40,.5); cursor: pointer; }
   #bigmap { position: fixed; inset: 0; z-index: 40; display: none; place-items: center; background: rgba(6,9,14,.78); touch-action: none; }
   #bigmap.show { display: grid; }
   #bmbox { position: relative; line-height: 0; }
@@ -155,31 +155,36 @@
   #dexbtn { all: unset; position: fixed; top: 62px; right: 16px; cursor: pointer; color: #fff; font-size: 13px; padding: 7px 13px; border-radius: 10px;
             background: rgba(20,30,40,.62); border: 2px solid rgba(232,196,120,.6); text-shadow: 0 1px 3px rgba(0,0,0,.6); }
   #dexbtn:hover, #dexbtn:focus-visible { border-color: #fff; }
-  /* ---------- Baú: os itens que os selvagens deixaram cair ---------- */
-  #baubtn { all: unset; position: fixed; top: 104px; right: 16px; cursor: pointer; color: #fff; font-size: 13px; padding: 7px 13px; border-radius: 10px;
-            background: rgba(20,30,40,.62); border: 2px solid rgba(120,200,232,.6); text-shadow: 0 1px 3px rgba(0,0,0,.6); }
-  #baubtn:hover, #baubtn:focus-visible { border-color: #fff; } #baubtn.got { animation: coinpop .45s ease-out; }
-  #bau { position: fixed; inset: 0; z-index: 8; display: none; place-items: center; background: rgba(8,14,24,.72); color: #eef2f5; }
+  /* ---------- Baú: ícone flutuante à direita e janela de slots (cada item ocupa um slot); o jogo segue por trás ---------- */
+  #baubtn { all: unset; position: fixed; top: 354px; right: 16px; width: 58px; height: 58px; box-sizing: border-box; cursor: pointer; border-radius: 16px; display: grid; place-items: center; z-index: 5;
+            background: rgba(20,30,40,.7); border: 2px solid rgba(232,196,120,.7); box-shadow: 0 6px 16px rgba(0,0,0,.4); animation: baufloat 3.2s ease-in-out infinite; }
+  #baubtn svg { width: 40px; height: 40px; display: block; filter: drop-shadow(0 2px 3px rgba(0,0,0,.5)); }
+  #baubtn:hover, #baubtn:focus-visible, #baubtn.on { border-color: #fff; background: rgba(40,54,70,.85); } #baubtn.got svg { animation: coinpop .45s ease-out; }
+  #baubtn kbd { position: absolute; left: -7px; bottom: -7px; font-family: inherit; font-weight: 700; font-size: 10.5px; line-height: 16px; min-width: 16px; text-align: center; border-radius: 6px; background: #10161d; color: #e8c478; border: 1px solid rgba(232,196,120,.6); }
+  #baubtn b { position: absolute; right: -7px; top: -7px; font-size: 11px; line-height: 18px; min-width: 18px; padding: 0 4px; box-sizing: border-box; text-align: center; border-radius: 9px; background: #d8483a; color: #fff; display: none; }
+  #baubtn.new b { display: block; }
+  @keyframes baufloat { 50% { transform: translateY(-5px); } }
+  @media (prefers-reduced-motion: reduce) { #baubtn { animation: none; } }
+  #bau { position: fixed; top: 62px; right: 186px; z-index: 7; display: none; width: 304px; box-sizing: border-box; max-height: calc(100vh - 152px); grid-template-rows: auto 1fr auto auto; color: #eef2f5;
+         background: rgba(13,19,27,.95); border: 2px solid rgba(232,196,120,.55); border-radius: 14px; box-shadow: 0 14px 34px rgba(0,0,0,.55); overflow: hidden; }
   #bau.show { display: grid; } #bau, #bau * { touch-action: pan-y; }
-  #baubox { width: min(780px, 94vw); max-height: min(640px, 92vh); box-sizing: border-box; display: grid; grid-template-rows: auto 1fr; background: #0f161e; border: 1px solid rgba(255,255,255,.14); border-radius: 16px; overflow: hidden; }
-  #baubar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 14px 18px 10px; }
-  #baubar b { font-size: 18px; letter-spacing: .5px; } #baucount { font-size: 12.5px; opacity: .75; flex: 1; min-width: 110px; }
-  #bauseg { display: flex; background: rgba(255,255,255,.08); border-radius: 9px; padding: 3px; }
-  #bauseg button { all: unset; cursor: pointer; padding: 6px 14px; border-radius: 7px; font-size: 13.5px; } #bauseg button.on { background: #2a7fa8; font-weight: 600; } #bauseg button:focus-visible { outline: 2px solid #fff; }
-  #bauclose { all: unset; cursor: pointer; font-size: 18px; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; background: rgba(255,255,255,.1); } #bauclose:hover, #bauclose:focus-visible { background: rgba(255,255,255,.25); }
-  #baugrid { overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; padding: 6px 18px 18px; align-content: start; min-height: 170px; }
-  #baugrid > p { grid-column: 1 / -1; opacity: .7; text-align: center; margin: 44px 0; font-size: 14px; }
-  .icard { position: relative; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 6px 9px; border-radius: 12px; text-align: center; min-width: 0;
-           background: linear-gradient(180deg, #172230, #10161d); border: 2px solid color-mix(in srgb, var(--rc, #8a96a3) 55%, transparent); }
-  .icard svg { width: 52px; height: 52px; flex: none; filter: drop-shadow(0 4px 6px rgba(0,0,0,.5)); }
-  .icard i { position: absolute; top: 6px; right: 9px; font-style: normal; font-weight: 700; font-size: 13px; }
-  .icard b { font-size: 13px; line-height: 1.25; } .icard small { font-size: 11px; font-weight: 600; color: var(--rc, #8a96a3); }
-  .icard .tchip { font-size: 9.5px; padding: 0 6px; margin: 2px 0 0; }
+  #baubar { display: flex; align-items: center; gap: 8px; padding: 9px 10px 8px 14px; background: linear-gradient(180deg, rgba(232,196,120,.2), rgba(232,196,120,.05)); border-bottom: 1px solid rgba(232,196,120,.3); }
+  #baubar b { font-size: 15px; letter-spacing: .5px; flex: 1; } #baucount { font-size: 12px; opacity: .75; }
+  #bauclose { all: unset; cursor: pointer; font-size: 14px; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 7px; background: rgba(255,255,255,.1); } #bauclose:hover, #bauclose:focus-visible { background: rgba(255,255,255,.28); }
+  #baugrid { overflow-y: auto; display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; padding: 10px; align-content: start; }
+  .slot { all: unset; position: relative; box-sizing: border-box; aspect-ratio: 1; border-radius: 8px; display: grid; place-items: center; background: rgba(0,0,0,.42); border: 1px solid rgba(255,255,255,.13); box-shadow: inset 0 2px 5px rgba(0,0,0,.5); }
+  .slot.has { cursor: pointer; border-color: color-mix(in srgb, var(--rc, #8a96a3) 75%, transparent); background: radial-gradient(circle at 50% 42%, color-mix(in srgb, var(--rc, #8a96a3) 24%, transparent), rgba(0,0,0,.42) 72%); }
+  .slot.has:hover, .slot.has:focus-visible { border-color: #fff; } .slot.sel { border-color: #ffd84d !important; box-shadow: 0 0 0 1px #ffd84d, inset 0 2px 5px rgba(0,0,0,.5); }
+  .slot svg { width: 72%; height: 72%; filter: drop-shadow(0 2px 3px rgba(0,0,0,.6)); }
+  .slot i { position: absolute; right: 3px; bottom: 1px; font-style: normal; font-weight: 700; font-size: 11.5px; text-shadow: 0 1px 2px #000, 0 0 3px #000; }
+  .slot.fresh { animation: slotin .5s ease-out; } @keyframes slotin { 0% { transform: scale(.6); } 60% { transform: scale(1.12); } }
+  #bauinfo { min-height: 46px; box-sizing: border-box; padding: 7px 12px; font-size: 12px; line-height: 1.4; border-top: 1px solid rgba(255,255,255,.1); display: flex; align-items: center; gap: 4px 8px; flex-wrap: wrap; }
+  #bauinfo b { font-size: 13.5px; flex: 1 1 100%; } #bauinfo em { font-style: normal; font-weight: 600; } #bauinfo span.q { margin-left: auto; opacity: .8; } #bauinfo .tchip { margin: 0; font-size: 9.5px; padding: 0 6px; }
+  #bauinfo.none { opacity: .65; }
+  #baufoot { padding: 7px 12px 9px; text-align: right; font-weight: 700; font-size: 13px; color: #ffd84d; background: rgba(0,0,0,.3); border-top: 1px solid rgba(255,255,255,.1); }
   .dmg.loot { color: #dfe7ee; font-size: 15px; animation-duration: 1.3s; white-space: nowrap; } .dmg.loot.uncommon { color: #7df08a; } .dmg.loot.rare { color: #7cc0ff; font-size: 17px; } .dmg.loot.epic { color: #ffb84d; font-size: 19px; }
-  @media (max-height: 560px), (max-width: 900px) {
-    #baubar { padding: 8px 12px 6px; gap: 6px 10px; } #baubar b { font-size: 15px; } #bauseg button { padding: 5px 10px; font-size: 12.5px; } #bauclose { width: 32px; height: 32px; }
-    #baugrid { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 7px; padding: 4px 12px 12px; min-height: 120px; } .icard { padding: 9px 4px 7px; } .icard svg { width: 40px; height: 40px; } .icard b { font-size: 11.5px; }
-  }
+  body.touch #baubtn { top: 158px; right: 8px; width: 46px; height: 46px; border-radius: 13px; } body.touch #baubtn svg { width: 31px; height: 31px; } body.touch #baubtn kbd { display: none; }
+  body.touch #bau { top: 8px; right: 112px; width: 262px; max-height: calc(100vh - 16px); } body.touch #baugrid { gap: 4px; padding: 7px; } body.touch #bauinfo { min-height: 40px; padding: 5px 10px; }
   /* ---------- Bestiário: tela cheia, com a apresentação da criatura escolhida de um lado e a grade de cartões do outro ---------- */
   #dex { position: fixed; inset: 0; display: none; grid-template-columns: minmax(270px, 36%) 1fr; background: #0a0e13; z-index: 8; color: #eef2f5; --tc: #3f8f4a; }
   #dex, #dex * { touch-action: pan-y; }
@@ -381,14 +386,14 @@
 <div id="moves" class="hud"></div>
 <button id="capbtn">◆ Capturar (C)</button>
 <button id="dexbtn">📖 Bestiário (B)</button>
-<button id="baubtn">📦 Baú (I)</button>
+<button id="baubtn" title="Baú (I)" aria-label="Baú"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M4 18C4 9 9 6 20 6s16 3 16 12Z" fill="#b5793f" stroke="#3a2413" stroke-width="1.5"/><path d="M6 17C6 11 10 8.500 20 8.500" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="1.5"/><rect x="4" y="18" width="32" height="16" rx="2" fill="#8a5a2b" stroke="#3a2413" stroke-width="1.5"/><path d="M10 6.800V34M30 6.800V34" stroke="#e8c478" stroke-width="3"/><path d="M4 18H36" stroke="#3a2413" stroke-width="1.5"/><rect x="16" y="14.500" width="8" height="9" rx="1.500" fill="#ffd84d" stroke="#3a2413" stroke-width="1.200"/><circle cx="20" cy="18.500" r="1.400" fill="#3a2413"/><path d="M20 19V21.500" stroke="#3a2413" stroke-width="1.200"/></svg><kbd>I</kbd><b id="baunew"></b></button>
 <button id="menubtn">☰ Menu (Esc)</button>
-<div id="bau"><div id="baubox">
-  <div id="baubar"><b>Baú</b><span id="baucount"></span>
-    <div id="bauseg"><button data-f="all">Todos</button><button data-f="any">Universais</button><button data-f="type">De tipo</button></div>
-    <button id="bauclose" title="Fechar">✕</button></div>
+<div id="bau" role="dialog" aria-label="Baú">
+  <div id="baubar"><b>Baú</b><span id="baucount"></span><button id="bauclose" title="Fechar">✕</button></div>
   <div id="baugrid"></div>
-</div></div>
+  <div id="bauinfo" class="none"></div>
+  <div id="baufoot">🪙 0</div>
+</div>
 <canvas id="mini" width="150" height="150"></canvas>
 <div id="onb"><div class="box"><div class="ico" id="onbIco"></div><h2 id="onbTitle"></h2><p id="onbText"></p><div class="dots" id="onbDots"></div>
   <div class="acts"><button id="onbSkip">Pular</button><button id="onbNext" class="go">Próximo</button></div></div></div>
@@ -2077,7 +2082,7 @@ const handlers = {
     my.coins = m.total | 0;
     const c = $('coins'); c.textContent = '🪙 ' + my.coins;
     c.classList.remove('got'); void c.offsetWidth; c.classList.add('got');
-    log(`+${m.n} moeda${m.n === 1 ? '' : 's'}`);
+    log(`+${m.n} moeda${m.n === 1 ? '' : 's'}`); $('baufoot').textContent = '🪙 ' + my.coins;
     const e = ents.get(m.from);
     setTimeout(() => { sfx('eat'); if (e) dmgText(e, `+${m.n} 🪙`, 'coin'); }, 350);      // sobe do monstro logo depois do número do golpe
   },
@@ -2087,7 +2092,9 @@ const handlers = {
     if (got.length) log('Foi para o Baú: ' + got.map(([id, n]) => S.ITEMS[id].name + (n > 1 ? ' ×' + n : '')).join(', '));
     got.forEach(([id, n], i) => setTimeout(() => { if (e) dmgText(e, `+${n} ${S.ITEMS[id].name}`, 'loot ' + S.ITEMS[id].rar); }, 750 + i * 320));      // sobem um a um, depois das moedas
     const b = $('baubtn'); b.classList.remove('got'); void b.offsetWidth; b.classList.add('got');
-    if (bauOpen) renderBau();
+    for (const g of got) bauFresh.add(g[0]);
+    if (bauOpen) { renderBau(); setTimeout(() => bauFresh.clear(), 600); }
+    else { bauNew += got.length; b.classList.add('new'); $('baunew').textContent = bauNew > 99 ? '99+' : bauNew; }      // fechado: o ícone avisa quantos drops chegaram
   },
   die(m) {
     const e = ents.get(m.tgt); if (!e) return;
@@ -2566,29 +2573,41 @@ const ITEM_SVG = {
 };
 const RAR_COL = { common: '#8a96a3', uncommon: '#5fd07a', rare: '#5aa8ff', epic: '#ffb84d' };
 const itemIcon = it => `<svg viewBox="0 0 40 40" aria-hidden="true">${ITEM_SVG[it.shape].replaceAll('{c}', it.type ? typeColor(it.type) : hex(it.col))}</svg>`;
-const bauEl = $('bau');
-let bauOpen = false, bauFilter = 'all';
+const bauEl = $('bau'), BAU_SLOTS = 40;                      // 5 colunas × 8 linhas; cada item diferente ocupa um slot, na ordem em que foi achado
+let bauOpen = false, bauSel = null, bauNew = 0, bauFresh = new Set();
 function openBau(on) {
   bauOpen = on && joined;
-  bauEl.classList.toggle('show', bauOpen);
-  if (bauOpen) { keys.clear(); setAim(false); renderBau(); }
+  bauEl.classList.toggle('show', bauOpen); $('baubtn').classList.toggle('on', bauOpen);
+  if (bauOpen) { bauNew = 0; renderBau(); } else bauFresh.clear();
+  $('baubtn').classList.toggle('new', bauNew > 0); $('baunew').textContent = bauNew > 99 ? '99+' : bauNew;
 }
 function renderBau() {
-  const items = my.items || {}, ids = Object.keys(S.ITEMS), own = ids.filter(id => items[id] > 0);
-  const list = own.filter(id => bauFilter === 'all' || (bauFilter === 'any') === !S.ITEMS[id].type);
-  let total = 0; for (const id of own) total += items[id];
-  $('baucount').textContent = `${total} ${total === 1 ? 'item guardado' : 'itens guardados'} · ${own.length} de ${ids.length} descobertos`;
-  for (const b of $('bauseg').children) b.classList.toggle('on', b.dataset.f === bauFilter);
-  $('baugrid').innerHTML = list.length ? list.map(id => {
-    const it = S.ITEMS[id];
-    return `<div class="icard" style="--rc:${RAR_COL[it.rar]}">${itemIcon(it)}<i>×${items[id]}</i><b>${it.name}</b><small>${S.RARITIES[it.rar]}</small>` +
-      (it.type ? `<span class="tchip${typeInk(it.type)}" style="background:${typeColor(it.type)}">${it.type}</span>` : '<span class="tchip plain">Qualquer tipo</span>') + '</div>';
-  }).join('') : `<p>${own.length ? 'Nenhum item deste grupo ainda.' : 'O baú está vazio. Derrote selvagens para encontrar pedras, cristais e gemas.'}</p>`;
+  const items = my.items || {}, own = Object.keys(items).filter(id => S.ITEMS[id] && items[id] > 0);
+  if (!own.includes(bauSel)) bauSel = null;
+  $('baucount').textContent = `${own.length} / ${BAU_SLOTS}`;
+  let h = '';
+  for (let i = 0; i < Math.max(BAU_SLOTS, own.length); i++) {
+    const id = own[i], it = id && S.ITEMS[id];
+    h += it ? `<button class="slot has${id === bauSel ? ' sel' : ''}${bauFresh.has(id) ? ' fresh' : ''}" data-id="${id}" style="--rc:${RAR_COL[it.rar]}" aria-label="${it.name}, ${items[id]}">${itemIcon(it)}<i>${items[id]}</i></button>` : '<div class="slot"></div>';
+  }
+  $('baugrid').innerHTML = h;
+  $('baufoot').textContent = '🪙 ' + (my.coins | 0);
+  bauInfo(bauSel);
 }
+// Rodapé da janela: o item sob o cursor ou, na falta, o slot escolhido (no toque, o slot tocado).
+function bauInfo(id) {
+  const it = id && S.ITEMS[id], el = $('bauinfo'), n = it && (my.items || {})[id];
+  el.classList.toggle('none', !it);
+  el.innerHTML = it ? `<b>${it.name}</b><em style="color:${RAR_COL[it.rar]}">${S.RARITIES[it.rar]}</em>` +
+    (it.type ? `<span class="tchip${typeInk(it.type)}" style="background:${typeColor(it.type)}">${it.type}</span>` : '<span class="tchip plain">Qualquer tipo</span>') + `<span class="q">×${n}</span>`
+    : Object.keys(my.items || {}).length ? 'Passe o cursor ou toque num item para ver o que é.' : 'O baú está vazio. Derrote selvagens para encontrar pedras, cristais e gemas.';
+}
+const slotId = e => e.target.closest?.('.slot.has')?.dataset.id || null;
 $('baubtn').addEventListener('click', () => { $('baubtn').blur(); openBau(!bauOpen); });
 $('bauclose').addEventListener('click', () => openBau(false));
-$('bauseg').addEventListener('click', e => { const f = e.target.dataset.f; if (f) { bauFilter = f; renderBau(); } });
-bauEl.addEventListener('pointerdown', e => { if (e.target === bauEl) openBau(false); });
+$('baugrid').addEventListener('click', e => { const id = slotId(e); if (!id) return; bauSel = bauSel === id ? null : id; for (const b of $('baugrid').children) b.classList.toggle('sel', b.dataset.id === bauSel); bauInfo(bauSel); e.target.closest('.slot').blur(); });
+$('baugrid').addEventListener('pointerover', e => { if (e.pointerType === 'mouse') bauInfo(slotId(e) || bauSel); });
+$('baugrid').addEventListener('pointerleave', () => bauInfo(bauSel));
 
 // ---------- mira travada: clique num monstro trava, clique fora destrava ----------
 let lock = null, faceHold = 0;
@@ -2688,7 +2707,6 @@ addEventListener('keydown', e => {
   if ($('onb').classList.contains('show')) { if (e.code === 'Escape') endOnb(); else if (e.code === 'Enter' || e.code === 'Space') $('onbNext').click(); return; }
   if (menuOpen) { if (e.code === 'Escape') closeHome(); return; }
   if (dexOpen) { if (e.code === 'Escape' || (e.code === 'KeyB' && !e.repeat && e.target.tagName !== 'INPUT')) openDex(false); return; }      // Bestiário aberto: o jogo não recebe teclas
-  if (bauOpen) { if (e.code === 'Escape' || (e.code === 'KeyI' && !e.repeat)) openBau(false); return; }      // Baú aberto: o jogo não recebe teclas
   if (BM.open) { if (e.code === 'Escape' || e.code === 'KeyM') openMap(false); return; }
   if (e.code === 'KeyM' && !e.repeat) return openMap(true);
   keys.add(e.code);
@@ -2696,8 +2714,8 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyC' && !e.repeat) setAim(!aiming);
   if (e.code === 'KeyK' && !e.repeat) toggleDef();
   if (e.code === 'KeyB' && !e.repeat) openDex(!dexOpen);
-  if (e.code === 'KeyI' && !e.repeat) openBau(true);
-  if (e.code === 'Escape') { if (aiming || dexOpen) { setAim(false); openDex(false); } else openMenu(); }
+  if (e.code === 'KeyI' && !e.repeat) openBau(!bauOpen);                 // o Baú é uma janela: o jogo continua com ela aberta
+  if (e.code === 'Escape') { if (bauOpen) openBau(false); else if (aiming || dexOpen) { setAim(false); openDex(false); } else openMenu(); }
 });
 addEventListener('keyup', e => keys.delete(e.code));
 addEventListener('blur', () => keys.clear());
@@ -3184,7 +3202,7 @@ $('cfgTutorial').addEventListener('click', () => { if (joined) closeHome(); show
 const joy = { x: 0, y: 0, id: null }, act = { id: null, hold: false, moved: false, t: 0 };
 if (TOUCH) {
   document.body.classList.add('touch');
-  $('dexbtn').textContent = '📖'; $('baubtn').textContent = '📦'; $('menubtn').textContent = '☰';
+  $('dexbtn').textContent = '📖'; $('menubtn').textContent = '☰';
   const J = $('joy'), knob = J.firstChild;
   const moveJoy = e => { const r = J.getBoundingClientRect(), R = r.width / 2; let x = (e.clientX - r.left - R) / (R * 0.72), y = (e.clientY - r.top - R) / (R * 0.72); const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; }
     joy.x = Math.abs(x) < 0.12 ? 0 : x; joy.y = Math.abs(y) < 0.12 ? 0 : y; knob.style.transform = `translate(${x * R * 0.6}px, ${y * R * 0.6}px)`; J.classList.toggle('run', Math.hypot(x, y) > 0.92); };
