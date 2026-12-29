@@ -402,7 +402,7 @@ function persist(p) {
   // lugar onde o jogador está no Mundo Aberto: ao voltar ao jogo ele reaparece ali (derrotado, volta ao acampamento)
   if (p.arena === OPEN && !p.dead && num(p.x) && num(p.z)) p.openPos = { x: r1(p.x), z: r1(p.z), y: r1(p.y || 0), f: r2(p.f || 0) };
   else if (p.arena === OPEN && p.dead) p.openPos = null;
-  saved[p.name] = { base: p.base, mons: p.mons, dex: p.dex, arena: battleOf(p), lives: p.lives, titles: p.titles || 0, coins: p.coins | 0, items: p.items || {}, heat: p.heat && Object.keys(p.heat).length ? p.heat : undefined, st: p.st, avatar: p.avatar, created: p.created, pos: p.openPos || null, uid: p.uid || undefined }; save();
+  saved[p.name] = { base: p.base, mons: p.mons, dex: p.dex, arena: battleOf(p), lives: p.lives, titles: p.titles || 0, coins: p.coins | 0, items: p.items || {}, bar: p.bar && p.bar.some(Boolean) ? p.bar : undefined, heat: p.heat && Object.keys(p.heat).length ? p.heat : undefined, st: p.st, avatar: p.avatar, created: p.created, pos: p.openPos || null, uid: p.uid || undefined }; save();
 }
 function markDex(p, sp, st) {
   if ((p.dex[sp] || 0) >= st) return;
@@ -613,7 +613,7 @@ function kill(tgt, by) {
   broadcastA(tgt.arena, { t: 'die', tgt: tgt.id, by: by.id });
   if (tgt.kind === 'wild') {
     tgt.respawnAt = now() + 8000;
-    if (by.kind === 'player') { by.st.kills++; shareXp(by, Math.round((10 + 6 * tgt.level) * S.SPECIES[tgt.sp].xpk)); giveCoins(by, coinDrop(tgt), tgt); giveLoot(by, S.lootRoll(tgt.sp, tgt.level, tgt.legend, S.SPECIES[by.sp].types), tgt); }
+    if (by.kind === 'player') { by.st.kills++; shareXp(by, Math.round((10 + 6 * tgt.level) * S.SPECIES[tgt.sp].xpk)); giveCoins(by, coinDrop(tgt), tgt); giveLoot(by, [...S.lootRoll(tgt.sp, tgt.level, tgt.legend, S.SPECIES[by.sp].types), ...S.potionRoll(by.level)], tgt); }
   } else if (tgt.kind === 'rival') {
     by.ko = (by.ko || 0) + 1;
     if (by.kind === 'player') { by.st.kills++; shareXp(by, 12 + 5 * tgt.level); }
@@ -650,6 +650,45 @@ function giveLoot(p, list, from) {
   send(p.ws, { t: 'loot', got: list, items: p.items, from: from ? from.id : null });
 }
 
+// ---------- poções: loja dos totens, slots da barra e uso ----------
+// p.bar = as poções postas nos slots 5 a 8 da barra (da conta, como o Baú). Usar gasta 1 clique do Baú e recupera a fração da poção.
+const cleanBar = b => Array.from({ length: S.BAR_SLOTS }, (_, i) => Array.isArray(b) && S.isPotion(b[i]) ? b[i] : null);
+const totemFor = (p, type) => { const T = S.TOTEMS().find(o => o.type === type); return T && p.arena === OPEN && !p.dead && Math.hypot(p.x - T.x, p.z - T.z) <= S.TOTEM_RANGE + 2 && Math.abs((p.y || 0) - T.y) <= 9 ? T : null; };
+function buyPotion(p, m) {                                 // compra de um pote num totem (qualquer totem vende todos)
+  const offer = S.SHOP[m.i], t = now(); if (!offer || t - (p.lastBuy || 0) < 400) return;
+  const note = text => send(p.ws, { t: 'note', text }), [id, n, cost] = offer;
+  if (!totemFor(p, m.totem)) return note('Chegue mais perto do totem para comprar.');
+  if ((p.coins | 0) < cost) return note(`Faltam moedas: este pote custa ${cost} e você tem ${p.coins | 0}.`);
+  if ((p.items[id] | 0) + n > S.ITEM_MAX) return note('Seu Baú não comporta mais dessa poção.');
+  p.lastBuy = t; p.coins -= cost; p.items[id] = (p.items[id] | 0) + n;
+  if (!p.bar.includes(id)) { const free = p.bar.indexOf(null); if (free >= 0) p.bar[free] = id; }      // vai sozinha para um slot livre da barra
+  persist(p);
+  send(p.ws, { t: 'bought', id, n, cost, items: p.items, coins: p.coins, bar: p.bar });
+}
+function setBar(p, m) {                                    // põe uma poção num slot da barra, ou esvazia o slot
+  const i = m.slot, id = m.id == null ? null : String(m.id);
+  if (!Number.isInteger(i) || i < 0 || i >= S.BAR_SLOTS || (id && !S.isPotion(id))) return;
+  if (id) for (let k = 0; k < S.BAR_SLOTS; k++) if (p.bar[k] === id) p.bar[k] = null;      // cada poção em um slot só
+  p.bar[i] = id; persist(p);
+  send(p.ws, { t: 'bar', bar: p.bar });
+}
+function usePotion(p, m) {                                 // um clique de poção
+  const id = String(m.id), it = S.isPotion(id) ? S.ITEMS[id] : null, t = now();
+  if (!it || p.dead || !(p.items[id] > 0) || t - (p.lastPot || 0) < S.POT_COOLDOWN) return;
+  if (it.pot.stat === 'hp') {
+    if (p.hp >= p.maxHp) return send(p.ws, { t: 'note', text: 'A vida já está cheia.' });
+    p.hp = Math.min(p.maxHp, p.hp + Math.ceil(p.maxHp * it.pot.pct));
+  } else {
+    if (p.energy >= 100) return send(p.ws, { t: 'note', text: 'A energia já está cheia.' });
+    p.energy = Math.min(100, p.energy + 100 * it.pot.pct); if (p.energy >= 25) p.defLock = false;
+  }
+  p.lastPot = t;
+  if (--p.items[id] <= 0) delete p.items[id];
+  persist(p);
+  send(p.ws, { t: 'used', id, stat: it.pot.stat, items: p.items });
+  if (it.pot.stat === 'hp') broadcastA(p.arena, statsMsg(p));
+}
+
 // ---------- refino: num totem, a joia sobe um nível ou se desfaz ----------
 // Cada tentativa custa moedas (S.refineCost, pelo nível atual da joia), pagas mesmo quando a joia se desfaz.
 // O risco não é mostrado ao jogador (por isso fica aqui e não em shared.js). Ele cresce com as tentativas seguidas na mesma
@@ -669,6 +708,7 @@ function refine(p, m) {
   if (!k || !T || p.arena !== OPEN || p.dead || !(p.items[key] > 0) || t - (p.lastRefine || 0) < 1200) return;
   const note = text => send(p.ws, { t: 'note', text });
   if (Math.hypot(p.x - T.x, p.z - T.z) > S.TOTEM_RANGE + 2 || Math.abs((p.y || 0) - T.y) > 9) return note('Chegue mais perto do totem.');
+  if (k.it.pot) return note('Poções não podem ser refinadas.');
   if (!S.totemTakes(T, key)) return note(`O Totem de ${T.type} não refina joias do tipo ${k.it.type}.`);
   if (k.lv >= S.GEM_MAX_LV) return note('Esta joia já está no nível máximo.');
   const cost = S.refineCost(k.lv);                     // o totem cobra a tentativa, dê certo ou não
@@ -1142,14 +1182,14 @@ wss.on('connection', ws => {
       p = { id: 'p' + nextId++, kind: 'player', ws, name, base, sp, level, xp: mon.xp, mons, dex: loadDex(name, mons), arena, battleArena, lives,
             x: S.SPAWN.x + rnd(-2, 2), z: S.SPAWN.z + rnd(-2, 2), y: 0, f: Math.PI, def: false, dead: false, lastAtk: 0, safeUntil: now() + 4000, energy: 100, inRound: false, wantDef: false, air: S.AIR.max, titles: (old && old.titles) | 0,
             st: Object.assign(newStats(), old && old.st), avatar: old ? old.avatar | 0 : pendingAvatar, created: (old && old.created) || now() };
-      p.bx = mon.bx | 0; p.uid = uid || (old && old.uid) || null; p.coins = Math.max(0, (old && old.coins) | 0); p.items = cleanItems(old && old.items); p.heat = cleanHeat(old && old.heat);
+      p.bx = mon.bx | 0; p.uid = uid || (old && old.uid) || null; p.coins = Math.max(0, (old && old.coins) | 0); p.items = cleanItems(old && old.items); p.heat = cleanHeat(old && old.heat); p.bar = cleanBar(old && old.bar);
       spawnAt(p, arena);
       p.openPos = old && old.pos && num(old.pos.x) && num(old.pos.z) ? old.pos : null;
       if (arena === OPEN) restorePos(p);                       // volta ao mesmo lugar em que saiu
       p.maxHp = hpMax(p); p.hp = p.maxHp;
       persist(p);
       players.set(p.id, p);
-      send(ws, { t: 'welcome', id: p.id, you: pubPlayer(p), xp: p.xp, need: S.xpNeed(level, p.base), mons: p.mons, base: p.base, dex: p.dex, arena, lives, coins: p.coins, items: p.items, battle: battleArena,
+      send(ws, { t: 'welcome', id: p.id, you: pubPlayer(p), xp: p.xp, need: S.xpNeed(level, p.base), mons: p.mons, base: p.base, dex: p.dex, arena, lives, coins: p.coins, items: p.items, bar: p.bar, battle: battleArena,
                  players: inArena(arena).map(pubPlayer), wilds: [...wilds[arena].values()].map(pubWild), foods: foodList(arena), ...openExtras(arena) });
       broadcastA(arena, { t: 'pjoin', p: pubPlayer(p) }, p);
       sendRound(p);
@@ -1215,6 +1255,9 @@ wss.on('connection', ws => {
         giveXp(p, Math.round((8 + 4 * w.level) * S.SPECIES[w.sp].xpk));
       }, 1600);
     } else if (m.t === 'refine') { refine(p, m);
+    } else if (m.t === 'buy') { buyPotion(p, m);
+    } else if (m.t === 'bar') { setBar(p, m);
+    } else if (m.t === 'use') { usePotion(p, m);
     } else if (m.t === 'gem') {                               // encaixa a joia m.id (do Baú) no slot m.slot da criatura em uso; sem id, devolve ao Baú a que estava lá
       const slot = m.slot | 0, id = m.id == null ? null : String(m.id), mon = p.mons[p.base];
       if (!Number.isInteger(m.slot) || slot < 0 || slot >= S.GEM_SLOTS || p.dead || !mon) return;

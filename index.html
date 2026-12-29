@@ -122,14 +122,30 @@
   .hb.air { height: 7px; } .hb.air i { background: linear-gradient(#ffe89a, #dfa02a); transition: width .1s linear; } .hb.air span { display: none; } .hb.air.low i { background: #ff5a4c; }
   #hbslots { flex: 1; min-width: 0; display: flex; justify-content: center; align-items: center; gap: 6px; }
   #useslots { display: flex; gap: 6px; margin-left: 10px; }
-  #useslots i { width: 46px; height: 46px; box-sizing: border-box; border-radius: 10px; background: rgba(0,0,0,.4); border: 2px dashed rgba(255,255,255,.2); font-style: normal; font-size: 10px; line-height: 1; padding: 3px 5px; color: rgba(255,255,255,.55); }
+  .uslot { all: unset; position: relative; width: 46px; height: 46px; box-sizing: border-box; border-radius: 10px; background: rgba(0,0,0,.4); border: 2px dashed rgba(255,255,255,.2); display: grid; place-items: center; }
+  .uslot kbd { position: absolute; left: 4px; top: 3px; font: 700 10px/1 system-ui, sans-serif; color: rgba(255,255,255,.6); background: none; border: 0; padding: 0; }
+  .uslot.has { cursor: pointer; border-style: solid; border-color: color-mix(in srgb, var(--c) 70%, #fff 0%); background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--c) 30%, transparent), rgba(0,0,0,.5) 75%); }
+  .uslot.has:hover, .uslot.has:focus-visible { border-color: #fff; } .uslot.out { opacity: .45; } .uslot.drop { border-color: #ffd84d; border-style: solid; box-shadow: 0 0 10px rgba(255,216,77,.6); }
+  .uslot svg { width: 30px; height: 30px; filter: drop-shadow(0 2px 3px rgba(0,0,0,.6)); } .uslot i { position: absolute; right: 3px; bottom: 1px; font-style: normal; font-weight: 700; font-size: 11px; text-shadow: 0 1px 2px #000, 0 0 3px #000; }
+  .uslot.used { animation: uslot .25s ease-out; } @keyframes uslot { 0% { transform: scale(.82); } }
+  #totembtn { all: unset; position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 6; display: none; cursor: pointer; padding: 8px 14px; border-radius: 10px; font-weight: 700; font-size: 13px; color: #fff; background: rgba(18,22,30,.92); border: 1px solid var(--c, #c9a44a); box-shadow: 0 6px 18px rgba(0,0,0,.5); }
+  #totembtn.show { display: block; } #totembtn:hover, #totembtn:focus-visible { background: rgba(40,48,62,.96); } #totembtn kbd { margin-left: 8px; padding: 1px 6px; border-radius: 5px; background: rgba(255,255,255,.16); font: 700 11px system-ui, sans-serif; }
+  #shop { position: fixed; top: 62px; left: 50%; transform: translateX(-86%); z-index: 9; display: none; width: min(430px, calc(100vw - 16px)); box-sizing: border-box; color: #eef2f5; font-size: 12.5px; background: rgba(18,22,30,.96); border: 1px solid var(--c, #c9a44a); border-radius: 12px; box-shadow: 0 14px 40px rgba(0,0,0,.6); }
+  #shop.show { display: block; } body.touch #shop { top: 50px; transform: translateX(-50%); }
+  #shbar { display: flex; align-items: center; justify-content: space-between; padding: 9px 12px; border-bottom: 1px solid rgba(255,255,255,.12); } #shbar b { font-size: 15px; } #shbar span { margin-left: auto; margin-right: 10px; color: #ffd84d; font-weight: 700; }
+  #shbar button { all: unset; cursor: pointer; width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; background: rgba(255,255,255,.1); } #shbar button:hover, #shbar button:focus-visible { background: rgba(255,255,255,.25); }
+  #shlist { padding: 8px 10px; display: grid; gap: 6px; }
+  .shrow { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 9px; background: rgba(255,255,255,.05); } .shrow .ic { flex: none; width: 40px; height: 40px; border-radius: 8px; background: #0c1017; border: 1px solid var(--rc); display: grid; place-items: center; } .shrow .ic svg { width: 30px; height: 30px; }
+  .shrow div { flex: 1; min-width: 0; } .shrow b { display: block; font-size: 13px; } .shrow span { opacity: .85; }
+  .shrow button { all: unset; flex: none; min-width: 78px; box-sizing: border-box; text-align: center; padding: 7px 8px; border-radius: 8px; font-weight: 700; cursor: pointer; background: #5a4a1c; border: 1px solid #ffd84d; color: #ffe9a0; } .shrow button:hover, .shrow button:focus-visible { background: #77621f; } .shrow button:disabled { opacity: .4; cursor: not-allowed; }
+  #shfoot { margin: 0; padding: 8px 12px 11px; border-top: 1px solid rgba(255,255,255,.1); opacity: .8; line-height: 1.4; }
   #hbsys { flex: none; display: flex; gap: 6px; }
   #dexbtn, #baubtn, #menubtn { all: unset; position: relative; box-sizing: border-box; width: 46px; height: 46px; cursor: pointer; border-radius: 10px; display: grid; place-items: center; color: #fff; font-size: 21px; line-height: 1;
                                background: rgba(255,255,255,.08); border: 2px solid rgba(232,196,120,.5); }
   #dexbtn:hover, #dexbtn:focus-visible, #baubtn:hover, #baubtn:focus-visible, #baubtn.on, #menubtn:hover, #menubtn:focus-visible { border-color: #fff; background: rgba(255,255,255,.18); }
   #baubtn svg { width: 32px; height: 32px; display: block; }
   #hudbar kbd { position: absolute; left: 3px; bottom: 2px; font-family: inherit; font-weight: 700; font-size: 9.5px; line-height: 1; color: #e8c478; text-shadow: 0 1px 2px #000; pointer-events: none; }
-  @media (max-width: 1250px) { #useslots { display: none; } }
+  @media (max-width: 1250px) { #useslots { gap: 4px; margin-left: 6px; } .uslot { width: 40px; height: 40px; } }
   @media (max-width: 1080px) { #xplv { display: none; } #hbvit { width: 160px; } .mv { width: 72px !important; } }
   #moves { display: flex; gap: 6px; pointer-events: auto; }
   .mv { all: unset; position: relative; overflow: hidden; cursor: pointer; box-sizing: border-box; width: 86px; height: 46px; padding: 11px 4px 2px; border-radius: 10px; text-align: center;
@@ -475,7 +491,7 @@
   <div id="hbslots">
     <div id="moves"></div>
     <button id="capbtn" title="Mira de captura (C)">◆<kbd>C</kbd></button>
-    <div id="useslots" title="Slots de uso (em breve)"><i>5</i><i>6</i><i>7</i><i>8</i></div>
+    <div id="useslots"></div>
   </div>
   <div id="hbsys">
     <button id="dexbtn" title="Bestiário (B)" aria-label="Bestiário">📖<kbd>B</kbd></button>
@@ -494,6 +510,12 @@
   <div id="baugrid"></div>
   <div id="bauinfo" class="none"></div>
   <div id="baufoot">🪙 0</div>
+</div>
+<button id="totembtn"></button>
+<div id="shop" role="dialog" aria-label="Loja do totem">
+  <div id="shbar"><b id="shtitle"></b><span id="shcoins"></span><button id="shclose" title="Fechar">✕</button></div>
+  <div id="shlist"></div>
+  <p id="shfoot">Cada clique gasta 1 da poção. Arraste a poção do Baú para um dos slots 5 a 8 da barra e use pela tecla do número. Para refinar uma joia, arraste-a do Baú e solte no totem.</p>
 </div>
 <div id="trade" role="dialog" aria-label="Negociação">
   <div id="trbar"><b>Negociação</b><button id="trclose" title="Cancelar a negociação">✕</button></div>
@@ -1014,7 +1036,8 @@ function updateTotems(dt, t) {
   }
   if (near !== totemNearNow) {
     totemNearNow = near;
-    if (near && totemHint !== near.T.type) { totemHint = near.T.type; log(`Totem de ${near.T.type}: abra o Baú (I), arraste uma joia e solte no totem para refinar.`); }
+    if (near && totemHint !== near.T.type) { totemHint = near.T.type; log(`Totem de ${near.T.type}: aperte T para a loja de poções; para refinar, arraste uma joia do Baú (I) e solte no totem.`); }
+    totemBtn();
   }
 }
 // Marca de totem nos mapas: uma coluninha na cor do tipo.
@@ -2160,7 +2183,7 @@ const handlers = {
       const e = new Ent(p, p.id === m.id ? 'me' : 'player'); ents.set(p.id, e);
       if (p.id === m.id) me = e;
     }
-    my.coins = m.coins | 0; $('coins').textContent = '🪙 ' + my.coins; my.items = m.items || {};
+    my.coins = m.coins | 0; $('coins').textContent = '🪙 ' + my.coins; my.items = m.items || {}; my.bar = m.bar || []; renderBar();
     my.xp = m.xp; my.need = m.need; my.mons = m.mons || {}; myBase = m.base || myBase; rememberLast(myBase); my.dex = m.dex || {};
     state.x = me.x; state.z = me.z; state.y = me.y; state.facing = me.f;
     joined = true; endPromo(); closeHome(); refreshArenaHud(); maybeOnboard();
@@ -2301,7 +2324,7 @@ const handlers = {
     const got = (m.got || []).filter(g => S.isItem(g[0])), e = ents.get(m.from);
     if (got.length) log('Foi para o Baú: ' + got.map(([id, n]) => S.itemName(id) + (n > 1 ? ' ×' + n : '')).join(', '));
     got.forEach(([id, n], i) => setTimeout(() => { if (e) dmgText(e, `+${n} ${S.itemName(id)}`, 'loot ' + S.itemOf(id).rar); }, 750 + i * 320));      // sobem um a um, depois das moedas
-    const b = $('baubtn'); b.classList.remove('got'); void b.offsetWidth; b.classList.add('got');
+    const b = $('baubtn'); b.classList.remove('got'); void b.offsetWidth; b.classList.add('got'); renderBar();
     for (const g of got) bauFresh.add(g[0]);
     if (bauOpen && !drag) { renderBau(); setTimeout(() => bauFresh.clear(), 600); }
     else { bauNew += got.length; b.classList.add('new'); $('baunew').textContent = bauNew > 99 ? '99+' : bauNew; }      // fechado: o ícone avisa quantos drops chegaram
@@ -2310,6 +2333,18 @@ const handlers = {
     my.mons = m.mons || {}; my.items = m.items || {};
     if (m.id && S.isItem(m.id)) { sfx('eat'); log(`Joia encaixada: ${S.itemName(m.id)} (${bonusText(S.itemBonus(m.id))})`); if (bauSel === m.id) bauSel = null; } else log('Joia devolvida ao Baú.');
     if (bauOpen) renderBau(); else renderGems();
+  },
+  bought(m) {                                             // compra de poção num totem
+    my.items = m.items || {}; my.coins = m.coins | 0; my.bar = m.bar || my.bar; $('coins').textContent = '🪙 ' + my.coins; $('baufoot').textContent = '🪙 ' + my.coins;
+    sfx('cap'); log(`Comprado por ${m.cost} moedas: ${S.itemName(m.id)}, ${m.n} cliques.`); bauFresh.add(m.id); setTimeout(() => bauFresh.clear(), 600);
+    renderBar(); renderShop(); if (bauOpen) renderBau();
+  },
+  bar(m) { my.bar = m.bar || []; renderBar(); },         // os slots de uso mudaram
+  used(m) {                                               // um clique de poção foi gasto
+    my.items = m.items || {}; sfx('eat');
+    const i = (my.bar || []).indexOf(m.id); renderBar(); if (i >= 0) { uslots[i].classList.add('used'); }
+    if (me) dmgText(me, m.stat === 'hp' ? '+ vida' : '+ energia', m.stat === 'hp' ? 'loot bad' : 'loot rare');
+    if (shopFor) renderShop(); if (bauOpen) renderBau();
   },
   trade(m) {                                              // a mesa de negociação, como o servidor a vê (abre a janela na primeira vez)
     const first = !tr;
@@ -2326,7 +2361,7 @@ const handlers = {
     tr = null; trPending = null; trDirty = false; clearTimeout(trT);
     my.items = m.items || {}; my.coins = m.coins | 0; $('coins').textContent = '🪙 ' + my.coins; $('baufoot').textContent = '🪙 ' + my.coins;
     log(m.text); sfx(m.done ? 'up' : 'hit');
-    renderTrade(); renderPmenu(); if (bauOpen) renderBau();
+    renderTrade(); renderPmenu(); renderBar(); if (bauOpen) renderBau();
   },
   refined(m) {                                            // resposta do totem: a joia subiu um nível ou se desfez; a tentativa foi paga
     my.items = m.items || {};
@@ -2813,6 +2848,7 @@ const ITEM_SVG = {
   gem: '<path d="M12 6H28L37 16 20 36 3 16Z" fill="{c}" stroke="rgba(255,255,255,.5)"/><path d="M12 6H20L15 16H3Z" fill="rgba(255,255,255,.34)"/><path d="M25 16H37L20 36Z" fill="rgba(0,0,0,.2)"/><path d="M3 16H37M12 6 15 16 20 36 25 16 28 6M20 6 15 16M20 6 25 16" fill="none" stroke="rgba(255,255,255,.5)"/>',
   nugget: '<path d="M10 29C3 25 5 14 12 12 15 4 27 4 29 11 37 13 37 26 29 29 24 36 13 35 10 29Z" fill="{c}" stroke="rgba(255,255,255,.4)"/><path d="M13 14C16 8 24 8 26 12 20 12 16 15 13 14Z" fill="rgba(255,255,255,.4)"/><path d="M29 29C24 36 13 35 10 29 17 32 25 31 33 22 33 26 31 28 29 29Z" fill="rgba(0,0,0,.2)"/>',
   cut: '<path d="M13 5H27L35 13V27L27 35H13L5 27V13Z" fill="{c}" stroke="rgba(255,255,255,.5)"/><path d="M15 11H25L29 15V25L25 29H15L11 25V15Z" fill="rgba(255,255,255,.2)" stroke="rgba(255,255,255,.5)"/><path d="M13 5 15 11M27 5 25 11M35 13 29 15M35 27 29 25M27 35 25 29M13 35 15 29M5 27 11 25M5 13 11 15" stroke="rgba(255,255,255,.45)" fill="none"/><path d="M13 5H27L25 11H15ZM5 13 13 5 15 11 11 15Z" fill="rgba(255,255,255,.28)"/><path d="M35 27 27 35 25 29 29 25ZM27 35H13L15 29H25Z" fill="rgba(0,0,0,.22)"/>',
+  potion: '<path d="M16 4h8v3h-1v7l8 12a6 6 0 0 1-5 9H14a6 6 0 0 1-5-9l8-12V7h-1z" fill="rgba(255,255,255,.16)" stroke="rgba(255,255,255,.6)"/><path d="M12.6 22h14.8l3.4 5a5 5 0 0 1-4.2 7H13.4a5 5 0 0 1-4.2-7z" fill="{c}"/><path d="M12.6 22h14.8" stroke="rgba(255,255,255,.55)"/><rect x="15" y="3" width="10" height="3.4" rx="1.2" fill="#b98a4a"/><circle cx="16.5" cy="28" r="1.6" fill="rgba(255,255,255,.5)"/><circle cx="22" cy="26" r="1" fill="rgba(255,255,255,.4)"/>',
   core: '<circle cx="20" cy="20" r="17" fill="{c}" opacity=".28"/><path d="M20 2 24.5 13 36 9 28 18.5 38 24 26.5 25 28 37 20 28.5 12 37 13.5 25 2 24 12 18.5 4 9 15.5 13Z" fill="{c}" stroke="rgba(255,255,255,.55)"/><circle cx="20" cy="20.5" r="5" fill="rgba(255,255,255,.85)"/>',
 };
 const RAR_COL = { common: '#8a96a3', uncommon: '#5fd07a', rare: '#5aa8ff', epic: '#ffb84d' };
@@ -2836,17 +2872,19 @@ function renderBau() {
     h += it ? `<button class="slot has${id === bauSel ? ' sel' : ''}${bauFresh.has(id) ? ' fresh' : ''}" data-id="${id}" style="--rc:${RAR_COL[it.rar]}" aria-label="${S.itemName(id)}, ${items[id]}">${itemIcon(it)}${lv ? `<u>+${lv}</u>` : ''}<i>${items[id]}</i></button>` : '<div class="slot"></div>';
   }
   $('baugrid').innerHTML = h;
-  $('baufoot').textContent = '🪙 ' + (my.coins | 0);
+  $('baufoot').textContent = '🪙 ' + (my.coins | 0); renderBar();
   bauInfo(bauSel); renderGems();
 }
 // Rodapé da janela: o item sob o cursor ou, na falta, o slot escolhido (no toque, o slot tocado).
 function bauInfo(id) {
   const it = id && S.itemOf(id), el = $('bauinfo'), n = it && (my.items || {})[id], lv = it ? S.parseKey(id).lv : 0;
   el.classList.toggle('none', !it);
-  el.innerHTML = it ? `<b>${S.itemName(id)}</b><em style="color:${RAR_COL[it.rar]}">${S.RARITIES[it.rar]}</em>` +
+  el.innerHTML = it && it.pot ? `<b>${it.name}</b><em style="color:${RAR_COL[it.rar]}">${S.RARITIES[it.rar]}</em><span class="q">${n} clique${n === 1 ? '' : 's'}</span><span style="flex:1 1 100%">${potText(it)}. Arraste para um slot 5 a 8 da barra.</span>`
+    : it ? `<b>${S.itemName(id)}</b><em style="color:${RAR_COL[it.rar]}">${S.RARITIES[it.rar]}</em>` +
     (it.type ? `<span class="tchip${typeInk(it.type)}" style="background:${typeColor(it.type)}">${it.type}</span>` : '<span class="tchip plain">Qualquer tipo</span>') + `<span class="q">nível ${lv}/${S.GEM_MAX_LV} · vale ${S.itemVal(id)} · ×${n}</span><span style="flex:1 1 100%">Joia: <em style="color:#d9ccff">${bonusText(S.itemBonus(id))}</em> · ${it.type ? 'só para o tipo ' + it.type : 'serve a qualquer criatura'}</span>`
     : Object.keys(my.items || {}).length ? 'Arraste uma joia para a janela de Joias (ou toque nela e depois no octógono).' : 'O baú está vazio. Derrote selvagens para encontrar pedras, cristais e gemas.';
 }
+const potText = it => `Cada clique recupera ${Math.round(it.pot.pct * 100)}% da ${it.pot.stat === 'hp' ? 'vida' : 'energia'}`;
 const slotId = e => e.target.closest?.('.slot.has')?.dataset.id || null;
 $('baubtn').addEventListener('click', () => { $('baubtn').blur(); openBau(!bauOpen); });
 $('bauclose').addEventListener('click', () => openBau(false));
@@ -2908,6 +2946,7 @@ function renderGems() {
 function equipGem(id, slot) {
   if (!me || me.dead) return;
   const it = S.itemOf(id);
+  if (it && it.pot) return log('Poções não são joias: arraste para um slot 5 a 8 da barra.');
   if (id && !S.canUse(id, me.species)) return log(`Só criaturas do tipo ${it.type} usam ${it.name}. Guarde para outra criatura ou para vender.`);
   if (id) slot = S.gemPlace(id);
   if (slot >= 0) sendMsg({ t: 'gem', slot, id: id || null });
@@ -2919,6 +2958,55 @@ gemOct.addEventListener('click', e => {
 });
 $('gembtn').addEventListener('click', () => { $('gembtn').blur(); openGems(!gemsOpen); });
 $('gemclose').addEventListener('click', () => openGems(false));
+// ---------- poções: slots 5 a 8 da barra e loja dos totens ----------
+// my.bar = a poção de cada slot (da conta). Clicar no slot ou apertar a tecla do número gasta 1 clique da poção.
+// Botão direito esvazia o slot. A loja abre pelo botão que aparece perto de um totem (ou T).
+const uslots = Array.from({ length: S.BAR_SLOTS }, (_, i) => { const b = document.createElement('button'); b.className = 'uslot'; b.dataset.i = i; $('useslots').appendChild(b); return b; });
+let potT = 0;
+function renderBar() {
+  const bar = my.bar || [], items = my.items || {};
+  uslots.forEach((b, i) => {
+    const id = bar[i], it = id && S.isPotion(id) ? S.ITEMS[id] : null, n = it ? items[id] | 0 : 0;
+    b.className = 'uslot' + (it ? ' has' : '') + (it && !n ? ' out' : '');
+    b.style.setProperty('--c', it ? hex(it.col) : '');
+    b.innerHTML = `<kbd>${i + 5}</kbd>` + (it ? itemIcon(it) + `<i>${n}</i>` : '');
+    b.title = it ? `${it.name} (tecla ${i + 5}): ${potText(it).toLowerCase()}. Restam ${n} cliques. Botão direito tira do slot.` : `Slot ${i + 5}: arraste uma poção do Baú para cá.`;
+    b.setAttribute('aria-label', it ? `${it.name}, ${n} cliques, tecla ${i + 5}` : `Slot ${i + 5} vazio`);
+  });
+}
+function usePot(i) {
+  const id = (my.bar || [])[i]; if (!id || !me || me.dead) return;
+  if (!((my.items || {})[id] > 0)) return log(`Acabou a ${S.ITEMS[id].name}. Os totens vendem mais.`);
+  const t = performance.now(); if (t - potT < S.POT_COOLDOWN) return; potT = t;
+  sendMsg({ t: 'use', id });
+}
+$('useslots').addEventListener('click', e => { const b = e.target.closest('.uslot'); if (b) { b.blur(); usePot(+b.dataset.i); } });
+$('useslots').addEventListener('contextmenu', e => { const b = e.target.closest('.uslot'); if (!b) return; e.preventDefault(); if ((my.bar || [])[+b.dataset.i]) sendMsg({ t: 'bar', slot: +b.dataset.i, id: null }); });
+renderBar();
+let shopFor = null;                                        // tipo do totem cuja loja está aberta
+function openShop(o) {
+  shopFor = o ? o.T.type : null;
+  $('shop').classList.toggle('show', !!shopFor); if (!shopFor) return;
+  $('shop').style.setProperty('--c', typeColor(shopFor)); $('shtitle').textContent = `Totem de ${shopFor} · Poções`;
+  renderShop();
+}
+function renderShop() {
+  if (!shopFor) return;
+  const have = my.coins | 0;
+  $('shcoins').textContent = '🪙 ' + have;
+  $('shlist').innerHTML = S.SHOP.map(([id, n, cost], i) => { const it = S.ITEMS[id];
+    return `<div class="shrow"><span class="ic" style="--rc:${RAR_COL[it.rar]}">${itemIcon(it)}</span><div><b>${it.name} · ${n} cliques</b><span>${potText(it)} · você tem ${(my.items || {})[id] | 0}</span></div><button data-i="${i}"${have < cost ? ' disabled title="Moedas insuficientes"' : ''}>🪙 ${cost}</button></div>`; }).join('');
+}
+$('shlist').addEventListener('click', e => { const b = e.target.closest('button'); if (b && shopFor) sendMsg({ t: 'buy', totem: shopFor, i: +b.dataset.i }); });
+$('shclose').addEventListener('click', () => openShop(null));
+$('totembtn').addEventListener('click', () => { $('totembtn').blur(); openShop(shopFor ? null : totemNearNow); });
+function totemBtn() {                                      // o botão da loja acompanha o totem ao alcance
+  const o = totemNearNow, b = $('totembtn');
+  b.classList.toggle('show', !!o && !refineAsk);
+  if (o) { b.style.setProperty('--c', typeColor(o.T.type)); b.innerHTML = `Totem de ${o.T.type} · Loja de poções<kbd>T</kbd>`; }
+  else if (shopFor) openShop(null);                        // afastou-se: a loja fecha
+}
+
 // ---------- negociação: joias por moedas entre dois jogadores ----------
 // Abre pelo menu do outro jogador ("Negociar") ou arrastando uma joia do Baú e soltando sobre ele; o outro precisa aceitar o convite.
 // De cada lado: as joias que entrega, o preço que pede por elas e as moedas que paga. Quem compra digita no campo "Pago" o valor
@@ -2999,6 +3087,7 @@ function rfSlot(key) {                                     // o slot do totem: c
 }
 function askRefine(key, o) {
   const k = S.parseKey(key); if (!k || !o || !me || me.dead) return;
+  if (k.it.pot) return log('Poções não podem ser refinadas.');
   if (!S.totemTakes(o.T, key)) return log(`O Totem de ${o.T.type} refina joias do tipo ${o.T.type} e joias de qualquer tipo. ${k.it.name} é do tipo ${k.it.type}: procure o totem dela.`);
   if (k.lv >= S.GEM_MAX_LV) return log(`${S.itemName(key)} já está no nível máximo.`);
   const to = S.keyOf(k.id, k.lv + 1), cost = S.refineCost(k.lv), have = my.coins | 0, short = have < cost;
@@ -3050,6 +3139,7 @@ addEventListener('pointermove', e => {
     drag.from.classList.add('drag'); bauInfo(drag.id); if (!gemsOpen && !tr && !totemNearNow && !playerNear()) openGems(true); else renderGems();      // a janela de Joias abre sozinha para receber a joia, a não ser que haja um totem ou outro jogador por perto (ela os cobriria)
   }
   drag.ghost.style.transform = `translate(${e.clientX - 23}px, ${e.clientY - 23}px)`;
+  if (S.isPotion(drag.id)) { const over = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.uslot'); for (const b of uslots) b.classList.toggle('drop', b === over); }
 });
 function endDrag(e, drop) {
   if (!drag || e.pointerId !== drag.pid) return;
@@ -3058,7 +3148,10 @@ function endDrag(e, drop) {
   d.ghost.remove(); d.from.classList.remove('drag');
   dragDone = true; setTimeout(() => { dragDone = false; }, 0);      // o clique que vem depois de soltar não conta como escolha
   const el = drop && document.elementFromPoint(e.clientX, e.clientY);
-  if (el?.closest?.('#trade')) trAdd(d.id);                  // solta na janela de negociação: a joia vai para o meu lado da mesa
+  const us = el?.closest?.('.uslot');
+  for (const b of uslots) b.classList.remove('drop');
+  if (us) { if (S.isPotion(d.id)) sendMsg({ t: 'bar', slot: +us.dataset.i, id: d.id }); else log('Os slots 5 a 8 da barra são para poções.'); }
+  else if (el?.closest?.('#trade')) trAdd(d.id);                  // solta na janela de negociação: a joia vai para o meu lado da mesa
   else if (el?.closest?.('#gemwin')) equipGem(d.id);         // solta em qualquer ponto da janela de Joias: a joia vai para o lugar dela
   else if (el === renderer.domElement) {                     // solta no mundo: sobre outro jogador abre negociação; com um totem ao alcance, é um pedido de refino
     const pe = pickEnt(e.clientX, e.clientY);
@@ -3182,8 +3275,10 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyK' && !e.repeat) toggleDef();
   if (e.code === 'KeyB' && !e.repeat) openDex(!dexOpen);
   if (e.code === 'KeyG' && !e.repeat) openGems(!gemsOpen);
+  if (/^(Digit|Numpad)[5-8]$/.test(e.code) && !e.repeat) usePot(+e.code.slice(-1) - 5);      // slots de uso: poções
+  if (e.code === 'KeyT' && !e.repeat && (totemNearNow || shopFor)) openShop(shopFor ? null : totemNearNow);
   if (e.code === 'KeyI' && !e.repeat) openBau(!bauOpen);                 // o Baú é uma janela: o jogo continua com ela aberta
-  if (e.code === 'Escape') { if (bauOpen) openBau(false); else if (gemsOpen) openGems(false); else if (aiming || dexOpen) { setAim(false); openDex(false); } else openMenu(); }
+  if (e.code === 'Escape') { if (shopFor) openShop(null); else if (bauOpen) openBau(false); else if (gemsOpen) openGems(false); else if (aiming || dexOpen) { setAim(false); openDex(false); } else openMenu(); }
 });
 addEventListener('keyup', e => keys.delete(e.code));
 addEventListener('blur', () => keys.clear());
