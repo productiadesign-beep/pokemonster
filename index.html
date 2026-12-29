@@ -241,7 +241,6 @@
   #hcok:hover, #hcok:focus-visible { border-color: #fff; }
   #hcar.done #hcok { background: rgba(255,255,255,.14); color: #fff; font-weight: 500; font-size: 14px; padding: 8px 18px; box-shadow: none; }
   #hcar.done #hcprev, #hcar.done #hcnext { visibility: hidden; } #hcar.done #hcdots { display: none; }
-  @media (max-height: 520px) { #hcar { bottom: 2vh; gap: 5px; } #hcname { font-size: 20px; } #hcok { padding: 8px 22px; font-size: 15px; } }
   #hmodes { grid-template-columns: 1fr; gap: 12px; }
   #hmodes button { text-align: left; padding: 20px 18px 18px; font-size: 22px; min-height: 118px; border-radius: 14px; box-shadow: 0 10px 28px rgba(0,0,0,.4); transition: .15s; }
   #hmodes button small { font-size: 13px; margin-top: 8px; line-height: 1.4; }
@@ -261,6 +260,37 @@
   #cfgAttrList label.mine span { color: #ffd84d; }
   #cfgAttrs button { width: 100%; }
   @media (max-width: 1100px) { #hpanel { left: 44px; top: auto; bottom: 60px; transform: none; width: min(430px, 50vw); max-height: 42vh; } #hmenu { top: 34%; } #hmenu button.on { font-size: 32px; } }
+  /* ---------- tela inicial em tela pequena (celular deitado, janela baixa ou estreita): letras e botões menores e margens
+     curtas, para o centro ficar livre e o carrossel de criaturas ser o destaque ---------- */
+  @media (max-height: 560px), (max-width: 900px) {
+    #hbrand { top: 10px; left: 16px; } #hbrand b { font-size: 20px; letter-spacing: 5px; } #hbrand span { display: none; }
+    #htop { top: 8px; right: 12px; gap: 8px; } #hhead { gap: 8px; } #havatar { width: 34px; height: 34px; font-size: 16px; border-width: 2px; }
+    #hname { font-size: 14px; } #hsince { display: none; } #hacct { font-size: 10.5px !important; } #hgear { width: 34px; height: 34px; font-size: 17px; }
+    #hmenu { left: 14px; top: 50%; gap: 0; } #hmenu button { font-size: 13px; letter-spacing: 1px; padding: 5px 0 5px 10px; border-left-width: 3px; }
+    #hmenu button:hover, #hmenu button:focus-visible { padding-left: 13px; } #hmenu button.on { font-size: 16px; } #hmenu #hback { font-size: 11.5px; margin-top: 8px; }
+    #hside { right: 12px; top: 52px; bottom: 10px; width: min(190px, 25vw); gap: 6px; } #hside > small { font-size: 9.5px; letter-spacing: 1.5px; }
+    #hmodes { gap: 8px; } #hmodes button { padding: 10px 12px; font-size: 15px; min-height: 0; border-radius: 11px; box-shadow: 0 5px 14px rgba(0,0,0,.35); }
+    #hmodes button small { font-size: 10.5px; margin-top: 3px; line-height: 1.3; } #hmodes button:hover, #hmodes button:focus-visible { transform: none; }
+    #hcar { bottom: 8px; gap: 5px; } #hcarrow { gap: 12px; } #hcprev, #hcnext { width: 36px; height: 36px; font-size: 24px; }
+    #hcinfo { min-width: 150px; } #hcname { font-size: 19px; } #hctype { font-size: 11px; } #hcdots { line-height: 0; } #hcdots span { width: 6px; height: 6px; margin: 0 3px; }
+    #hcok { font-size: 14px; padding: 8px 22px; border-radius: 10px; } #hcar.done #hcok { font-size: 12px; padding: 6px 14px; }
+    #hpanel { left: 188px; top: 50%; bottom: auto; transform: translateY(-50%); width: min(330px, calc(100vw - 420px)); min-width: 230px; max-height: 78vh; padding: 12px 14px; font-size: 12.5px; }
+    .hcard h2 { font-size: 11px; margin-bottom: 8px; } .cfg { gap: 7px; font-size: 12.5px; } .cfg label { font-size: 12.5px !important; } .cfg button, .cfg a.btn { padding: 6px 10px; } #hstats { font-size: 12px; }
+    #hmost { grid-template-columns: 84px 1fr; } #hmost canvas { width: 84px; height: 84px; } #hmost b { font-size: 16px; }
+    #stepLogin { left: 16px; width: min(290px, 80vw); padding: 14px 16px; } #stepLogin h1 { font-size: 18px; } #start p { margin-bottom: 8px; font-size: 12.5px; } #start label { margin: 8px 0 4px; }
+    #go { margin-top: 10px; padding: 9px; font-size: 15px; } #startmsg { left: 16px; bottom: 8px; font-size: 12px; } #start::after { height: 40%; }
+  }
+  @media (max-height: 400px) { #hmodes button small, #hctype { display: none; } #hmodes button { padding: 9px 12px; } }      /* muito baixa: só o essencial */
+  /* em pé e estreita: menu em uma linha no alto, modos lado a lado embaixo, e o carrossel entre os dois */
+  @media (max-width: 640px) and (orientation: portrait) {
+    #hmenu { left: 0; right: 0; top: 50px; transform: none; flex-direction: row; justify-content: center; align-items: center; gap: 2px; }
+    #hmenu button, #hmenu button:hover, #hmenu button:focus-visible { padding: 6px 8px; border-left: 0; border-bottom: 3px solid transparent; font-size: 12px; }
+    #hmenu button.on { font-size: 13px; border-bottom-color: #ffd84d; } #hmenu #hback { margin: 0; }
+    #hside { left: 12px; right: 12px; top: auto; bottom: 12px; width: auto; justify-content: flex-end; } #hmodes { grid-template-columns: 1fr 1fr; } #hmodes button small { display: none; }
+    #hcar { bottom: 100px; } #hname { display: none; }
+    #hpanel { left: 12px; right: 12px; top: 92px; bottom: auto; transform: none; width: auto; max-height: 46vh; }
+    #stepLogin { left: 50%; top: auto; bottom: 16px; transform: translateX(-50%); width: min(320px, 92vw); } #startmsg { left: 12px; right: 12px; bottom: 158px; text-align: center; }
+  }
 </style>
 <script type="importmap">
 { "imports": {
@@ -2864,13 +2894,16 @@ function updateCar(dt, t) {
 if (promo.last) promoHero(promo.last); else carOpen(false);   // antes do login: a última criatura usada neste navegador ou, sem nenhuma, a vitrine das iniciais
 function updatePromo(dt, t) {
   // desloca o quadro para a área livre da tela: o menu ocupa a esquerda e, depois do login, os modos ocupam a direita
-  const wide = innerWidth > 900, want = !wide ? 0 : $('stepHome').style.display === 'block' ? 25 : 195;
+  // tela pequena deitada: o menu da esquerda é mais estreito que os modos da direita (no login, o cartão ocupa a esquerda); em pé, nada ao lado
+  const home = $('stepHome').style.display === 'block', wide = innerWidth > 900 && innerHeight > 560, flat = innerWidth > 640 || innerWidth > innerHeight;
+  const want = wide ? (home ? 25 : 195) : flat ? (home ? -Math.min(30, innerWidth * 0.04) : Math.min(150, innerWidth * 0.18)) : 0;
   promo.shift = (promo.shift ?? want) + (want - (promo.shift ?? want)) * Math.min(1, dt * 3);
-  camera.setViewOffset(innerWidth, innerHeight, -promo.shift, 0, innerWidth, innerHeight);
+  const low = !wide && flat, lift = low ? innerHeight * 0.1 : 0;      // tela baixa: a cena sobe para a criatura ficar acima do nome e do botão, e a câmera chega mais perto
+  camera.setViewOffset(innerWidth, innerHeight, -promo.shift, lift, innerWidth, innerHeight);
   hfade.style.opacity = Math.max(0, 1 - t / 1.2);
   // câmera: de frente para a criatura, num vaivém lento
   if (car.on) updateCar(dt, t);
-  const hh = car.on ? car.hh * 1.3 : promo.hero ? S.SPECIES[promo.hero.id].h : 1.2, dist = 3.2 + hh * 2.1 + (car.on ? 1.2 * car.open : 0), a = Math.sin(t * 0.11) * (car.on ? 0.16 : 0.38);
+  const hh = car.on ? car.hh * 1.3 : promo.hero ? S.SPECIES[promo.hero.id].h : 1.2, dist = (3.2 + hh * 2.1 + (car.on ? 1.2 * car.open : 0)) * (low ? 0.8 : 1), a = Math.sin(t * 0.11) * (car.on ? 0.16 : 0.38);
   camera.position.set(promo.cx + Math.sin(a) * dist, promo.gy + hh * 0.75 + 0.5 + Math.sin(t * 0.17) * 0.12, promo.cz + Math.cos(a) * dist);
   camera.lookAt(promo.cx, promo.gy + hh * 0.55, promo.cz - 1.5);
   const h = promo.hero;
