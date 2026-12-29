@@ -739,13 +739,83 @@ function tickDuels(t) {
     endDuel(d, Math.abs(fa - fb) < 0.005 ? null : fa > fb ? d.a : d.b, 'time');
   }
 }
+// ---------- negociação: dois jogadores trocam joias por moedas, numa janela em que os dois precisam aceitar ----------
+// Cada lado põe na mesa: as joias que entrega (items), o preço que pede por elas (ask) e as moedas que paga (pay).
+// Quem compra vê o preço pedido e precisa digitar exatamente esse valor no seu campo de pagamento; só então pode aceitar.
+// Sem preço pedido, o pagamento é livre: serve de transferência de moedas entre jogadores. Qualquer mudança desfaz os aceites.
+// Quando os dois aceitam, tudo é conferido de novo e a troca acontece de uma vez. Sobre as moedas transferidas o jogo cobra
+// TRADE.fee, descontada de quem recebe (essas moedas saem de circulação).
+const TRADE = { fee: 0.05, slots: 8, range: 40 };
+const tradeFee = n => n > 0 ? Math.max(1, Math.ceil(n * TRADE.fee)) : 0;
+const tradeFoe = (tr, p) => tr.a === p ? tr.b : tr.a;
+const tradeLive = tr => { const { a, b } = tr; return players.has(a.id) && players.has(b.id) && a.arena === b.arena && !a.dead && !b.dead && !a.duel && !b.duel && Math.hypot(a.x - b.x, a.z - b.z) <= TRADE.range * 1.5; };
+function tradeMsg(tr) {
+  for (const p of [tr.a, tr.b]) { const q = tradeFoe(tr, p); send(p.ws, { t: 'trade', with: { id: q.id, name: q.name }, me: tr.s.get(p), them: tr.s.get(q), fee: TRADE.fee, slots: TRADE.slots, coins: p.coins | 0 }); }
+}
+function openTrade(a, b) {
+  const tr = { a, b, s: new Map([[a, { items: {}, ask: 0, pay: 0, ok: false }], [b, { items: {}, ask: 0, pay: 0, ok: false }]]) };
+  a.trade = b.trade = tr; tradeMsg(tr);
+}
+function endTrade(tr, text, done) {
+  for (const p of [tr.a, tr.b]) { if (p.trade === tr) p.trade = null; if (players.has(p.id)) send(p.ws, { t: 'tradeend', done: !!done, text, items: p.items, coins: p.coins | 0 }); }
+}
+function tradeSet(p, m) {                                  // o jogador mudou o seu lado da mesa
+  const tr = p.trade; if (!tr) return;
+  if (!tradeLive(tr)) return endTrade(tr, 'Negociação cancelada: vocês se afastaram.');
+  const s = tr.s.get(p), items = {}, coin = v => Number.isFinite(v) ? Math.max(0, Math.min(1e9, Math.floor(v))) : 0;
+  let n = 0;
+  if (m.items && typeof m.items === 'object') for (const [k, c] of Object.entries(m.items)) {
+    if (n >= TRADE.slots) break;
+    const have = S.isItem(k) ? p.items[k] | 0 : 0, give = Math.min(Math.floor(c), have);      // só o que está no Baú, e no máximo o que há
+    if (give >= 1) { items[k] = give; n++; }
+  }
+  s.items = items; s.ask = coin(m.ask); s.pay = Math.min(coin(m.pay), p.coins | 0);
+  for (const x of tr.s.values()) x.ok = false;
+  tradeMsg(tr);
+}
+// O que impede este lado de fechar negócio (texto), ou '' se está tudo certo.
+function tradeBlock(tr, p) {
+  const q = tradeFoe(tr, p), s = tr.s.get(p), o = tr.s.get(q);
+  if (o.ask > 0 && s.pay !== o.ask) return `${p.name} precisa pagar exatamente ${o.ask}, o preço pedido por ${q.name}.`;
+  if (s.pay > (p.coins | 0)) return `${p.name} não tem ${s.pay} moedas.`;
+  for (const [k, c] of Object.entries(s.items)) {
+    if ((p.items[k] | 0) < c) return `${p.name} não tem mais ${S.itemName(k)} no Baú.`;
+    if ((q.items[k] | 0) + c > S.ITEM_MAX) return `O Baú de ${q.name} não comporta mais ${S.itemName(k)}.`;
+  }
+  return '';
+}
+function tradeOk(p, m) {                                   // aceitar (ou desfazer o aceite)
+  const tr = p.trade; if (!tr) return;
+  if (!tradeLive(tr)) return endTrade(tr, 'Negociação cancelada: vocês se afastaram.');
+  const q = tradeFoe(tr, p), s = tr.s.get(p), o = tr.s.get(q);
+  if (!m.ok) { s.ok = false; return tradeMsg(tr); }
+  if (!Object.keys(s.items).length && !Object.keys(o.items).length && !s.pay && !o.pay) return send(p.ws, { t: 'note', text: 'Não há nada na mesa para negociar.' });
+  const why = tradeBlock(tr, p) || tradeBlock(tr, q);
+  if (why) { s.ok = o.ok = false; tradeMsg(tr); return send(p.ws, { t: 'note', text: why }); }
+  s.ok = true;
+  if (!o.ok) return tradeMsg(tr);
+  const moves = [];                                        // os dois aceitaram: tudo já foi conferido acima; agora a troca, de uma vez
+  for (const [x, y] of [[p, q], [q, p]]) for (const [k, c] of Object.entries(tr.s.get(x).items)) moves.push([x, y, k, c]);
+  for (const [x, , k, c] of moves) { x.items[k] -= c; if (x.items[k] <= 0) delete x.items[k]; }
+  for (const [, y, k, c] of moves) y.items[k] = Math.min(S.ITEM_MAX, (y.items[k] | 0) + c);
+  const paid = [];
+  for (const [x, y] of [[p, q], [q, p]]) { const pay = tr.s.get(x).pay; if (pay > 0) { const fee = tradeFee(pay); x.coins = (x.coins | 0) - pay; y.coins = (y.coins | 0) + pay - fee; paid.push(`${x.name} pagou ${pay} (${y.name} recebeu ${pay - fee}, taxa de ${fee})`); } }
+  persist(p); persist(q);
+  console.log(`  negócio ${p.name} <-> ${q.name}: ${moves.map(([x, , k, c]) => `${x.name} entregou ${c}× ${k}`).concat(paid).join('; ')}`);
+  endTrade(tr, 'Negócio fechado.' + (paid.length ? ' ' + paid.join('. ') + '.' : ''), true);
+}
+
 function invite(p, m) {
-  const t = now(), q = players.get(m.id), kind = m.kind === 'duel' ? 'duel' : 'group', note = text => send(p.ws, { t: 'note', text });
+  const t = now(), q = players.get(m.id), kind = m.kind === 'duel' ? 'duel' : m.kind === 'trade' ? 'trade' : 'group', note = text => send(p.ws, { t: 'note', text });
   if (!q || q === p || q.arena !== p.arena || p.dead || t - (p.lastInv || 0) < 3000) return;
   if (kind === 'duel') {
     if (p.arena !== OPEN) return note('Duelos só acontecem no Mundo Aberto.');
     if (p.duel || q.duel) return note(q.duel ? `${q.name} já está em um duelo.` : 'Você já está em um duelo.');
     if (q.dead || Math.hypot(q.x - p.x, q.z - p.z) > 80) return note('Chegue mais perto para desafiar.');
+  } else if (kind === 'trade') {
+    if (p.trade || q.trade) return note(q.trade ? `${q.name} já está em uma negociação.` : 'Você já está em uma negociação.');
+    if (p.duel || q.duel) return note('Não dá para negociar durante um duelo.');
+    if (q.dead || Math.hypot(q.x - p.x, q.z - p.z) > TRADE.range) return note('Chegue mais perto para negociar.');
   } else {
     if (p.group && p.group === q.group) return note(`${q.name} já está no seu grupo.`);
     if (q.group) return note(`${q.name} já está em outro grupo.`);
@@ -761,6 +831,10 @@ function answer(p, m) {
   p.inv = null;
   const q = players.get(inv.from); if (!q) return;
   if (!m.ok) return send(q.ws, { t: 'note', text: `${p.name} recusou o convite.` });
+  if (inv.kind === 'trade') {
+    if (p.trade || q.trade || p.duel || q.duel || p.dead || q.dead || p.arena !== q.arena || Math.hypot(q.x - p.x, q.z - p.z) > TRADE.range * 1.5) return send(p.ws, { t: 'note', text: 'A negociação não pôde começar.' });
+    return openTrade(q, p);
+  }
   if (inv.kind === 'group') {
     if (p.group) leaveGroup(p);
     const g = q.group || (q.group = { id: nextGroup++, members: new Set([q]) });
@@ -1101,6 +1175,9 @@ wss.on('connection', ws => {
       broadcastA(OPEN, { t: 'tun', n: [n] }, p);
     } else if (m.t === 'attack') {
       playerAttack(p, m.m | 0, typeof m.tid === 'string' ? m.tid : null);
+    } else if (m.t === 'tset') { tradeSet(p, m);
+    } else if (m.t === 'tok') { tradeOk(p, m);
+    } else if (m.t === 'tcancel') { if (p.trade) endTrade(p.trade, `${p.name} cancelou a negociação.`);
     } else if (m.t === 'invite') { invite(p, m);
     } else if (m.t === 'answer') { answer(p, m);
     } else if (m.t === 'gleave') { leaveGroup(p);
@@ -1179,6 +1256,7 @@ wss.on('connection', ws => {
     leaveGroup(p);
     persist(p);                                               // grava onde e com quem o jogador saiu
     players.delete(p.id);
+    if (p.trade) endTrade(p.trade, `${p.name} saiu: negociação cancelada.`);
     broadcastA(p.arena, { t: 'pleave', id: p.id });
     checkRound(p.arena);
     console.log(`- ${p.name} saiu (${players.size} online)`);

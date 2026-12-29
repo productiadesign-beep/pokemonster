@@ -249,6 +249,22 @@
   #rfCost { display: flex; justify-content: space-between; gap: 10px; margin-top: 10px; padding: 8px 11px; border-radius: 9px; background: rgba(255,216,77,.1); border: 1px solid rgba(255,216,77,.4); font-size: 13.5px; } #rfCost b { color: #ffd84d; }
   #rfCost.short { background: rgba(255,120,90,.13); border-color: rgba(255,140,110,.6); } #rfCost.short .bal b { color: #ff8f7a; }
   #refine .btns button:disabled { opacity: .45; cursor: not-allowed; }
+  #trade { position: fixed; top: 62px; left: 50%; transform: translateX(-86%); z-index: 9; display: none; width: min(452px, calc(100vw - 16px)); box-sizing: border-box; color: #eef2f5; font-size: 12.5px; background: rgba(18,22,30,.96); border: 1px solid #c9a44a; border-radius: 12px; box-shadow: 0 14px 40px rgba(0,0,0,.6); }
+  #trade.show { display: block; }
+  #trbar { display: flex; align-items: center; justify-content: space-between; padding: 9px 12px; border-bottom: 1px solid rgba(255,255,255,.12); } #trbar b { font-size: 15px; }
+  #trbar button { all: unset; cursor: pointer; width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; background: rgba(255,255,255,.1); } #trbar button:hover, #trbar button:focus-visible { background: rgba(255,255,255,.25); }
+  #trcols { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+  .trc { padding: 10px 12px; min-width: 0; border: 2px solid transparent; border-radius: 0 0 0 10px; } .trc + .trc { border-left-color: rgba(255,255,255,.1); border-radius: 0; }
+  .trc h3 { margin: 0 0 7px; font-size: 13px; display: flex; justify-content: space-between; gap: 6px; } .trc h3 span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .trc h3 em { font-style: normal; font-size: 11px; font-weight: 700; color: #7df08a; visibility: hidden; }
+  #trade.okme .trc.me h3 em, #trade.okthem .trc.them h3 em { visibility: visible; } #trade.okme .trc.me, #trade.okthem .trc.them { background: rgba(125,240,138,.07); }
+  .trgrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-bottom: 9px; } .trc.me .trgrid { outline: 1px dashed rgba(255,255,255,.22); outline-offset: 3px; border-radius: 6px; }
+  .trrow { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 6px; min-height: 28px; } .trrow b { color: #ffd84d; font-size: 13.5px; } .trrow span { flex: none; white-space: nowrap; }
+  .trrow input { width: 84px; box-sizing: border-box; padding: 4px 6px; border-radius: 6px; border: 1px solid rgba(255,255,255,.3); background: #0b0f16; color: #fff; font: inherit; font-weight: 700; text-align: right; } .trrow input:focus-visible { outline: 2px solid #ffd84d; outline-offset: 1px; }
+  .trrow.need input { border-color: #ff8f7a; }
+  #trsum, #trst { margin: 0; padding: 7px 12px 0; line-height: 1.4; } #trsum { opacity: .8; border-top: 1px solid rgba(255,255,255,.1); } #trst { font-weight: 700; color: #ffe08a; min-height: 18px; } #trade.okme.okthem #trst { color: #7df08a; }
+  #trade .btns { display: flex; gap: 10px; padding: 10px 12px 12px; } #trade .btns button { all: unset; flex: 1; box-sizing: border-box; text-align: center; padding: 8px; border-radius: 9px; font-weight: 700; font-size: 13.5px; cursor: pointer; background: #2a3242; border: 1px solid rgba(255,255,255,.25); }
+  #trade .btns button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; } #trade #tryes { background: #2f7d46; border-color: #7df08a; } #trade .btns button:disabled { opacity: .45; cursor: not-allowed; }
+  body.touch #trade { top: 50px; transform: translateX(-50%); }
   .dmg.loot.bad { color: #ff8f7a; font-size: 17px; }
   #gghost { position: fixed; left: 0; top: 0; width: 46px; height: 46px; z-index: 40; pointer-events: none; filter: drop-shadow(0 6px 8px rgba(0,0,0,.6)); } #gghost svg { width: 100%; height: 100%; }
   .slot.has { touch-action: none; -webkit-user-select: none; user-select: none; } .slot.drag { opacity: .35; }
@@ -478,6 +494,20 @@
   <div id="baugrid"></div>
   <div id="bauinfo" class="none"></div>
   <div id="baufoot">🪙 0</div>
+</div>
+<div id="trade" role="dialog" aria-label="Negociação">
+  <div id="trbar"><b>Negociação</b><button id="trclose" title="Cancelar a negociação">✕</button></div>
+  <div id="trcols">
+    <div class="trc me"><h3><span>Você oferece</span><em>aceitou ✓</em></h3><div class="trgrid" id="trmine"></div>
+      <label class="trrow">Peço pelos meus itens <span><input id="trask" type="number" min="0" step="1" inputmode="numeric" value="0"> 🪙</span></label>
+      <label class="trrow" id="trpayrow">Pago <span><input id="trpay" type="number" min="0" step="1" inputmode="numeric" value="0"> 🪙</span></label></div>
+    <div class="trc them"><h3><span id="trthem"></span><em>aceitou ✓</em></h3><div class="trgrid" id="trtheirs"></div>
+      <div class="trrow">Pede pelos itens <span><b id="trtask">0</b> 🪙</span></div>
+      <div class="trrow">Paga <span><b id="trtpay">0</b> 🪙</span></div></div>
+  </div>
+  <p id="trsum"></p>
+  <p id="trst" role="status"></p>
+  <div class="btns"><button id="trno">Cancelar</button><button id="tryes">Aceitar</button></div>
 </div>
 <div id="refine" role="alertdialog" aria-modal="true" aria-labelledby="rfTitle"><div class="box">
   <h2 id="rfTitle"></h2>
@@ -2281,6 +2311,23 @@ const handlers = {
     if (m.id && S.isItem(m.id)) { sfx('eat'); log(`Joia encaixada: ${S.itemName(m.id)} (${bonusText(S.itemBonus(m.id))})`); if (bauSel === m.id) bauSel = null; } else log('Joia devolvida ao Baú.');
     if (bauOpen) renderBau(); else renderGems();
   },
+  trade(m) {                                              // a mesa de negociação, como o servidor a vê (abre a janela na primeira vez)
+    const first = !tr;
+    tr = { with: m.with, me: m.me, them: m.them, fee: m.fee, slots: m.slots || 8 };
+    if (Number.isFinite(m.coins)) my.coins = m.coins | 0;
+    if (first) {
+      sfx('cap'); log(`Negociação aberta com ${m.with.name}.`); inviteEl.classList.remove('show');
+      if (!bauOpen) openBau(true);
+      if (trPending) { const k = trPending; trPending = null; setTimeout(() => trAdd(k), 0); }      // a joia que foi arrastada até o jogador já entra na mesa
+    }
+    renderTrade(); renderPmenu();
+  },
+  tradeend(m) {                                           // negócio fechado ou cancelado: o Baú e a carteira ficam como o servidor diz
+    tr = null; trPending = null; trDirty = false; clearTimeout(trT);
+    my.items = m.items || {}; my.coins = m.coins | 0; $('coins').textContent = '🪙 ' + my.coins; $('baufoot').textContent = '🪙 ' + my.coins;
+    log(m.text); sfx(m.done ? 'up' : 'hit');
+    renderTrade(); renderPmenu(); if (bauOpen) renderBau();
+  },
   refined(m) {                                            // resposta do totem: a joia subiu um nível ou se desfez; a tentativa foi paga
     my.items = m.items || {};
     if (Number.isFinite(m.coins)) { my.coins = m.coins | 0; $('coins').textContent = '🪙 ' + my.coins; $('baufoot').textContent = '🪙 ' + my.coins; }
@@ -2872,6 +2919,76 @@ gemOct.addEventListener('click', e => {
 });
 $('gembtn').addEventListener('click', () => { $('gembtn').blur(); openGems(!gemsOpen); });
 $('gemclose').addEventListener('click', () => openGems(false));
+// ---------- negociação: joias por moedas entre dois jogadores ----------
+// Abre pelo menu do outro jogador ("Negociar") ou arrastando uma joia do Baú e soltando sobre ele; o outro precisa aceitar o convite.
+// De cada lado: as joias que entrega, o preço que pede por elas e as moedas que paga. Quem compra digita no campo "Pago" o valor
+// pedido pelo outro. Os dois precisam aceitar; qualquer mudança desfaz os aceites. O servidor confere tudo e faz a troca.
+let tr = null, trPending = null, trT = 0, trDirty = false;
+const trEl = $('trade');
+const trFee = n => n > 0 ? Math.max(1, Math.ceil(n * tr.fee)) : 0;
+const trFlush = () => { clearTimeout(trT); if (tr && trDirty) sendMsg({ t: 'tset', items: tr.me.items, ask: tr.me.ask, pay: tr.me.pay }); trDirty = false; };
+const trPush = () => { trDirty = true; clearTimeout(trT); trT = setTimeout(trFlush, 250); };
+function askTrade(e, key) {                                // convida o jogador e (com key) já separa a joia para pôr na mesa
+  if (!e || !me || me.dead) return;
+  if (tr) { if (tr.with.id === e.id && key) trAdd(key); else log('Termine a negociação aberta antes de começar outra.'); return; }
+  trPending = key || null; sendMsg({ t: 'invite', kind: 'trade', id: e.id });
+}
+function trAdd(key) {                                      // põe mais uma unidade da joia no meu lado da mesa
+  if (!tr || !S.isItem(key)) return;
+  const have = (my.items || {})[key] | 0, cur = tr.me.items[key] | 0;
+  if (cur >= have) return log(`Você não tem mais ${S.itemName(key)} no Baú.`);
+  if (!cur && Object.keys(tr.me.items).length >= tr.slots) return log(`A mesa aceita até ${tr.slots} joias diferentes de cada lado.`);
+  tr.me = { ...tr.me, items: { ...tr.me.items, [key]: cur + 1 }, ok: false }; tr.them = { ...tr.them, ok: false };
+  renderTrade(); trPush();
+}
+function trDel(key) {                                      // tira uma unidade
+  if (!tr || !tr.me.items[key]) return;
+  const items = { ...tr.me.items }; if (--items[key] <= 0) delete items[key];
+  tr.me = { ...tr.me, items, ok: false }; tr.them = { ...tr.them, ok: false };
+  renderTrade(); trPush();
+}
+function trGrid(items, mine) {
+  const ks = Object.keys(items).filter(S.isItem); let h = '';
+  for (let i = 0; i < tr.slots; i++) {
+    const k = ks[i], it = k && S.itemOf(k), lv = it && S.parseKey(k).lv, tip = it && `${S.itemName(k)} · ${bonusText(S.itemBonus(k))}${it.type ? ' · só para o tipo ' + it.type : ''}`;
+    h += it ? `<button class="slot has" data-id="${k}" style="--rc:${RAR_COL[it.rar]}" title="${tip}${mine ? '. Clique para tirar uma.' : ''}" aria-label="${tip}, ${items[k]}"${mine ? '' : ' tabindex="-1"'}>${itemIcon(it)}${lv ? `<u>+${lv}</u>` : ''}<i>${items[k]}</i></button>` : '<div class="slot"></div>';
+  }
+  return h;
+}
+// O que me impede de aceitar agora ('' = nada).
+function trBlock() {
+  const me_ = tr.me, th = tr.them, empty = !Object.keys(me_.items).length && !Object.keys(th.items).length && !me_.pay && !th.pay;
+  if (empty) return 'Coloque uma joia na mesa (arraste do Baú) ou um valor para transferir.';
+  if (th.ask > 0 && me_.pay !== th.ask) return `Para aceitar, digite ${th.ask} no campo "Pago": é o preço pedido por ${tr.with.name}.`;
+  if (me_.pay > (my.coins | 0)) return `Você tem só ${my.coins | 0} moedas na carteira.`;
+  if (me_.ask > 0 && th.pay !== me_.ask) return `Aguardando ${tr.with.name} digitar ${me_.ask}, o preço que você pediu.`;
+  return '';
+}
+function renderTrade() {
+  trEl.classList.toggle('show', !!tr); if (!tr) { trEl.className = ''; return; }
+  const n = tr.with.name, m = tr.me, th = tr.them, block = trBlock();
+  $('trthem').textContent = n + ' oferece';
+  $('trmine').innerHTML = trGrid(m.items, true); $('trtheirs').innerHTML = trGrid(th.items, false);
+  if (document.activeElement !== $('trask')) $('trask').value = m.ask;      // não mexe no campo enquanto o jogador digita
+  if (document.activeElement !== $('trpay')) $('trpay').value = m.pay;
+  $('trtask').textContent = th.ask; $('trtpay').textContent = th.pay;
+  $('trpayrow').classList.toggle('need', th.ask > 0 && m.pay !== th.ask);
+  $('trsum').textContent = `Taxa do jogo: ${Math.round(tr.fee * 100)}% das moedas transferidas, descontada de quem recebe.` +
+    (m.pay > 0 ? ` Você paga ${m.pay}; ${n} recebe ${m.pay - trFee(m.pay)}.` : '') + (th.pay > 0 ? ` ${n} paga ${th.pay}; você recebe ${th.pay - trFee(th.pay)}.` : '') + ` Sua carteira: ${my.coins | 0}.`;
+  $('trst').textContent = m.ok && th.ok ? 'Os dois aceitaram.' : m.ok ? `Você aceitou. Aguardando ${n}.` : block || (th.ok ? `${n} aceitou. Falta você.` : 'Os dois precisam aceitar para a troca acontecer.');
+  $('tryes').disabled = !m.ok && !!block; $('tryes').textContent = m.ok ? 'Desfazer aceite' : 'Aceitar';
+  trEl.classList.toggle('okme', !!m.ok); trEl.classList.toggle('okthem', !!th.ok);
+}
+for (const [id, k] of [['trask', 'ask'], ['trpay', 'pay']]) $(id).addEventListener('input', e => {
+  if (!tr) return;
+  const v = Math.max(0, Math.min(1e9, Math.floor(Number(e.target.value) || 0)));
+  tr.me = { ...tr.me, [k]: v, ok: false }; tr.them = { ...tr.them, ok: false }; renderTrade(); trPush();
+});
+for (const id of ['trask', 'trpay']) $(id).addEventListener('focus', e => e.target.select());      // digitar substitui o valor que estava no campo
+$('trmine').addEventListener('click', e => { const b = e.target.closest('.slot.has'); if (b) trDel(b.dataset.id); });
+$('tryes').addEventListener('click', () => { if (tr) { trFlush(); sendMsg({ t: 'tok', ok: !tr.me.ok }); } });
+$('trno').addEventListener('click', () => sendMsg({ t: 'tcancel' }));
+$('trclose').addEventListener('click', () => sendMsg({ t: 'tcancel' }));
 // Refino: antes de mandar a joia ao totem, o jogo avisa do risco e pede um sim ou não. As chances ficam só no servidor.
 // A tela mostra a joia no slot do totem; depois do sim ela continua aberta e o slot passa a mostrar a joia refinada, ou fica vazio se ela foi destruída.
 let refineAsk = null;                                      // { key, totem, st: 'ask' | 'wait' | 'done' }
@@ -2923,13 +3040,14 @@ $('rfClose').addEventListener('click', () => closeRefine(false));
 rfEl.addEventListener('pointerdown', e => { if (e.target === rfEl) closeRefine(false); });
 // Arrastar: o item sai do slot do Baú como um ícone que segue o ponteiro (mouse ou dedo) e é solto sobre a janela de Joias ou sobre um totem.
 let drag = null, dragDone = false;
+const playerNear = () => { for (const e of ents.values()) if (e.kind === 'player' && e !== me && !e.dead && Math.hypot(e.x - state.x, e.z - state.z) < 30) return true; return false; };
 $('baugrid').addEventListener('pointerdown', e => { const id = slotId(e); if (!id || e.button) return; drag = { id, x: e.clientX, y: e.clientY, pid: e.pointerId, ghost: null, from: e.target.closest('.slot') }; });
 addEventListener('pointermove', e => {
   if (!drag || e.pointerId !== drag.pid) return;
   if (!drag.ghost) {
     if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 7) return;
     drag.ghost = document.createElement('div'); drag.ghost.id = 'gghost'; drag.ghost.innerHTML = itemIcon(S.itemOf(drag.id)); document.body.appendChild(drag.ghost);
-    drag.from.classList.add('drag'); bauInfo(drag.id); if (!gemsOpen) openGems(true); else renderGems();      // a janela de Joias abre sozinha para receber a joia
+    drag.from.classList.add('drag'); bauInfo(drag.id); if (!gemsOpen && !tr && !totemNearNow && !playerNear()) openGems(true); else renderGems();      // a janela de Joias abre sozinha para receber a joia, a não ser que haja um totem ou outro jogador por perto (ela os cobriria)
   }
   drag.ghost.style.transform = `translate(${e.clientX - 23}px, ${e.clientY - 23}px)`;
 });
@@ -2940,9 +3058,12 @@ function endDrag(e, drop) {
   d.ghost.remove(); d.from.classList.remove('drag');
   dragDone = true; setTimeout(() => { dragDone = false; }, 0);      // o clique que vem depois de soltar não conta como escolha
   const el = drop && document.elementFromPoint(e.clientX, e.clientY);
-  if (el?.closest?.('#gemwin')) equipGem(d.id);              // solta em qualquer ponto da janela: a joia vai para o lugar dela
-  else if (el === renderer.domElement) {                     // solta no mundo: com um totem ao alcance, é um pedido de refino
-    if (totemNearNow) askRefine(d.id, totemNearNow); else if (totems.length) log('Para refinar uma joia, leve-a até um totem (veja as marcas no mapa) e solte-a nele.');
+  if (el?.closest?.('#trade')) trAdd(d.id);                  // solta na janela de negociação: a joia vai para o meu lado da mesa
+  else if (el?.closest?.('#gemwin')) equipGem(d.id);         // solta em qualquer ponto da janela de Joias: a joia vai para o lugar dela
+  else if (el === renderer.domElement) {                     // solta no mundo: sobre outro jogador abre negociação; com um totem ao alcance, é um pedido de refino
+    const pe = pickEnt(e.clientX, e.clientY);
+    if (pe && pe.kind === 'player') askTrade(pe, d.id);
+    else if (totemNearNow) askRefine(d.id, totemNearNow); else if (totems.length) log('Para refinar uma joia, leve-a até um totem (veja as marcas no mapa) e solte-a nele.');
   }
   bauInfo(bauSel); renderGems();
 }
@@ -2980,7 +3101,9 @@ const mkEl = (id, html = '') => { const d = document.createElement('div'); d.id 
 { const st = document.createElement('style'); st.textContent = `
   #pmenu, #invite, #grp, #duelhud { position: fixed; z-index: 8; color: #fff; font-size: 13px; background: rgba(15,22,30,.78); border: 1px solid rgba(255,255,255,.3); border-radius: 12px; padding: 8px 10px; display: none; pointer-events: auto; }
   #pmenu.show, #invite.show, #grp.show, #duelhud.show { display: block; }
-  #pmenu { left: 50%; bottom: 128px; transform: translateX(-50%); text-align: center; white-space: nowrap; }
+  #pmenu { left: 50%; bottom: 128px; transform: translateX(-50%); white-space: nowrap; min-width: 210px; padding: 0; background: rgba(18,22,30,.94); box-shadow: 0 12px 30px rgba(0,0,0,.5); }
+  #pmenu .pmh { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 12px; border-bottom: 1px solid rgba(255,255,255,.14); } #pmenu .pmh b { font-size: 14px; } #pmenu .pmh button { margin: 0; padding: 0; width: 24px; height: 24px; display: grid; place-items: center; border-radius: 7px; }
+  #pmenu .pmo { display: flex; flex-direction: column; gap: 5px; padding: 8px; } #pmenu .pmo button { margin: 0; text-align: left; } #pmenu button:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
   body.touch #pmenu { bottom: auto; top: 54px; }
   #invite { left: 50%; top: 96px; transform: translateX(-50%); text-align: center; border-color: #ffd76a; }
   #grp { left: 16px; top: 214px; } body.touch #grp { top: 120px; left: 8px; }
@@ -2990,21 +3113,23 @@ const mkEl = (id, html = '') => { const d = document.createElement('div'); d.id 
   #count { position: fixed; inset: 0; z-index: 9; display: none; place-items: center; pointer-events: none; font-size: 120px; font-weight: 800; color: #fff; text-shadow: 0 4px 18px #000, 0 0 3px #000; background: none; border: 0; }
   #count.show { display: grid; }`; document.head.appendChild(st); }
 const pmenuEl = mkEl('pmenu'), inviteEl = mkEl('invite'), grpEl = mkEl('grp'), duelEl = mkEl('duelhud'), countEl = mkEl('count');
-let inviteT = 0;
+let inviteT = 0, pmenuHide = null;
 function renderPmenu() {
   const e = lock && lock.kind === 'player' && !lock.gone ? lock : null;
-  pmenuEl.classList.toggle('show', !!e && !my.duel); if (!e) return;
+  if (!e) pmenuHide = null;                                 // fechada no ✕, a janela volta quando outro jogador for escolhido
+  pmenuEl.classList.toggle('show', !!e && !my.duel && pmenuHide !== e.id && !(tr && tr.with.id === e.id)); if (!e) return;
   const mate = my.group.some(q => q.id === e.id), open = !!S.ARENAS[curArena].endless;
-  pmenuEl.innerHTML = `<b></b><br>${mate ? '<button data-a="gleave">Sair do grupo</button>' : '<button data-a="group">👥 Criar grupo</button>'}${open ? '<button data-a="duel">⚔ Convidar para batalha</button>' : ''}`;
+  pmenuEl.innerHTML = `<div class="pmh"><b></b><button data-a="close" title="Fechar" aria-label="Fechar">✕</button></div><div class="pmo">${mate ? '<button data-a="gleave">Sair do grupo</button>' : '<button data-a="group">👥 Criar grupo</button>'}${open ? '<button data-a="duel">⚔ Convidar para batalha</button>' : ''}<button data-a="trade">🤝 Negociar</button></div>`;
   pmenuEl.querySelector('b').textContent = e.name;
 }
 pmenuEl.addEventListener('click', ev => {
   const a = ev.target.dataset?.a; if (!a || !lock) return;
-  if (a === 'gleave') sendMsg({ t: 'gleave' }); else sendMsg({ t: 'invite', kind: a, id: lock.id });
+  if (a === 'close') { pmenuHide = lock.id; return renderPmenu(); }
+  if (a === 'trade') askTrade(lock); else if (a === 'gleave') sendMsg({ t: 'gleave' }); else sendMsg({ t: 'invite', kind: a, id: lock.id });
   sfx('cap');
 });
 function showInvite(m) {
-  inviteEl.innerHTML = `<b></b> ${m.kind === 'duel' ? 'desafia você para uma batalha (4 min)' : 'convida você para um grupo (XP dividido)'}<br><button data-ok="1">Aceitar</button><button data-ok="0">Recusar</button>`;
+  inviteEl.innerHTML = `<b></b> ${m.kind === 'duel' ? 'desafia você para uma batalha (4 min)' : m.kind === 'trade' ? 'quer negociar com você' : 'convida você para um grupo (XP dividido)'}<br><button data-ok="1">Aceitar</button><button data-ok="0">Recusar</button>`;
   inviteEl.querySelector('b').textContent = m.name; inviteEl.dataset.from = m.from; inviteEl.classList.add('show'); sfx('cap');
   clearTimeout(inviteT); inviteT = setTimeout(() => inviteEl.classList.remove('show'), 19000);
 }
@@ -3044,6 +3169,7 @@ function updateLock(t) {
 const keys = new Set();
 addEventListener('keydown', e => {
   if (!joined) return;
+  if (e.target.tagName === 'INPUT' && e.target.closest('#trade')) { if (e.code === 'Escape' || e.code === 'Enter') e.target.blur(); return; }      // digitando um valor na negociação
   if ($('onb').classList.contains('show')) { if (e.code === 'Escape') endOnb(); else if (e.code === 'Enter' || e.code === 'Space') $('onbNext').click(); return; }
   if (refineAsk) { if (e.code === 'Escape') closeRefine(false); return; }      // tela de refino aberta: só sim, não ou Esc
   if (menuOpen) { if (e.code === 'Escape') closeHome(); return; }
