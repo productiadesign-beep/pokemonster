@@ -26,7 +26,21 @@
   #roster button span { opacity: .8; font-size: 12px; }
   .bar { height: 8px; border-radius: 4px; background: rgba(255,255,255,.25); margin-top: 6px; overflow: hidden; }
   .bar i { display: block; height: 100%; width: 100%; background: #6ee06e; transition: width .2s; }
-  .bar.xp { height: 5px; } .bar.xp i { background: #6ec3ff; }
+  /* XP: quatro esferas de vidro que enchem uma a uma até o próximo nível (cada uma vale um quarto do que falta) */
+  #xporbs { display: flex; gap: 8px; align-items: center; margin-top: 10px; position: relative; }
+  #xporbs i { position: relative; width: 30px; height: 30px; border-radius: 50%; overflow: hidden; flex: none; border: 1.5px solid rgba(255,255,255,.6);
+              background: radial-gradient(circle at 50% 65%, rgba(255,255,255,.08), rgba(8,18,32,.6)); box-shadow: inset 0 -4px 7px rgba(0,0,0,.4), inset 0 2px 4px rgba(255,255,255,.3); }
+  #xporbs i::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: var(--f, 0%); background: linear-gradient(#9be8ff, #2f8fe8); transition: height .45s ease; }
+  #xporbs i::after { content: ''; position: absolute; left: 17%; top: 11%; width: 36%; height: 24%; border-radius: 50%; background: rgba(255,255,255,.6); filter: blur(1px); transform: rotate(-25deg); }
+  #xporbs i.full { border-color: #ffe48a; box-shadow: 0 0 9px rgba(255,216,77,.85), inset 0 -4px 7px rgba(0,0,0,.25), inset 0 2px 4px rgba(255,255,255,.4); }
+  #xporbs i.full::before { background: linear-gradient(#fff0b0, #f0a52c); }
+  #xporbs.up i { animation: orbup .8s; }
+  @keyframes orbup { 30% { transform: scale(1.28); box-shadow: 0 0 16px #fff; } }
+  #xplv { font-size: 12px; opacity: .85; margin-left: 2px; white-space: nowrap; }
+  #xpgain { position: absolute; right: 0; top: -12px; font-size: 14px; font-weight: 700; color: #9be8ff; text-shadow: 0 1px 4px #000; opacity: 0; pointer-events: none; }
+  #xpgain.show { animation: xpgain 1.4s ease-out; }
+  @keyframes xpgain { 0% { opacity: 0; transform: translateY(8px); } 15% { opacity: 1; } 100% { opacity: 0; transform: translateY(-16px); } }
+  #xpnext { font-size: 11.5px; opacity: .9; margin-top: 3px; line-height: 1.4; } #xpnext b { color: #ffd84d; font-weight: 600; font-size: inherit; }
   .bar.en { height: 6px; } .bar.en i { background: #ffd84d; transition: width .1s linear; }
   .bar.air { height: 6px; } .bar.air i { background: #9fe8ff; transition: width .1s linear; } .bar.air.low i { background: #ff6b5c; }
   #round { top: 92px; left: 50%; transform: translateX(-50%); font-size: 13.5px; padding: 6px 14px; white-space: nowrap; }
@@ -215,11 +229,19 @@
   #hmost { margin: 0; }
   #hside { position: absolute; right: 28px; top: 92px; bottom: 24px; width: min(340px, 34vw); display: flex; flex-direction: column; justify-content: center; gap: 12px; overflow-y: auto; }
   #hside > small { letter-spacing: 2.5px; text-transform: uppercase; font-size: 12px; opacity: .85; text-shadow: 0 1px 6px rgba(0,0,0,.7); }
-  #hnew { flex: none; } #hnew #starters { grid-template-columns: 1fr 1fr; max-height: 168px; overflow-y: auto; margin-top: 8px; }
-  #hnewline { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 14px; }
-  #hnewtoggle { font: inherit; font-size: 13px; color: #fff; background: rgba(255,255,255,.14); border: 0; border-radius: 8px; padding: 5px 12px; cursor: pointer; }
-  #hnewsearch { width: 100%; margin-top: 10px; padding: 7px 9px; border-radius: 8px; border: 0; font: inherit; }
-  #hnewmore { display: block; margin-top: 6px; opacity: .7; font-size: 11.5px; }
+  #hmodes button:disabled { opacity: .38; cursor: not-allowed; filter: grayscale(.7); transform: none !important; border-color: transparent !important; }
+  #hcar { position: absolute; left: 50%; bottom: 6vh; transform: translateX(-50%); display: grid; gap: 10px; justify-items: center; text-align: center; text-shadow: 0 2px 8px rgba(0,0,0,.85); }
+  #hcar[hidden] { display: none; }
+  #hcarrow { display: flex; align-items: center; gap: 18px; }
+  #hcprev, #hcnext { all: unset; cursor: pointer; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; font-size: 30px; line-height: 1; background: rgba(14,22,30,.72); border: 2px solid rgba(255,255,255,.3); }
+  #hcprev:hover, #hcnext:hover, #hcprev:focus-visible, #hcnext:focus-visible { border-color: #ffd84d; }
+  #hcinfo { min-width: 200px; } #hcname { display: block; font-size: 27px; letter-spacing: 1px; } #hctype { font-size: 13px; opacity: .8; }
+  #hcdots span { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: rgba(255,255,255,.3); margin: 0 4px; } #hcdots span.on { background: #ffd84d; }
+  #hcok { font: inherit; font-weight: 700; font-size: 17px; color: #1a1408; background: #ffd84d; border: 2px solid transparent; border-radius: 12px; padding: 12px 30px; cursor: pointer; box-shadow: 0 8px 24px rgba(0,0,0,.5); text-shadow: none; }
+  #hcok:hover, #hcok:focus-visible { border-color: #fff; }
+  #hcar.done #hcok { background: rgba(255,255,255,.14); color: #fff; font-weight: 500; font-size: 14px; padding: 8px 18px; box-shadow: none; }
+  #hcar.done #hcprev, #hcar.done #hcnext { visibility: hidden; } #hcar.done #hcdots { display: none; }
+  @media (max-height: 520px) { #hcar { bottom: 2vh; gap: 5px; } #hcname { font-size: 20px; } #hcok { padding: 8px 22px; font-size: 15px; } }
   #hmodes { grid-template-columns: 1fr; gap: 12px; }
   #hmodes button { text-align: left; padding: 20px 18px 18px; font-size: 22px; min-height: 118px; border-radius: 14px; box-shadow: 0 10px 28px rgba(0,0,0,.4); transition: .15s; }
   #hmodes button small { font-size: 13px; margin-top: 8px; line-height: 1.4; }
@@ -234,6 +256,10 @@
   .cfg button, .cfg a.btn { font: inherit; color: #fff; text-decoration: none; text-align: center; cursor: pointer; border: 1px solid rgba(255,255,255,.25); border-radius: 9px; padding: 9px 12px; background: rgba(255,255,255,.1); }
   .cfg button:hover, .cfg a.btn:hover { border-color: #ffd84d; }
   .cfg small { opacity: .7; font-size: 12px; line-height: 1.4; }
+  .cfg details summary { cursor: pointer; opacity: .85; }
+  #cfgAttrList { display: grid; gap: 8px; margin: 10px 0; padding-left: 10px; border-left: 2px solid rgba(255,255,255,.14); }
+  #cfgAttrList label.mine span { color: #ffd84d; }
+  #cfgAttrs button { width: 100%; }
   @media (max-width: 1100px) { #hpanel { left: 44px; top: auto; bottom: 60px; transform: none; width: min(430px, 50vw); max-height: 42vh; } #hmenu { top: 34%; } #hmenu button.on { font-size: 32px; } }
 </style>
 <script type="importmap">
@@ -256,8 +282,9 @@
   <div class="row"><span>Energia</span><span id="entxt"></span></div>
   <div id="airbox" style="display:none"><div class="bar air" id="airwrap"><i id="airbar"></i></div>
   <div class="row"><span>Ar</span><span id="airtxt"></span></div></div>
-  <div class="bar xp"><i id="xpbar"></i></div>
+  <div id="xporbs" title="Experiência: as quatro esferas enchem até o próximo nível"><i></i><i></i><i></i><i></i><span id="xplv"></span><b id="xpgain"></b></div>
   <div class="row"><span>XP</span><span id="xptxt"></span></div>
+  <div id="xpnext"></div>
   <div class="row"><span>Vidas nesta arena</span><span id="lives"></span></div>
   <div id="roster"></div>
 </div>
@@ -327,8 +354,9 @@
       </div>
       <div data-tab="config"><h2>Configurações</h2>
         <div class="cfg">
-          <label>Qualidade da imagem <select id="cfgRes"><option value="0.75">Leve</option><option value="1">Normal</option><option value="2">Alta</option></select></label>
-          <label>Sombras <input type="checkbox" id="cfgShadow"></label>
+          <label>Qualidade gráfica <select id="cfgQuality"><option value="auto">Automática</option><option value="low">Leve</option><option value="mid">Média</option><option value="high">Alta</option></select></label>
+          <small id="cfgQInfo"></small>
+          <details id="cfgAttrs"><summary>Ajustar cada atributo</summary><div id="cfgAttrList"></div><button id="cfgAttrReset" type="button">Voltar ao padrão do perfil</button></details>
           <label>Minimapa <input type="checkbox" id="cfgMini"></label>
           <label>Volume <input type="range" id="cfgVol" min="0" max="1" step="0.05"></label>
           <label id="cfgPadRow">Transparência dos controles de toque <input type="range" id="cfgPad" min="0.2" max="1" step="0.05"></label>
@@ -341,10 +369,13 @@
         </div>
       </div>
     </div>
+    <div id="hcar" hidden>
+      <div id="hcarrow"><button id="hcprev" type="button" aria-label="Criatura anterior">‹</button><div id="hcinfo"><b id="hcname"></b><span id="hctype"></span></div><button id="hcnext" type="button" aria-label="Próxima criatura">›</button></div>
+      <div id="hcdots"></div>
+      <button id="hcok" type="button">Confirmar seleção</button>
+    </div>
     <aside id="hside">
-      <div id="hnew" class="hcard"><div id="hnewline"><span>Criatura inicial: <b id="hnewname"></b></span><button id="hnewtoggle" type="button">Trocar</button></div>
-        <div id="hnewpick" hidden><input id="hnewsearch" placeholder="Buscar criatura…" autocomplete="off"><div id="starters"></div><small id="hnewmore"></small></div></div>
-      <small>Modos de jogo</small>
+      <small id="hmodeslbl">Modos de jogo</small>
       <div id="hmodes">
         <button id="bexplore">🌍 Modo Explorar<small>Mundo Aberto com todos os biomas · capture e treine</small></button>
         <button id="bbattle">⚔ Modo Batalha<small id="bbattleinfo"></small></button>
@@ -376,11 +407,83 @@ const rr = (a, b) => a + rand() * (b - a);
 const { lerp, smooth, height, groundY } = S;
 
 // ---------- cena ----------
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+// ---------- qualidade gráfica: a máquina é avaliada antes de a cena existir, e o jogo já abre no perfil que ela aguenta ----------
+const cfg = (() => {                                    // configurações guardadas neste navegador
+  let saved = {}; try { saved = JSON.parse(localStorage.getItem('feralis-config')) || {}; } catch {}
+  if (!saved.quality) {                                 // formato antigo: "qualidade da imagem" + sombras sempre gravadas
+    saved.quality = saved.res === '0.75' ? 'low' : saved.res === '1' ? 'mid' : 'auto';
+  }
+  if (!saved.attr) saved.attr = saved.shadow === false ? { shadow: false } : {};      // formato antigo: só as sombras tinham escolha própria
+  delete saved.res; delete saved.shadow;
+  return Object.assign({ quality: 'auto', mini: true, vol: 0.5, padA: 0.6 }, saved);   // attr: só o que o jogador mexeu; o resto segue o perfil
+})();
+const PROFILES = {
+  // ratio: teto da resolução · aa: suavização de bordas · soft: sombra suave · far: até onde criaturas aparecem · anim: até onde animam a cada quadro
+  // R / RHigh: raio do terreno em blocos (no chão / voando alto) · chunkRate: blocos montados por quadro · flowers, clouds, fx: fração do total · water: malha da água
+  low:  { ratio: 0.75, aa: false, shadow: false, shadowMap: 1024, soft: false, far: 70,  anim: 22, R: 3, RHigh: 4, chunkRate: 1, flowers: 0.4, clouds: 0.6, cloudDetail: 1, water: 0.4, fx: 0.4 },
+  mid:  { ratio: 1,    aa: true,  shadow: true,  shadowMap: 1024, soft: false, far: 95,  anim: 32, R: 4, RHigh: 5, chunkRate: 2, flowers: 0.7, clouds: 0.9, cloudDetail: 2, water: 0.7, fx: 0.7 },
+  high: { ratio: 2,    aa: true,  shadow: true,  shadowMap: 2048, soft: true,  far: 115, anim: 40, R: 4, RHigh: 6, chunkRate: 2, flowers: 1,   clouds: 1,   cloudDetail: 2, water: 1,   fx: 1 },
+};
+// Atributos que o jogador liga e desliga um a um nas configurações, por cima do perfil. Ligado aplica 'on'; desligado, 'off'.
+// when: 'reload' só vale recarregando a página; 'map', ao entrar de novo em um mapa; sem nada, na hora.
+const ATTRS = [
+  { k: 'hires',   label: 'Resolução alta',              on: { ratio: 2 },        off: { ratio: 0.75 } },
+  { k: 'aa',      label: 'Suavização de bordas',        on: { aa: true },        off: { aa: false }, when: 'reload' },
+  { k: 'shadow',  label: 'Sombras',                     on: { shadow: true },    off: { shadow: false } },
+  { k: 'soft',    label: 'Sombras suaves',              on: { soft: true, shadowMap: 2048 }, off: { soft: false, shadowMap: 1024 }, when: 'reload' },
+  { k: 'view',    label: 'Visão distante',              on: { far: 115, R: 4, RHigh: 6, chunkRate: 2 }, off: { far: 70, R: 3, RHigh: 4, chunkRate: 1 } },
+  { k: 'anim',    label: 'Animação das criaturas ao longe', on: { anim: 40 },    off: { anim: 22 } },
+  { k: 'fx',      label: 'Partículas completas',        on: { fx: 1 },           off: { fx: 0.3 } },
+  { k: 'water',   label: 'Água detalhada',              on: { water: 1 },        off: { water: 0.4 }, when: 'map' },
+  { k: 'flowers', label: 'Flores',                      on: { flowers: 1 },      off: { flowers: 0 }, when: 'map' },
+  { k: 'clouds',  label: 'Nuvens',                      on: { clouds: 1, cloudDetail: 2 }, off: { clouds: 0 }, when: 'map' },
+];
+const attrOn = a => { const k = Object.keys(a.off)[0]; return Q[k] !== a.off[k]; };   // como o atributo está agora (pelo perfil ou pela escolha do jogador)
+const TIER_NAME = { low: 'Leve', mid: 'Média', high: 'Alta' }, TIERS = ['low', 'mid', 'high'];
+function detectDevice() {
+  const ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  const d = { cores: navigator.hardwareConcurrency || 0, mem: navigator.deviceMemory || 0, mobile: ios || /Android|Mobile/i.test(ua), gpu: '', accel: true, tier: 'mid', why: '' };
+  let gl = null;
+  try {
+    gl = document.createElement('canvas').getContext('webgl2', { failIfMajorPerformanceCaveat: true }) || document.createElement('canvas').getContext('webgl', { failIfMajorPerformanceCaveat: true });
+    if (!gl) { d.accel = false; gl = document.createElement('canvas').getContext('webgl2') || document.createElement('canvas').getContext('webgl'); }
+    if (gl) {
+      const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      d.gpu = String((ext && gl.getParameter(ext.UNMASKED_RENDERER_WEBGL)) || gl.getParameter(gl.RENDERER) || '');
+      const lose = gl.getExtension('WEBGL_lose_context'); if (lose) lose.loseContext();
+    }
+  } catch {}
+  const g = d.gpu.toLowerCase(), set = (tier, why) => { d.tier = tier; d.why = why; return d; };
+  const forced = new URLSearchParams(location.search).get('tier');                     // ?tier=low|mid|high: para testar um perfil
+  if (PROFILES[forced]) return set(forced, 'forçado pelo endereço');
+  if (!d.accel || /swiftshader|llvmpipe|softpipe|software|basic render/.test(g)) return set('low', 'sem aceleração de vídeo');
+  if (/mali-(4\d\d|t\d)|adreno \(tm\) [2-5]\d\d|powervr sgx|videocore|mobile intel|intel.*gma |intel\(r\) hd graphics( family| [2-4]\d{3}|,| direct3d| opengl|$)|geforce (gt )?[2-9][1-3]0m?\b|radeon hd/.test(g)) return set('low', 'placa de vídeo antiga');
+  if (d.cores && d.cores <= 2) return set('low', 'processador de até 2 núcleos');
+  if (d.mem && d.mem <= 2) return set('low', 'pouca memória');
+  if (d.mobile) return ios || ((!d.cores || d.cores >= 8) && (!d.mem || d.mem >= 4)) ? set('mid', 'celular ou tablet') : set('low', 'celular ou tablet de entrada');
+  if (/rtx|gtx|radeon (rx|pro)|geforce.*\d{4}|arc\(tm\)|apple m\d/.test(g) && (!d.cores || d.cores >= 4)) return set('high', 'placa de vídeo dedicada');
+  if (/intel|radeon|amd/.test(g)) return set('mid', 'vídeo integrado');
+  return d.cores >= 8 && (!d.mem || d.mem >= 8) ? set('high', 'processador e memória folgados') : set('mid', 'computador intermediário');
+}
+const device = detectDevice();
+// O que a medição em jogo aprendeu: se o perfil detectado ficou lento, as próximas sessões já começam um degrau abaixo (vale por 14 dias).
+const learned = (() => { try { const l = JSON.parse(localStorage.getItem('feralis-tier')); return l && PROFILES[l.t] && Date.now() - l.at < 14 * 864e5 ? l.t : null; } catch { return null; } })();
+const Q = {};                                            // perfil em vigor (cópia: a medição em jogo ainda pode apertar)
+function pickQuality() {
+  let tier = PROFILES[cfg.quality] ? cfg.quality : device.tier;
+  if (cfg.quality === 'auto' && learned && TIERS.indexOf(learned) < TIERS.indexOf(tier)) tier = learned;
+  Object.assign(Q, PROFILES[tier], { tier });
+  for (const a of ATTRS) if (typeof cfg.attr[a.k] === 'boolean') Object.assign(Q, cfg.attr[a.k] ? a.on : a.off);
+  Q.ratio = Math.min(devicePixelRatio, Q.ratio);
+}
+pickQuality();
+const BOOT = { aa: Q.aa, soft: Q.soft };                 // estes dois só mudam recarregando a página
+
+const renderer = new THREE.WebGLRenderer({ antialias: Q.aa, powerPreference: 'high-performance' });
+renderer.setPixelRatio(Q.ratio);
 renderer.setSize(innerWidth, innerHeight);
 renderer.shadowMap.enabled = true;
-renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.type = Q.soft ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
 document.body.appendChild(renderer.domElement);
 
 const scene = new THREE.Scene();
@@ -390,8 +493,8 @@ const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 80
 const hemi = new THREE.HemisphereLight(0xdff3ff, 0x6b8f4e, 1.1);
 scene.add(hemi);
 const sun = new THREE.DirectionalLight(0xfff1d6, 2.2);
-sun.castShadow = true;
-sun.shadow.mapSize.set(2048, 2048);
+sun.castShadow = Q.shadow;
+sun.shadow.mapSize.set(Q.shadowMap, Q.shadowMap);
 Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 260 });
 sun.shadow.bias = -0.0005;
 scene.add(sun, sun.target);
@@ -597,6 +700,7 @@ function setOpenExtras(m) {                               // covis e túneis che
 
 function buildWorld(a) {
   chunkSys = null; clearTunnels();
+  Object.assign(BOOT, { water: Q.water !== 0.4, flowers: Q.flowers > 0, clouds: Q.clouds > 0 });      // com o que este mapa foi montado
   if (world) { scene.remove(world); world.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); }
   S.setArena(a); curArena = a; WATER_Y = S.waterY();
   const A = S.ARENAS[a], endless = !!A.endless, L = endless ? 150 : S.limitOf(a), size = endless ? 760 : (L + 12) * 2 + 40;
@@ -649,7 +753,7 @@ function buildWorld(a) {
     const ground = new THREE.Mesh(geo, groundMat);
     ground.receiveShadow = true; world.add(ground);
   }
-  const wseg = endless ? 190 : 110;
+  const wseg = Math.round((endless ? 190 : 110) * Q.water);
   water = new THREE.Mesh(new THREE.PlaneGeometry(size, size, wseg, wseg).rotateX(-Math.PI / 2), waterMaterial(A));
   water.position.y = WATER_Y; world.add(water);
 
@@ -706,8 +810,8 @@ function buildWorld(a) {
     r.castShadow = r.receiveShadow = true;
     world.add(r); props.push(r); obstacles.push({ x, z, r: sc * 0.85 });
   }
-  if (A.flowers && !endless) {                          // flores só nos biomas que têm
-    const cnt = A.open ? 1100 : 400, dummy = new THREE.Object3D(), fcol = new THREE.Color();
+  if (A.flowers && !endless && Q.flowers > 0) {                          // flores só nos biomas que têm
+    const cnt = Math.round((A.open ? 1100 : 400) * Q.flowers), dummy = new THREE.Object3D(), fcol = new THREE.Color();
     const flowers = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.11, 0), new THREE.MeshStandardMaterial({ flatShading: true }), cnt);
     for (let i = 0; i < cnt; i++) {
       const s = freeSpot(WATER_Y + 0.7) || [0, 14];
@@ -723,8 +827,8 @@ function buildWorld(a) {
     // Nuvens: cúmulos de bolhas arredondadas e macias (base achatada, topo cheio), de tamanhos variados, em camadas de altura.
     // Elas ficam no mundo e são levadas pelo vento — não acompanham o jogador.
     const cloudM = new THREE.MeshStandardMaterial({ color: A.cloud, emissive: A.cloud, emissiveIntensity: 0.42, roughness: 1 }), span = L + 60;
-    const puffG = new THREE.IcosahedronGeometry(1, 2), ccx = endless ? state.x : 0, ccz = endless ? state.z : 0;
-    for (let i = 0, n = A.open ? 30 : 11; i < n; i++) {
+    const puffG = new THREE.IcosahedronGeometry(1, Q.cloudDetail), ccx = endless ? state.x : 0, ccz = endless ? state.z : 0;
+    for (let i = 0, n = Math.round((A.open ? 30 : 11) * Q.clouds); i < n; i++) {
       const g = new THREE.Group(), big = rr(0.8, 1.9), len = 4 + Math.floor(rr(0, 5));
       for (let k = 0; k < len; k++) {
         const u = len > 1 ? k / (len - 1) - 0.5 : 0, r = rr(2.2, 3.6) * (1 - Math.abs(u) * 0.9), m = new THREE.Mesh(puffG, cloudM);
@@ -740,7 +844,7 @@ function buildWorld(a) {
   if (endless) {
     // ---------- Mundo Aberto sem borda: blocos de terreno criados à frente e descartados atrás ----------
     const CH = S.CHUNK, chunks = new Map(), SEG = 24;
-    let R = 4;                                           // raio em blocos: cresce quando a criatura voa alto, para o mundo aparecer lá de cima
+    let R = Q.R;                                         // raio em blocos: cresce quando a criatura voa alto, para o mundo aparecer lá de cima
     const hash = (x, z) => { const s = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; return s - Math.floor(s); };
     const flowerGeo = new THREE.IcosahedronGeometry(0.11, 0), flowerMat = new THREE.MeshStandardMaterial({ flatShading: true });
     const dummy = new THREE.Object3D(), fcol = new THREE.Color();
@@ -767,7 +871,7 @@ function buildWorld(a) {
         g.add(rock); obs.push({ x, z, r: sc * 0.85 });
       }
       const fl = [];                                       // flores só nos biomas que têm
-      for (let i = 0; i < 16; i++) {
+      for (let i = 0, n = Math.round(16 * Q.flowers); i < n; i++) {
         const x = (cx + pr()) * CH, z = (cz + pr()) * CH, pal = biomes[S.biomeAt(x, z)].flowers;
         if (pal && height(x, z) > WATER_Y + 0.7) fl.push([x, z, pal[i % pal.length]]);
       }
@@ -784,7 +888,7 @@ function buildWorld(a) {
     };
     const refreshObstacles = () => { obstacles = []; for (const c of chunks.values()) for (const o of c.obs) obstacles.push(o); };
     chunkSys = { count: () => chunks.size, reach: () => R * CH - 24, update() {
-      const want = state.y - WATER_Y > 24 ? 6 : state.y - WATER_Y < 18 ? 4 : R;
+      const want = state.y - WATER_Y > 24 ? Q.RHigh : state.y - WATER_Y < 18 ? Q.R : Math.min(Math.max(R, Q.R), Q.RHigh);   // o raio segue o perfil de qualidade
       if (want !== R) { R = want; lastKey = ''; }
       const pcx = Math.floor(state.x / CH), pcz = Math.floor(state.z / CH), key = pcx + ',' + pcz;
       let changed = false;
@@ -798,7 +902,7 @@ function buildWorld(a) {
         }
         queue.sort((a, b) => a[0] - b[0]);
       }
-      for (let n = 0; n < 2 && queue.length; n++) { const [, cx, cz] = queue.shift(); if (!chunks.has(cx + ',' + cz)) { make(cx, cz); changed = true; } }
+      for (let n = 0; n < Q.chunkRate && queue.length; n++) { const [, cx, cz] = queue.shift(); if (!chunks.has(cx + ',' + cz)) { make(cx, cz); changed = true; } }
       if (changed) refreshObstacles();
       water.position.x = state.x; water.position.z = state.z;
     } };
@@ -1015,7 +1119,7 @@ function releaseModels() {                                // descarta moldes que
   creatures.releaseExcept(keep);
 }
 // Desempenho: moldes sem uso são liberados de tempos em tempos, e a qualidade cai sozinha se o jogo ficar lento.
-const perf = { far: 115, level: 0, slow: 0, ema: 1 / 60, sweep: 0, ratio: 1 };
+const perf = { far: Q.far, level: 0, slow: 0, ema: 1 / 60, sweep: 0, ratio: Q.ratio };
 function perfTick(raw) {
   if (!joined) return;
   perf.sweep += raw; if (perf.sweep > 20) { perf.sweep = 0; releaseModels(); }
@@ -1024,12 +1128,24 @@ function perfTick(raw) {
   perf.slow = perf.ema > 1 / 27 ? perf.slow + raw : 0;
   if (perf.slow < 3 || perf.level >= 4) return;
   perf.slow = 0; perf.level++; perf.ema = 1 / 40;
-  const base = Math.min(devicePixelRatio, Number(cfg.res) || 1);
+  if (perf.level === 2 && !sun.castShadow) perf.level = 3;      // perfil sem sombras: esse degrau não tem o que cortar
+  const base = Q.ratio;
   if (perf.level === 1) renderer.setPixelRatio(perf.ratio = base * 0.75);
   else if (perf.level === 2) sun.castShadow = false;
-  else if (perf.level === 3) { renderer.setPixelRatio(perf.ratio = base * 0.55); perf.far = 80; }
-  else perf.far = 55;
+  else if (perf.level === 3) { renderer.setPixelRatio(perf.ratio = base * 0.55); perf.far = Q.far * 0.7; Q.anim = Math.min(Q.anim, 22); }
+  else { perf.far = Q.far * 0.5; Q.R = 3; Q.RHigh = Math.min(Q.RHigh, 4); Q.chunkRate = 1; }
   log(['', 'Jogo lento: resolução reduzida automaticamente.', 'Jogo lento: sombras desligadas automaticamente.', 'Jogo lento: resolução e distância de visão reduzidas.', 'Jogo lento: distância de visão reduzida ao mínimo.'][perf.level]);
+  // no automático, o que foi medido fica guardado: da próxima vez o jogo já abre um perfil abaixo
+  if (cfg.quality === 'auto' && perf.level >= 2 && Q.tier !== 'low' && !perf.saved) {
+    perf.saved = true;
+    try { localStorage.setItem('feralis-tier', JSON.stringify({ t: TIERS[TIERS.indexOf(Q.tier) - 1], at: Date.now() })); } catch {}
+  }
+}
+function applyQuality() {                                 // perfil escolhido nas configurações: vale na hora (bordas e sombra suave, só ao recarregar)
+  pickQuality();
+  renderer.setPixelRatio(Q.ratio); sun.castShadow = Q.shadow;
+  if (sun.shadow.mapSize.x !== Q.shadowMap) { sun.shadow.mapSize.set(Q.shadowMap, Q.shadowMap); if (sun.shadow.map) { sun.shadow.map.dispose(); sun.shadow.map = null; } }
+  Object.assign(perf, { far: Q.far, level: 0, slow: 0, ema: 1 / 60, ratio: Q.ratio });
 }
 function setLoco(inst, name) {                            // sem clipe para a ação, o carregador anima por conta própria
   inst.proc.once = null;
@@ -1129,7 +1245,7 @@ const parts = [], timed = [];
   setTimeout(() => scene.remove(warm), 3000);
 }
 function part(el, x, y, z, vx, vy, vz, life, size = 1, g = el.g) {
-  if (parts.length > 600) return;
+  if (parts.length > 600 * Q.fx || (Q.fx < 1 && Math.random() > Q.fx)) return;      // com partículas reduzidas, só uma parte delas nasce
   const m = new THREE.Mesh(pGeo[el.shape], pMat(pick(el.c)));
   m.position.set(x, y, z); m.rotation.set(rnd(0, 6), rnd(0, 6), rnd(0, 6));
   scene.add(m); parts.push({ m, vx, vy, vz, g, life: 0, max: life, size, spin: rnd(-8, 8) });
@@ -1526,7 +1642,7 @@ class Ent {
         if (inst.set.walk) inst.set.walk.timeScale = running && inst.set.run === inst.set.walk ? 1.8 : 1;
       }
       const dist = this.kind === 'me' ? 0 : Math.hypot(this.x - state.x, this.z - state.z);
-      if (dist < 40) inst.update(dt); else { this.skip = (this.skip || 0) + dt; if ((this.skipN = (this.skipN || 0) + 1) % 3 === 0) { inst.update(this.skip); this.skip = 0; } }
+      if (dist < Q.anim) inst.update(dt); else { this.skip = (this.skip || 0) + dt; if ((this.skipN = (this.skipN || 0) + 1) % 3 === 0) { inst.update(this.skip); this.skip = 0; } }
       this.spawnT += dt;
       const k = Math.min(1, this.spawnT / 0.4);
       if (S.SPECIES[this.species] && inst === this.inst && !this.evolving) inst.root.scale.setScalar(Math.max(0.001, 1 - (1 - k) ** 3));
@@ -1646,9 +1762,13 @@ function refreshCard() {
   if (!me) return;
   const sp = S.SPECIES[me.species];
   $('cname').textContent = sp.name; $('clevel').textContent = `Nv. ${me.level} ▾`;
-  $('ctype').textContent = 'Tipo: ' + sp.types.join(' / ') + ' · ' + S.HABITATS[sp.hab || 'land'] + (sp.evolves ? ` · evolui no nível ${sp.evolveAt}` : '');
+  $('ctype').textContent = 'Tipo: ' + sp.types.join(' / ') + ' · ' + S.HABITATS[sp.hab || 'land'];
   $('hpbar').style.width = Math.max(0, me.hp / me.maxHp * 100) + '%'; $('hptxt').textContent = `${me.hp} / ${me.maxHp}`;
-  $('xpbar').style.width = (my.xp / my.need * 100) + '%'; $('xptxt').textContent = `${my.xp} / ${my.need}`;
+  const f = Math.max(0, Math.min(1, my.xp / my.need)), orbs = $('xporbs').children, left = sp.evolves ? sp.evolveAt - me.level : 0;
+  for (let i = 0; i < 4; i++) { const k = Math.max(0, Math.min(1, f * 4 - i)); orbs[i].style.setProperty('--f', k * 100 + '%'); orbs[i].classList.toggle('full', k >= 1); }
+  $('xplv').textContent = `→ Nv. ${me.level + 1}`; $('xptxt').textContent = `${my.xp} / ${my.need}`;
+  $('xpnext').innerHTML = `Faltam <b>${Math.max(0, my.need - my.xp)} XP</b> para o nível ${me.level + 1}<br>`
+    + (sp.evolves ? `Evolui para <b>${S.SPECIES[sp.evolves].name}</b> no nível ${sp.evolveAt}` + (left > 1 ? ` (faltam ${left} níveis)` : ' (no próximo nível!)') : 'Forma final: não evolui mais');
   refreshMoves();
 }
 const movesEl = $('moves'), cdEnd = [0, 0, 0, 0];
@@ -1698,7 +1818,7 @@ function refreshOnline() {
 }
 
 // ---------- rede ----------
-let ws = null, joined = false, myBase = S.STARTERS[0];
+let ws = null, joined = false, myBase = S.FIRST[0];
 const sendMsg = m => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); };
 const nameOf = id => { if (id === 'lava') return 'A lava'; if (id === 'air') return 'A falta de ar'; const e = ents.get(id); return e ? (e === me ? 'Você' : e.label) : '?'; };
 const handlers = {
@@ -1863,7 +1983,11 @@ const handlers = {
       const txt = `${S.SPECIES[m.evo].name} evoluiu para ${S.SPECIES[m.sp].name}!`;
       if (e === me) banner(txt); log((e === me ? 'Seu ' : `${e.name}: `) + txt);
     } else if (m.up && e === me) banner(`Nível ${m.level}!`);
-    if (e === me && m.gain) log(`+${m.gain} XP`);
+    if (e === me && m.gain) {                                // o ganho pisca sobre as esferas; ao subir de nível, elas pulsam
+      log(`+${m.gain} XP`);
+      const g = $('xpgain'), o = $('xporbs'); g.textContent = `+${m.gain} XP`;
+      g.classList.remove('show'); o.classList.remove('up'); void g.offsetWidth; g.classList.add('show'); if (m.up) o.classList.add('up');
+    }
     if (e === me && m.up) S.SLOTS.forEach((s, i) => { if (s.unlock === m.level) log(`Novo ataque: ${S.MOVES[S.SPECIES[m.sp].type][i]} (tecla ${i + 1})`); });
     if (e === me && m.evo) log('Seus ataques mudaram para o tipo ' + S.SPECIES[m.sp].type);
     if (e === me) { if (m.swap) { cdEnd.fill(0); arenaHint(); log(`${S.SPECIES[m.sp].name} entrou em campo (Nv. ${m.level})`); } markRoster(); }
@@ -1881,7 +2005,7 @@ function connect(name) {
 }
 
 // ---------- tela inicial e troca de criatura ----------
-const startersEl = $('starters'), rosterEl = $('roster');
+const rosterEl = $('roster');
 function markRoster() {
   rosterEl.textContent = '';
   for (const id of Object.keys(my.mons)) {
@@ -1893,25 +2017,6 @@ function markRoster() {
     rosterEl.appendChild(b);
   }
 }
-// Criatura inicial: uma linha com a escolhida; a lista só abre em "Trocar", com busca e no máximo 40 opções por vez
-// (a biblioteca pode ter milhares de iniciais e não pode cobrir os modos de jogo).
-function renderStarters() {
-  const q = $('hnewsearch').value.trim().toLowerCase(), all = S.STARTERS.filter(id => !q || S.SPECIES[id].name.toLowerCase().includes(q) || S.SPECIES[id].type.toLowerCase().includes(q));
-  startersEl.textContent = '';
-  for (const id of all.slice(0, 40)) {
-    const sp = S.SPECIES[id], b = document.createElement('button'); b.dataset.id = id; b.type = 'button';
-    b.append(sp.name, Object.assign(document.createElement('small'), { textContent: sp.type }));
-    b.classList.toggle('on', id === myBase);
-    b.addEventListener('click', () => { myBase = id; $('hnewname').textContent = sp.name; $('hnewpick').hidden = true; $('hnewtoggle').textContent = 'Trocar'; });
-    startersEl.appendChild(b);
-  }
-  $('hnewmore').textContent = all.length > 40 ? `Mostrando 40 de ${all.length}. Use a busca.` : all.length ? '' : 'Nenhuma criatura com esse nome.';
-}
-$('hnewname').textContent = S.SPECIES[myBase]?.name || '';
-$('hnewtoggle').addEventListener('click', () => { const open = $('hnewpick').hidden; $('hnewpick').hidden = !open; $('hnewtoggle').textContent = open ? 'Fechar' : 'Trocar'; if (open) { renderStarters(); $('hnewsearch').focus(); } });
-$('hnewsearch').addEventListener('input', renderStarters);
-renderStarters();
-$('pick').addEventListener('click', () => { rosterEl.classList.toggle('open'); $('pick').blur(); });
 const nick = $('nick');
 try { nick.value = localStorage.getItem('feralis-nome') || ''; } catch {}
 if (location.protocol === 'file:') {
@@ -1961,7 +2066,8 @@ function paintAvatar() {
 }
 function showHome(pr) {
   profile = pr; startMsg.textContent = '';
-  if (pr.last) promoHero(pr.last);                         // a cena de abertura mostra a criatura em uso desta conta
+  if (pr.isNew && !joined) carOpen(true);                    // conta nova: escolhe a criatura inicial no carrossel, e os modos esperam a confirmação
+  else { carClose(); promoHero(S.SPECIES[pr.last] ? pr.last : promoFirst()); }   // senão, a cena mostra a criatura em uso desta conta (sem nenhuma, o Mewtwo)
   $('stepLogin').style.display = 'none'; $('stepHome').style.display = 'block'; $('start').style.display = 'grid';
   if (joined) { menuOpen = true; keys.clear(); }
   paintAvatar();
@@ -1972,7 +2078,6 @@ function showHome(pr) {
     ['Criaturas no acervo', pr.nMons], ['Bestiário', `${pr.dexGot} registradas · ${pr.dexSeen} avistadas de ${pr.dexTotal}`],
     ['Adversários derrotados', pr.kills], ['Capturas', pr.captures], ['Rodadas vencidas', pr.wins], ['Títulos de campeão', pr.titles]];
   $('hstats').innerHTML = rows.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('');
-  $('hnew').style.display = pr.isNew ? 'block' : 'none';
   $('hmost').style.display = pr.isNew || !pr.most ? 'none' : 'grid';
   if (!pr.isNew && pr.most) {
     const sp = S.SPECIES[pr.most.sp];
@@ -1988,7 +2093,7 @@ function showHome(pr) {
 function closeHome() { $('start').style.display = 'none'; menuOpen = false; document.body.classList.remove('home'); }
 function homeTab(tab) {                                    // menu lateral: "Jogar" deixa a cena livre; os demais abrem um painel
   for (const b of document.querySelectorAll('#hmenu button[data-tab]')) b.classList.toggle('on', b.dataset.tab === tab);
-  $('hpanel').hidden = tab === 'play';
+  $('hpanel').hidden = tab === 'play'; $('hcar').style.visibility = tab === 'play' ? '' : 'hidden';
   for (const d of $('hpanel').children) d.hidden = d.dataset.tab !== tab;
 }
 for (const b of document.querySelectorAll('#hmenu button[data-tab]')) b.addEventListener('click', () => homeTab(b.dataset.tab));
@@ -1996,19 +2101,35 @@ $('hgear').addEventListener('click', () => homeTab($('hpanel').hidden || $('hpan
 
 // ---------- configurações (guardadas neste navegador) ----------
 const TOUCH = new URLSearchParams(location.search).has('touch') || (matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches) || (navigator.maxTouchPoints > 0 && matchMedia('(hover: none)').matches);
-const cfg = Object.assign({ res: '2', shadow: true, mini: true, vol: 0.5, padA: 0.6 }, (() => { try { return JSON.parse(localStorage.getItem('feralis-config')) || {}; } catch { return {}; } })());
 function applyCfg() {
-  renderer.setPixelRatio(Math.min(devicePixelRatio, Number(cfg.res) || 1));
-  sun.castShadow = !!cfg.shadow;
   $('mini').style.display = cfg.mini ? '' : 'none';
   document.body.style.setProperty('--pad-a', cfg.padA); $('cfgPadRow').style.display = TOUCH ? '' : 'none';
   for (const id of ['qVol', 'cfgVol']) $(id).value = cfg.vol; for (const id of ['qPad', 'cfgPad']) $(id).value = cfg.padA;
   $('quickbtn').textContent = cfg.vol > 0 ? '🔊' : '🔇';
-  $('cfgRes').value = cfg.res; $('cfgShadow').checked = cfg.shadow; $('cfgMini').checked = cfg.mini;
+  $('cfgQuality').value = cfg.quality; $('cfgMini').checked = cfg.mini;
+  const mine = ATTRS.filter(a => typeof cfg.attr[a.k] === 'boolean');
+  for (const a of ATTRS) {
+    const on = attrOn(a), stale = a.when === 'reload' ? on !== BOOT[a.k] : a.when === 'map' && world && on !== BOOT[a.k];
+    $('cfgAttr-' + a.k).checked = on;
+    $('cfgAttr-' + a.k).previousSibling.textContent = a.label + (stale ? (a.when === 'reload' ? ' (ao recarregar)' : ' (no próximo mapa)') : '');
+    $('cfgAttr-' + a.k).parentNode.classList.toggle('mine', mine.includes(a));
+  }
+  $('cfgAttr-soft').disabled = !Q.shadow; $('cfgAttrReset').hidden = !mine.length;
+  const reload = Q.aa !== BOOT.aa || Q.soft !== BOOT.soft;
+  $('cfgQInfo').textContent = (cfg.quality === 'auto'
+    ? `Este aparelho foi avaliado como perfil ${TIER_NAME[device.tier]} (${device.why})${Q.tier !== device.tier ? `; como o jogo ficou lento da última vez, está usando ${TIER_NAME[Q.tier]}` : ''}.`
+    : `Perfil ${TIER_NAME[Q.tier]} escolhido por você. O automático indicaria ${TIER_NAME[device.tier]}.`)
+    + (reload ? ' Recarregue a página para aplicar por completo.' : '') + (mine.length ? ` ${mine.length} atributo${mine.length > 1 ? 's ajustados' : ' ajustado'} à mão.` : '');
   try { localStorage.setItem('feralis-config', JSON.stringify(cfg)); } catch {}
 }
-$('cfgRes').addEventListener('change', e => { cfg.res = e.target.value; applyCfg(); });
-for (const [id, k] of [['cfgShadow', 'shadow'], ['cfgMini', 'mini']]) $(id).addEventListener('change', e => { cfg[k] = e.target.checked; applyCfg(); });
+for (const a of ATTRS) {                                   // um liga-desliga por atributo
+  const l = document.createElement('label'), i = document.createElement('input'), s = document.createElement('span');
+  i.type = 'checkbox'; i.id = 'cfgAttr-' + a.k; s.textContent = a.label; l.append(s, i); $('cfgAttrList').append(l);
+  i.addEventListener('change', () => { cfg.attr[a.k] = i.checked; applyQuality(); applyCfg(); });
+}
+$('cfgQuality').addEventListener('change', e => { cfg.quality = e.target.value; cfg.attr = {}; applyQuality(); applyCfg(); });   // trocar de perfil devolve os atributos ao padrão dele
+$('cfgAttrReset').addEventListener('click', () => { cfg.attr = {}; applyQuality(); applyCfg(); });
+$('cfgMini').addEventListener('change', e => { cfg.mini = e.target.checked; applyCfg(); });
 $('cfgLogout').addEventListener('click', () => { try { localStorage.removeItem('feralis-nome'); } catch {} location.reload(); });
 if (!['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {   // a importação grava arquivos no projeto: só no computador do servidor
   $('cfgImport').style.display = 'none';
@@ -2017,12 +2138,13 @@ if (!['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {   // a i
 applyCfg();
 function openMenu() { if (!joined) return; setAim(false); sendMsg({ t: 'profile' }); }
 function enterMode(mode) {
+  if (!joined && car.ui && !car.done) return;                 // conta nova: só entra depois de confirmar a criatura
   if (!joined) { startMsg.textContent = 'Entrando…'; sendMsg({ t: 'join', base: myBase, mode }); }
   else { sendMsg({ t: 'mode', to: mode }); closeHome(); }
 }
 function homePreview(id) {                                 // miniatura 3D da criatura mais usada
   if (!homePv) {
-    const r = new THREE.WebGLRenderer({ canvas: $('hcanvas'), antialias: true, alpha: true });
+    const r = new THREE.WebGLRenderer({ canvas: $('hcanvas'), antialias: Q.aa, alpha: true });
     r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.setSize(130, 130, false);
     const sc = new THREE.Scene(), d = new THREE.DirectionalLight(0xffffff, 1.8);
     d.position.set(2, 4, 3); sc.add(new THREE.HemisphereLight(0xffffff, 0x667788, 1.5), d);
@@ -2204,7 +2326,7 @@ function showDex(id) {
 }
 async function setPreview(id) {                           // miniatura 3D girando
   if (!pv3) {
-    const r = new THREE.WebGLRenderer({ canvas: $('dexcanvas'), antialias: true, alpha: true });
+    const r = new THREE.WebGLRenderer({ canvas: $('dexcanvas'), antialias: Q.aa, alpha: true });
     r.setPixelRatio(Math.min(devicePixelRatio, 2)); r.setSize(230, 230, false);
     const sc = new THREE.Scene(), d = new THREE.DirectionalLight(0xffffff, 1.8);
     d.position.set(2, 4, 3); sc.add(new THREE.HemisphereLight(0xffffff, 0x667788, 1.5), d);
@@ -2611,8 +2733,8 @@ if (new URLSearchParams(location.search).has('debug')) window.feralisDebug = {
   fxType: (type, what) => { const m = { tid: null, dl: 600, tx: state.x + Math.sin(state.facing) * 9, tz: state.z + Math.cos(state.facing) * 9 }; if (what === 'area') fxArea(me, type, 4.5); else if (what === 'melee') fxMelee(me, type); else fxProj(me, m, type, S.SLOTS[what === 'big' ? 3 : 1]); return parts.length + '/' + timed.length; },
   fxAll: () => { let n = 0; for (const t of Object.keys(EL)) for (const w of ['melee', 'proj', 'big', 'area']) { window.feralisDebug.fxType(t, w); n++; } return n; },
   fx: (m, d = 9) => handlers.atk({ src: me.id, m, tid: null, dl: 700, tx: state.x + Math.sin(state.facing) * d, tz: state.z + Math.cos(state.facing) * d }),
-  promo: () => ({ hero: promo.heroId, loaded: !!promo.hero, on: promo.on, ready: promo.ready, actors: promo.actors.map(a => a.inst.id + ':' + a.role + ':' + a.st) }),
-  perf: () => ({ ...perf, pending: creatures.pending(), loaded: creatures.loaded().length, pixelRatio: renderer.getPixelRatio(), shadows: sun.castShadow }),
+  promo: () => ({ hero: promo.heroId, loaded: !!promo.hero, on: promo.on, car: car.on && { ui: car.ui, done: car.done, sel: car.ids[carSel()], loaded: car.slots.filter(Boolean).length } }),
+  perf: () => ({ ...perf, device, quality: { ...Q }, pending: creatures.pending(), loaded: creatures.loaded().length, pixelRatio: renderer.getPixelRatio(), shadows: sun.castShadow }),
   perfSim: frames => { for (let i = 0; i < frames; i++) perfTick(0.06); return perf.level; },
   goto: (x, z) => { state.x = x; state.z = z; state.y = groundY(x, z); state.vx = state.vz = state.vy = 0; },
   move: () => ({ nodes: TUN.count, mouths: [...TUN.mouths.values()].filter(Boolean).map(m => [m.x, m.z]), deep: meDeep, sheet: S.sheetAt(curArena, state.x, state.z), mode: state.mode, y: state.y, ground: height(state.x, state.z), water: WATER_Y, air: my.air, hab: S.habitatOf(me.species), holes: holes.length, fogFar: scene.fog.far }),
@@ -2626,27 +2748,29 @@ if (new URLSearchParams(location.search).has('debug')) window.feralisDebug = {
   near: skip => { let out = []; for (const e of ents.values()) { if (e === me || e.dead || !e.group.visible || e.id === skip) continue; const p = toScreen(e.x, e.y + S.SPECIES[e.species].h / 2, e.z); if (p && p[0] > 300 && p[0] < innerWidth - 200 && p[1] > 120 && p[1] < innerHeight - 140) out.push([Math.hypot(e.x - state.x, e.z - state.z), e.id, Math.round(p[0]), Math.round(p[1])]); } out.sort((a, b) => a[0] - b[0]); return out[0] || null; },
   yaw: (v, p) => { cam.yaw = v; if (p != null) cam.pitch = p; },
   swap: id => { myBase = id; sendMsg({ t: 'species', id }); },
+  xp: (xp, level) => { my.xp = xp; if (level) { me.level = level; my.need = S.xpNeed(level); } refreshCard(); return [my.xp, my.need]; },
 };
 
-// ---------- cena de abertura: a criatura em uso espera a partida no centro, e ao fundo o jogo segue a sua rotina ----------
+// ---------- cena de abertura: a criatura em uso espera a partida no centro da tela, na luz normal do mapa ----------
 // No centro fica a última criatura usada (lembrada no navegador; confirmada pelo perfil depois do login), parada, só respirando
-// e olhando em volta. Atrás dela, um punhado de criaturas vive o dia a dia: umas passeiam, outras ficam paradas, comem
-// frutinhas, bebem água na margem e duas treinam uma contra a outra. Nada é sorteado de novo a cada tomada: a cena é uma só.
-const PROMO_EXTRAS = 10;
-const promo = { on: true, hero: null, heroId: null, actors: [], props: [], ready: false, tok: 0 };
+// e olhando em volta. Conta nova (e quem abre o jogo pela primeira vez neste navegador) vê no lugar dela o carrossel das
+// criaturas iniciais: a do centro fica maior e à frente; as vizinhas, menores e recuadas. A escolha só vale depois de confirmada.
+const PROMO_DEFAULT = 'regular-79';                           // Mewtwo: conta antiga que não tem criatura em uso
+const promo = { on: true, hero: null, heroId: null, tok: 0 };
+function promoDrop() { if (promo.hero) creatures.disposeInstance(promo.hero); promo.hero = null; }
 const hfade = document.createElement('div'); hfade.id = 'hfade';
 hfade.style.cssText = 'position:fixed;inset:0;pointer-events:none;background:#000;opacity:1;z-index:9;visibility:visible!important';
 document.body.appendChild(hfade);
 const lastKey = 'feralis-ultima';
 function rememberLast(id) { try { if (id && S.SPECIES[id]) localStorage.setItem(lastKey, id); } catch {} }
-const promoLand = (x, z) => groundY(x, z) > WATER_Y + 0.35 && !S.sheetAt(curArena, x, z);
+const promoFirst = () => S.SPECIES[PROMO_DEFAULT] ? PROMO_DEFAULT : S.STARTERS[0];
 async function promoHero(id) {                                // troca a criatura do centro (só recarrega se for outra)
   if (!promo.on || !id || !S.SPECIES[id] || id === promo.heroId) return;
   promo.heroId = id; const tok = ++promo.tok;
   const inst = await makeInstance(id).catch(e => { console.error(e); return null; });
   if (!inst) return;
   if (!promo.on || tok !== promo.tok) { creatures.disposeInstance(inst); return; }
-  if (promo.hero) creatures.disposeInstance(promo.hero);
+  promoDrop();
   promo.hero = inst; inst.root.position.set(promo.cx, promo.gy, promo.cz); inst.root.rotation.y = 0.25;
   scene.add(inst.root); setLoco(inst, 'idle');
 }
@@ -2662,80 +2786,89 @@ async function promoHero(id) {                                // troca a criatur
   }
   promo.cx = best ? best.x : S.SPAWN.x; promo.cz = best ? best.z : S.SPAWN.z; promo.gy = groundY(promo.cx, promo.cz);
   let last = null; try { last = localStorage.getItem(lastKey); } catch {}
-  promoHero(S.SPECIES[last] ? last : S.STARTERS[0]);
-  // margem d'água mais próxima atrás da criatura, para quem vai beber
-  let shore = null;
-  for (let r = 8; r < 46 && !shore; r += 2) for (let a = 0; a < 6.283; a += 0.2) {
-    const x = promo.cx + Math.sin(a) * r, z = promo.cz - 4 - Math.abs(Math.cos(a)) * r;
-    if (groundY(x, z) < WATER_Y && !S.sheetAt(curArena, x, z)) { const k = 1 - 1.8 / r, sx = promo.cx + (x - promo.cx) * k, sz = promo.cz + (z - promo.cz) * k; if (promoLand(sx, sz)) { shore = { x: sx, z: sz, f: Math.atan2(x - sx, z - sz) }; break; } }
-  }
-  // um ponto livre no fundo da cena (atrás da criatura, dentro do quadro da câmera)
-  promo.spot = () => { for (let i = 0; i < 30; i++) { const z = promo.cz - 5 - Math.random() * 26, x = promo.cx + (Math.random() * 2 - 1) * (6 + (promo.cz - z) * 0.75); if (promoLand(x, z) && !trees.some(t => Math.hypot(t.x - x, t.z - z) < 1.6)) return { x, z }; } return { x: promo.cx + 6, z: promo.cz - 8 }; };
-  // elenco do fundo: criaturas de terra da região, com cor, que não sejam raras
-  const pool = S.ARENAS[0].pool.filter(id => S.RECORDS[id]?.integrated && !S.SPECIES[id].legend && !['aquatic', 'sky'].includes(S.habitatOf(id)) && S.SPECIES[id].h < 2.6);
-  for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
-  const hasColor = id => { const st = creatures.stateOf(id); return st.mats > 0 && st.colored / st.mats >= 0.6; };
-  const berryGeo = new THREE.SphereGeometry(0.13, 7, 5), berryMat = new THREE.MeshStandardMaterial({ color: 0xd8344a, roughness: 0.6 });
-  (async () => {
-    const ok = []; let tried = 0;
-    while (ok.length < PROMO_EXTRAS && tried < Math.min(pool.length, 30) && promo.on) {
-      const batch = pool.slice(tried, tried + (PROMO_EXTRAS - ok.length)); tried += batch.length;
-      const got = await Promise.all(batch.map(id => makeInstance(id).catch(e => { console.error(e); return null; })));
-      for (const inst of got) { if (!inst) continue; if (hasColor(inst.id) && ok.length < PROMO_EXTRAS) ok.push(inst); else creatures.disposeInstance(inst); }
-    }
-    if (!promo.on) { for (const i of ok) creatures.disposeInstance(i); return; }
-    // papéis: os dois primeiros treinam em dupla, um bebe (se houver água por perto), dois comem e os demais passeiam ou descansam
-    const duel = promo.spot();
-    ok.forEach((inst, i) => {
-      const a = { inst, role: i < 2 && ok.length > 3 ? 'duel' : i === 2 && shore ? 'drink' : i < 5 ? 'eat' : i % 2 ? 'wander' : 'rest', st: 'go', wait: Math.random() * 3, f: Math.random() * 6.28, nod: 0, i };
-      const p = promo.spot(); a.x = p.x; a.z = p.z;
-      if (a.role === 'duel') { a.x = duel.x + (i ? 1.7 : -1.7); a.z = duel.z; a.tx = a.x; a.tz = a.z; a.face = i ? -Math.PI / 2 : Math.PI / 2; a.st = 'act'; a.wait = 1 + i * 1.3; }
-      else if (a.role === 'drink') { a.tx = shore.x; a.tz = shore.z; a.face = shore.f; }
-      else if (a.role === 'eat') { const q = promo.spot(); a.tx = q.x; a.tz = q.z; const b = new THREE.Mesh(berryGeo, berryMat); b.position.set(q.x, groundY(q.x, q.z) + 0.12, q.z - 0.5); scene.add(b); promo.props.push(b); a.berry = b; a.face = Math.PI; }
-      else { a.tx = a.x; a.tz = a.z; a.st = 'act'; }
-      inst.root.position.set(a.x, groundY(a.x, a.z), a.z); inst.root.rotation.y = a.face ?? a.f;
-      scene.add(inst.root); setLoco(inst, 'idle'); promo.actors.push(a);
+  promo.last = S.SPECIES[last] ? last : null;
+}
+// ---------- carrossel das criaturas iniciais ----------
+const car = { ids: S.FIRST, slots: [], on: false, ui: false, done: false, t: 0, pos: 0, open: 1, auto: 0, tok: 0, hh: 1.3 };
+const carSel = () => ((car.t % car.ids.length) + car.ids.length) % car.ids.length;
+function carUi() {
+  const id = car.ids[carSel()], sp = S.SPECIES[id], lock = car.ui && !car.done;
+  $('hcar').hidden = !car.ui; $('hcar').classList.toggle('done', car.done);
+  $('hcname').textContent = sp.name; $('hctype').textContent = 'Tipo ' + sp.types.join(' / ') + ' · ' + S.HABITATS[S.habitatOf(id)];
+  $('hcok').textContent = car.done ? '✓ ' + sp.name + ' escolhido · trocar' : 'Confirmar seleção';
+  $('hcdots').innerHTML = car.ids.map((_, i) => '<span' + (i === carSel() ? ' class="on"' : '') + '></span>').join('');
+  $('bexplore').disabled = $('bbattle').disabled = lock;
+  $('hmodeslbl').textContent = lock ? 'Modos de jogo · confirme sua criatura para liberar' : 'Modos de jogo';
+}
+function carOpen(ui) {                                        // ui: com setas e confirmação (conta nova); sem ui, só a vitrine girando sozinha
+  if (!promo.on) return;
+  if (ui && !car.ui) { car.done = false; car.auto = 0; }
+  car.ui = ui;
+  if (!car.on) {
+    car.on = true; const tok = ++car.tok;
+    promoDrop(); promo.heroId = null; promo.tok++;
+    car.ids.forEach(async (id, i) => {
+      const inst = await makeInstance(id).catch(e => { console.error(e); return null; });
+      if (!inst) return;
+      if (!car.on || tok !== car.tok) { creatures.disposeInstance(inst); return; }
+      car.slots[i] = { inst };
+      inst.root.scale.setScalar(0.001); scene.add(inst.root); setLoco(inst, 'idle');
     });
-    promo.ready = true;
-  })();
-}
-function promoActor(a, dt, t) {
-  const inst = a.inst, dx = a.tx - a.x, dz = a.tz - a.z, d = Math.hypot(dx, dz);
-  let loco = 'idle', want = a.f; a.nod += ((0) - a.nod) * Math.min(1, dt * 4);
-  if (a.st === 'go' && d > 0.25) {                               // caminhando até o destino
-    const v = Math.min(d, 1.5 * dt); a.x += dx / d * v; a.z += dz / d * v; want = Math.atan2(dx, dz); loco = 'walk';
-    if (!promoLand(a.x, a.z)) { a.x -= dx / d * v; a.z -= dz / d * v; a.st = 'act'; a.wait = 1; }
-  } else {
-    if (a.st === 'go') { a.st = 'act'; a.wait = a.role === 'wander' ? 2 + Math.random() * 5 : 6 + Math.random() * 6; }
-    if (a.face != null) want = a.face;
-    a.wait -= dt;
-    if (a.role === 'eat' || a.role === 'drink') a.nod += ((0.32 + 0.12 * Math.sin(t * 5 + a.i)) - a.nod) * Math.min(1, dt * 6);      // cabeça baixa, mordiscando ou bebendo
-    if (a.role === 'drink' && Math.random() < dt * 2) part(BUBBLE, a.x + Math.sin(a.face) * 1.2, WATER_Y + 0.05, a.z + Math.cos(a.face) * 1.2, rnd(-0.4, 0.4), 0.9, rnd(-0.4, 0.4), 0.4, 0.5);
-    if (a.role === 'duel' && a.wait <= 0 && !(inst.lock > 0)) {  // treino em dupla: um ataca, o outro sente o golpe
-      const o = promo.actors.find(b => b.role === 'duel' && b !== a), el = EL[S.SPECIES[inst.id].type] || EL['Neutro'] || Object.values(EL)[0];
-      playOnce(inst, 'attack'); a.wait = 2.6 + Math.random() * 1.5;
-      if (o) { const hy = groundY(o.x, o.z) + S.SPECIES[o.inst.id].h * 0.6; for (let k = 0; k < 7; k++) part(el, o.x + rnd(-0.3, 0.3), hy + rnd(-0.3, 0.3), o.z + rnd(-0.3, 0.3), rnd(-1.5, 1.5), rnd(0.5, 2.5), rnd(-1.5, 1.5), 0.5, 0.8); setTimeout(() => { if (promo.on && !(o.inst.lock > 0)) playOnce(o.inst, 'hit'); }, 250); }
-    } else if (a.role !== 'duel' && a.wait <= 0) {                // terminou: passeia até outro ponto e depois volta à rotina
-      if (a.role === 'wander' || a.role === 'rest') { const p = promo.spot(); a.tx = p.x; a.tz = p.z; a.st = 'go'; if (a.role === 'rest') a.wait = 0; }
-      else if (a.away) { a.away = false; a.tx = a.home.x; a.tz = a.home.z; a.st = 'go'; }
-      else { a.home ??= { x: a.tx, z: a.tz }; a.away = true; const p = promo.spot(); a.tx = p.x; a.tz = p.z; a.st = 'go'; }
-    }
-    if (a.away && a.st === 'act') a.nod = 0;                      // fora do ponto de comer/beber só descansa
   }
-  let df = want - a.f; df = Math.atan2(Math.sin(df), Math.cos(df)); a.f += df * Math.min(1, dt * 5);
-  if (inst.lock > 0) inst.lock -= dt; else setLoco(inst, loco);
-  inst.update(dt);
-  inst.root.position.set(a.x, groundY(a.x, a.z) + (inst.fly ? 0.45 + Math.sin(t * 2.2 + a.x) * 0.1 : 0), a.z);
-  inst.root.rotation.y = a.f; inst.root.rotation.x = a.away ? 0 : a.nod;
+  carUi();
 }
+function carClose() {
+  car.on = false; car.ui = false; car.done = false; car.tok++;
+  for (const sl of car.slots) if (sl) creatures.disposeInstance(sl.inst);
+  car.slots.length = 0; carUi();
+}
+function carMove(d) { if (!car.ui || car.done) return; car.t += d; car.auto = 0; carUi(); sfx('eat'); }
+function carConfirm() {
+  if (!car.ui) return;
+  car.done = !car.done;
+  if (car.done) { myBase = car.ids[carSel()]; const sl = car.slots[carSel()]; if (sl && !(sl.inst.lock > 0)) playOnce(sl.inst, 'attack'); }
+  carUi();
+}
+$('hcprev').addEventListener('click', () => carMove(-1)); $('hcnext').addEventListener('click', () => carMove(1)); $('hcok').addEventListener('click', carConfirm);
+addEventListener('keydown', e => {
+  if (!car.ui || joined || $('start').style.display === 'none' || !$('hpanel').hidden || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+  if (e.code === 'ArrowLeft' || e.code === 'KeyA') carMove(-1); else if (e.code === 'ArrowRight' || e.code === 'KeyD') carMove(1);
+  else if (e.code === 'Enter' && e.target.tagName !== 'BUTTON' && !car.done) carConfirm();
+});
+{ // arrastar para o lado na área livre da tela também troca de criatura
+  let sx = null;
+  $('start').addEventListener('pointerdown', e => { sx = e.target.closest('button, a, input, select, .hcard, #hside, #hmenu') ? null : e.clientX; });
+  addEventListener('pointerup', e => { if (sx === null) return; const dx = e.clientX - sx; sx = null; if (Math.abs(dx) > 45) carMove(dx < 0 ? 1 : -1); });
+}
+function updateCar(dt, t) {
+  const n = car.ids.length, k = Math.min(1, dt * 7);
+  if (!car.ui) { car.auto += dt; if (car.auto > 4) { car.auto = 0; car.t++; } }      // vitrine: passa sozinha
+  car.pos += (car.t - car.pos) * k; car.open += ((car.done ? 0 : 1) - car.open) * Math.min(1, dt * 5);
+  car.hh += (S.SPECIES[car.ids[carSel()]].h - car.hh) * Math.min(1, dt * 4);
+  for (let i = 0; i < n; i++) {
+    const sl = car.slots[i]; if (!sl) continue;
+    let d = ((i - car.pos) % n + n) % n; if (d > n / 2) d -= n;                      // distância até o centro, dando a volta
+    const ad = Math.abs(d), w = Math.max(0, 1 - ad), edge = Math.min(1, Math.max(0, (n / 2 - ad) * 2.5));
+    const inst = sl.inst, x = promo.cx + Math.sign(d) * 2.05 * Math.pow(ad, 0.85), z = promo.cz + 1.1 * w - 1.7 * Math.min(ad, 2);
+    const sc = (0.74 + 0.56 * w) * (w + (1 - w) * car.open) * edge;                  // a do centro cresce; ao confirmar, as outras somem
+    sl.sc = (sl.sc ?? 0) + (sc - (sl.sc ?? 0)) * k;
+    inst.root.scale.setScalar(Math.max(0.001, sl.sc)); inst.root.visible = sl.sc > 0.02;
+    inst.root.position.set(x, groundY(x, z) + (inst.fly ? 0.45 + Math.sin(t * 2.2 + i) * 0.1 : 0), z);
+    inst.root.rotation.y = -d * 0.32 + w * (0.2 * Math.sin(t * 0.35) + 0.08 * Math.sin(t * 0.9 + 1));
+    if (inst.lock > 0) inst.lock -= dt; else setLoco(inst, 'idle');
+    if (inst.root.visible) inst.update(dt);
+  }
+}
+if (promo.last) promoHero(promo.last); else carOpen(false);   // antes do login: a última criatura usada neste navegador ou, sem nenhuma, a vitrine das iniciais
 function updatePromo(dt, t) {
   // desloca o quadro para a área livre da tela: o menu ocupa a esquerda e, depois do login, os modos ocupam a direita
   const wide = innerWidth > 900, want = !wide ? 0 : $('stepHome').style.display === 'block' ? 25 : 195;
   promo.shift = (promo.shift ?? want) + (want - (promo.shift ?? want)) * Math.min(1, dt * 3);
   camera.setViewOffset(innerWidth, innerHeight, -promo.shift, 0, innerWidth, innerHeight);
   hfade.style.opacity = Math.max(0, 1 - t / 1.2);
-  // câmera: de frente para a criatura, num vaivém lento, com o fundo da cena aparecendo atrás dela
-  const hh = promo.hero ? S.SPECIES[promo.hero.id].h : 1.2, dist = 3.2 + hh * 2.1, a = Math.sin(t * 0.11) * 0.38;
+  // câmera: de frente para a criatura, num vaivém lento
+  if (car.on) updateCar(dt, t);
+  const hh = car.on ? car.hh * 1.3 : promo.hero ? S.SPECIES[promo.hero.id].h : 1.2, dist = 3.2 + hh * 2.1 + (car.on ? 1.2 * car.open : 0), a = Math.sin(t * 0.11) * (car.on ? 0.16 : 0.38);
   camera.position.set(promo.cx + Math.sin(a) * dist, promo.gy + hh * 0.75 + 0.5 + Math.sin(t * 0.17) * 0.12, promo.cz + Math.cos(a) * dist);
   camera.lookAt(promo.cx, promo.gy + hh * 0.55, promo.cz - 1.5);
   const h = promo.hero;
@@ -2745,15 +2878,12 @@ function updatePromo(dt, t) {
     h.root.rotation.y = 0.2 * Math.sin(t * 0.35) + 0.08 * Math.sin(t * 0.9 + 1);
     h.root.position.y = promo.gy + (h.fly ? 0.45 + Math.sin(t * 2.2) * 0.1 : 0);
   }
-  for (const act of promo.actors) promoActor(act, dt, t);
 }
 function endPromo() {
   if (!promo.on) return;
+  carClose();
   promo.on = false; promo.tok++; hfade.remove(); camera.clearViewOffset();
-  if (promo.hero) creatures.disposeInstance(promo.hero);
-  for (const a of promo.actors) creatures.disposeInstance(a.inst);
-  for (const p of promo.props) scene.remove(p);
-  promo.hero = null; promo.actors.length = 0; promo.props.length = 0;
+  promoDrop();
 }
 
 // ---------- som: efeitos curtos sintetizados (sem arquivos), com volume geral ----------

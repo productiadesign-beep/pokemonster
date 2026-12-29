@@ -368,10 +368,29 @@
     const sp = SPECIES[r.id] = specOf(r);
     if (r.evolves) { sp.evolves = r.evolves; sp.evolveAt = r.evolveAt; }
   }
+  // Linhas de evolução das criaturas importadas (os registros importados não trazem essa ligação). Linha de três formas
+  // evolui nos níveis 3 e 6, como as criaturas originais; linha de duas formas, no nível 5.
+  const EVO_LINES = [
+    ['regular-355', 'regular-466', 'regular-576'],   // Charmander > Charmeleon > Charizard
+    ['regular-686', 'regular-797', 'regular-890'],   // Squirtle > Wartortle > Blastoise
+    ['regular-89', 'regular-100', 'regular-111'],    // Pidgey > Pidgeotto > Pidgeot
+    ['regular-106', 'regular-107', 'regular-431'],   // Togepi > Togetic > Togekiss
+    ['regular-211', 'regular-222'],                  // Sandshrew > Sandslash
+    ['regular-46', 'regular-47'],                    // Staryu > Starmie
+    ['regular-842', 'regular-853'],                  // Doduo > Dodrio
+  ];
+  for (const line of EVO_LINES) for (let i = 0; i + 1 < line.length; i++) {
+    const sp = SPECIES[line[i]];
+    if (sp && !sp.evolves && SPECIES[line[i + 1]]) { sp.evolves = line[i + 1]; sp.evolveAt = line.length > 2 ? [3, 6][i] : 5; }
+  }
   for (const sp of Object.values(SPECIES)) if (sp.evolves && !SPECIES[sp.evolves]) { delete sp.evolves; delete sp.evolveAt; }  // evolução ainda sem modelo
   for (const r of LIBRARY) if (SPECIES[r.id]) for (const a of arenasOf(r)) if (ARENAS[a] && !ARENAS[a].open && !ARENAS[a].pool.includes(r.id)) ARENAS[a].pool.push(r.id);
   ARENAS[4].pool = ARENAS[4].pool.filter(id => SPECIES[id].types.includes('Fogo'));      // idem para o elenco base
   const STARTERS = LIBRARY.filter(r => r.starter && SPECIES[r.id] && !RARITY[r.rarity]).map(r => r.id);
+  // As criaturas entre as quais o jogador novo escolhe (carrossel da tela inicial). As quatro primeiras cobrem os tipos
+  // Fogo, Água, Terra e Voador: Charmander, Squirtle, Sandshrew e Pidgey. Depois vêm Staryu, Togepi e Doduo.
+  const FIRST = ['regular-355', 'regular-686', 'regular-211', 'regular-89', 'regular-46', 'regular-106', 'regular-842'].filter(id => SPECIES[id]);
+  if (!FIRST.length) FIRST.push(...STARTERS.slice(0, 5));
 
   // Acrescenta ou atualiza um personagem com o jogo rodando (usado pela tela de importação).
   function register(r) {
@@ -494,7 +513,10 @@
   ];
 
   const maxHp = (sp, level) => Math.round(SPECIES[sp].hp * (1 + 0.15 * (level - 1)));
-  const xpNeed = level => 15 * level;
+  // XP para passar do nível L ao L+1. Até o nível 5 sobe devagar (20, 30, 40, 50). Daí em diante o jogo anda em faixas de
+  // cinco níveis e cada faixa custa o dobro da anterior: 5→10 soma 390, 10→15 soma 780, 15→20 soma 1560, 20→25 soma 3120…
+  // Dentro da faixa, cada nível ainda pede um pouco mais que o anterior.
+  const xpNeed = level => level < 5 ? 20 + 10 * (level - 1) : 5 * Math.round(12 * 2 ** (Math.floor(level / 5) - 1) * (1 + 0.15 * (level % 5)));
   function resolve(base, level) {           // forma atual de uma criatura, dado o nível
     let sp = base;
     while (SPECIES[sp].evolves && level >= SPECIES[sp].evolveAt) sp = SPECIES[sp].evolves;
@@ -510,7 +532,7 @@
   for (const id of Object.keys(SPECIES)) for (let b = 0; b < BATTLE; b++) if (ARENAS[b].pool.includes(rootOf(id)) && !SPECIES[id].homes.includes(b)) SPECIES[id].homes.push(b);
 
   const F = { WORLD, LIMIT, SPAWN, MAX_LIVES, ARENAS, BATTLE, OPEN, limitOf, biomeW, biomeAt, setArena, waterY, heightA, groundYA, arenaMult, flora, floraChunk, CHUNK, FOOD, FRUIT_TREES, lerp, smooth, height, groundY,
-              BASIC, battleBonus, battlePerks, SPECIES, STARTERS, LIBRARY, RECORDS, PENDING, register, HABITATS, RARITY, LAIR, lairOf, LEGENDS, ZONES, RELIEFS, reliefAt, homesOf, heightOfSize, envOf, zoneFit, typeMultSp, fbm, habitatOf, swims, flies, ceilOf, mediumAt, needsAir, airUse, AIR, sheetAt, lastSheet: () => lastSheet, ashBand, VOLCANO, volcanoNear, RIVER, LAKES, CAVE, CAVE_BIOMES, caveFloor, caveHead, caveBiome, caveSpace, caveMouth, MOUTH_CELL, AQ_DEPTH, findWater, SLOTS, MOVES, typeMult, maxHp, xpNeed, resolve, catchChance, rootOf };
+              BASIC, battleBonus, battlePerks, SPECIES, STARTERS, FIRST, LIBRARY, RECORDS, PENDING, register, HABITATS, RARITY, LAIR, lairOf, LEGENDS, ZONES, RELIEFS, reliefAt, homesOf, heightOfSize, envOf, zoneFit, typeMultSp, fbm, habitatOf, swims, flies, ceilOf, mediumAt, needsAir, airUse, AIR, sheetAt, lastSheet: () => lastSheet, ashBand, VOLCANO, volcanoNear, RIVER, LAKES, CAVE, CAVE_BIOMES, caveFloor, caveHead, caveBiome, caveSpace, caveMouth, MOUTH_CELL, AQ_DEPTH, findWater, SLOTS, MOVES, typeMult, maxHp, xpNeed, resolve, catchChance, rootOf };
   root.FERALIS = F;
   if (typeof module !== 'undefined' && module.exports) module.exports = F;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

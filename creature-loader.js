@@ -125,6 +125,16 @@ export function createCreatureLoader({ THREE, GLTFLoader, SkeletonUtils, records
       }
       return half;
     };
+    // Corpo radial (estrela): as "pernas" saem abertas para os lados em vez de descer. Nesse corpo os "braços" são pontas
+    // iguais às outras e ficam como o modelo foi feito — não descem para a posição de descanso de quem tem ombros.
+    let legsN = 0, splayed = 0;
+    for (const o of nodes) {
+      if (kindOf(o) !== 'leg' || kindOf(o.parent) === 'leg') continue;
+      const k = o.children.find(q => q.isBone); if (!k) continue;
+      o.getWorldPosition(wp); k.getWorldPosition(cp).sub(wp).normalize();
+      legsN++; if (Math.abs(cp.x) > 0.45) splayed++;
+    }
+    const radial = legsN >= 2 && splayed === legsN;
     nodes.forEach((o, index) => {
       const kind = kindOf(o); if (!kind) return;
       const chainRoot = kindOf(o.parent) !== kind;
@@ -140,7 +150,7 @@ export function createCreatureLoader({ THREE, GLTFLoader, SkeletonUtils, records
       const e = { index, kind, depth, side, ear: /ear/i.test(o.name), rest: o.quaternion.clone(), relax: 0,
         L: new THREE.Vector3(1, 0, 0).applyQuaternion(pq), F: new THREE.Vector3(0, 0, 1).applyQuaternion(pq), U: new THREE.Vector3(0, 1, 0).applyQuaternion(pq) };
       const child = o.children.find(k => k.isBone);
-      if (kind === 'arm' && child) {
+      if (kind === 'arm' && child && !radial) {
         child.getWorldPosition(cp).sub(wp).normalize();
         if (Math.abs(cp.y) < 0.5 && Math.abs(cp.x) > 0.55) {
           // desce até ~65° abaixo da horizontal, mas só até onde a mão ainda fica do lado de fora do tronco (corpos largos ou barrigudos)

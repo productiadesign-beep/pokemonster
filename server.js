@@ -972,7 +972,7 @@ wss.on('connection', ws => {
       if (AUTH && !acc) return send(ws, { t: 'authfail', text: 'Entre na sua conta para jogar.' });
       const name = acc || clean(m.name);
       const old = saved[name], mons = loadMons(name), owned = Object.keys(mons);
-      let base = S.STARTERS.includes(m.base) ? m.base : S.STARTERS[0];
+      let base = S.FIRST.includes(m.base) ? m.base : S.FIRST[0];      // conta nova só começa com uma das cinco do carrossel
       if (owned.length) base = mons[old.base] ? old.base : mons[m.base] ? m.base : owned[0];   // quem já tem acervo volta com a criatura que estava usando (e não ganha outra inicial)
       const mon = mons[base] ??= { level: 1, xp: 0 };
       const level = mon.level, sp = S.resolve(base, level);
