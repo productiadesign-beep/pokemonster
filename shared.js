@@ -647,58 +647,63 @@
   }
 
   // ---------- totens: onde as joias são refinadas ----------
-  // Há um totem para cada tipo, no coração do habitat daquele tipo no Mundo Aberto (sempre no mesmo lugar: cliente e servidor
-  // calculam igual). O totem refina as joias do seu tipo; as universais, qualquer totem refina.
+  // Só existe um totem de cada tipo no mundo inteiro, e eles ficam longe uns dos outros (TOTEM_APART) e do acampamento: a maioria
+  // dos habitats não tem totem, e quem quer refinar precisa viajar. O desenho dos biomas se repete em ladrilhos; cada totem fica
+  // num ladrilho diferente, num bioma do seu tipo. Os lugares são sempre os mesmos (cliente e servidor recebem a mesma lista).
+  // O totem refina as joias do seu tipo; as universais, qualquer totem refina.
   //   place: 'land' no chão · 'peak' no alto · 'sea' no fundo do mar · 'cave' num salão subterrâneo · 'sky' numa ilha flutuante
-  const TOTEM_RANGE = 7;
+  const TOTEM_RANGE = 7, TOTEM_APART = 450;
   let totemCache = null;
   function TOTEMS() {
     if (totemCache) return totemCache;
     const A = ARENAS[OPEN], wy = A.waterY, out = [], rd = v => Math.round(v * 10) / 10;
     let s = 424243; const r = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
-    const far = (x, z, d) => out.every(t => Math.hypot(t.x - x, t.z - z) > d);
+    const far = (x, z) => out.every(t => Math.hypot(t.x - x, t.z - z) >= TOTEM_APART);
     const land = (x, z) => { const h = heightA(OPEN, x, z); return !lastSheet && h > wy + 0.8 ? h : null; };
     const flat = (h, x, z) => -Math.abs(heightA(OPEN, x + 2, z) - h) - Math.abs(heightA(OPEN, x, z + 2) - h), high = h => h, low = h => -h;
-    // terra firme perto de (cx, cz), no bioma pedido: entre 500 sorteios fica o de maior nota
-    function pickLand(cx, cz, R, biome, score) {
-      let best = null, bs = -1e9;
-      for (let k = 0; k < 500; k++) {
-        const an = r() * 6.2832, d = Math.sqrt(r()) * R, x = cx + Math.cos(an) * d, z = cz + Math.sin(an) * d, h = land(x, z);
-        if (h == null || (biome != null && biomeAt(x, z) !== biome) || !far(x, z, 35) || Math.hypot(x - SPAWN.x, z - SPAWN.z) < 6) continue;
-        const sc = score(h, x, z); if (sc > bs) { bs = sc; best = { x, z, y: h }; }
+    // terra firme perto de (cx, cz), no bioma pedido: entre 600 sorteios fica o de maior nota (sem achar, o raio cresce)
+    function pickLand(cx, cz, biome, score) {
+      for (let R = 190; R <= 380; R *= 2) {
+        let best = null, bs = -1e9;
+        for (let k = 0; k < 600; k++) {
+          const an = r() * 6.2832, d = Math.sqrt(r()) * R, x = cx + Math.cos(an) * d, z = cz + Math.sin(an) * d, h = land(x, z);
+          if (h == null || biomeAt(x, z) !== biome || !far(x, z)) continue;
+          const sc = score(h, x, z); if (sc > bs) { bs = sc; best = { x, z, y: h }; }
+        }
+        if (best) return best;
       }
-      return best;
+      return { x: cx, z: cz, y: Math.max(heightA(OPEN, cx, cz), wy + 0.8) };
     }
-    // um salão subterrâneo do bioma pedido, o mais perto que houver do acampamento
-    function pickCave(kind) {
-      for (let k = 0; k < 9000; k++) {
-        const R = 90 + k * 0.12, x = (r() - 0.5) * 2 * R, z = (r() - 0.5) * 2 * R;
-        if (caveHead(x, z) >= 5 && caveBiome(x, z) === kind && far(x, z, 70)) return { x, z, y: caveFloor(x, z) };
+    // um salão subterrâneo do bioma de caverna pedido, o mais perto que houver de (cx, cz), sob terra firme
+    function pickCave(cx, cz, kind) {
+      for (let k = 0; k < 12000; k++) {
+        const R = 30 + k * 0.08, x = cx + (r() - 0.5) * 2 * R, z = cz + (r() - 0.5) * 2 * R;
+        if (caveHead(x, z) >= 5 && caveBiome(x, z) === kind && far(x, z) && heightA(OPEN, x, z) > wy + 1) return { x, z, y: caveFloor(x, z) };
       }
-      return null;
+      return { x: cx, z: cz, y: caveFloor(cx, cz) };
     }
-    const add = (type, place, where, p) => { p = p || pickLand(SPAWN.x, SPAWN.z, 120, null, flat); out.push({ type, place, where, x: rd(p.x), y: rd(p.y), z: rd(p.z) }); };
-    const C = BIOME_C;
-    add('Neutro', 'land', 'no acampamento, ao lado do ponto de chegada', pickLand(SPAWN.x + 10, SPAWN.z - 8, 6, null, flat));
-    add('Planta', 'land', 'num bosque da Campina Verde', pickLand(70, -60, 45, 0, flat));
-    add('Fada', 'peak', 'no alto de uma colina da Campina Verde', pickLand(-95, -75, 60, 0, high));
-    add('Luta', 'land', 'no coração do Deserto Âmbar', pickLand(C[1][0], C[1][1], 60, 1, flat));
-    add('Elétrico', 'peak', 'no topo de uma serra do deserto, onde caem os raios', pickLand(C[1][0], C[1][1], 170, 1, high));
-    add('Veneno', 'land', 'no charco mais baixo do Pântano Sombrio', pickLand(C[2][0], C[2][1], 60, 2, low));
-    add('Fantasma', 'land', 'entre as árvores mortas do Pântano Sombrio', pickLand(C[2][0] + 70, C[2][1] - 70, 70, 2, flat));
-    add('Gelo', 'peak', 'no pico mais alto do Pico Gelado', pickLand(C[3][0], C[3][1], 130, 3, high));
-    add('Dragão', 'peak', 'numa crista de cinzas da Cratera de Magma', pickLand(C[4][0], C[4][1], 230, 4, (h, x, z) => Math.hypot(x - C[4][0], z - C[4][1]) > VOLCANO.r + 12 ? h : -1e9));
-    let rim = null;                                    // Fogo: na borda da cratera do vulcão, num trecho sem língua de lava
-    for (let k = 0; k < 24 && !rim; k++) { const an = k * 0.2618, x = C[4][0] + Math.cos(an) * (VOLCANO.crater + 3), z = C[4][1] + Math.sin(an) * (VOLCANO.crater + 3), h = heightA(OPEN, x, z); if (!lastSheet) rim = { x, z, y: h }; }
-    add('Fogo', 'peak', 'na borda da cratera do vulcão', rim);
-    add('Água', 'sea', 'no fundo do mar, ao norte da Campina', { x: 0, z: TILE, y: heightA(OPEN, 0, TILE) });
-    const isle = pickLand(115, 65, 55, 0, high);
-    add('Voador', 'sky', 'numa ilha flutuante sobre a Campina Verde', isle && { x: isle.x, z: isle.z, y: isle.y + 14 });
-    add('Terra', 'cave', 'no fundo das Galerias de pedra', pickCave('rock'));
-    add('Sombra', 'cave', 'num canto escuro das Galerias de pedra', pickCave('rock'));
-    add('Psíquico', 'cave', 'na Gruta de Cristal', pickCave('crystal'));
-    add('Inseto', 'cave', 'no Bosque Fungal', pickCave('fungal'));
-    add('Metal', 'cave', 'na Forja Subterrânea', pickCave('magma'));
+    const add = (type, place, where, p) => out.push({ type, place, where, x: rd(p.x), y: rd(p.y), z: rd(p.z) });
+    const T = TILE;      // centros de bioma no ladrilho espelhado: Campina em (2T·a, 2T·b); os outros nos cantos (T + 2T·a, T + 2T·b)
+    const vx = 3 * T, vz = 3 * T; let rim = null;      // Fogo: na borda da cratera do vulcão do sudeste, num trecho sem língua de lava
+    for (let k = 0; k < 24 && !rim; k++) { const an = k * 0.2618, x = vx + Math.cos(an) * (VOLCANO.crater + 3), z = vz + Math.sin(an) * (VOLCANO.crater + 3), h = heightA(OPEN, x, z); if (!lastSheet) rim = { x, z, y: h }; }
+    add('Fogo', 'peak', 'na borda da cratera do vulcão do sudeste', rim || { x: vx + VOLCANO.crater + 3, z: vz, y: heightA(OPEN, vx + VOLCANO.crater + 3, vz) });
+    add('Água', 'sea', 'no fundo do mar do oeste', { x: -2 * T, z: T, y: heightA(OPEN, -2 * T, T) });
+    add('Neutro', 'land', 'numa clareira da Campina Verde, ao norte do acampamento', pickLand(0, -2 * T, 0, flat));
+    add('Planta', 'land', 'num bosque da Campina Verde, a oeste', pickLand(-4 * T, 0, 0, flat));
+    add('Fada', 'peak', 'no alto de uma colina da Campina Verde, a sudeste', pickLand(4 * T, 2 * T, 0, high));
+    add('Luta', 'land', 'no coração do Deserto Âmbar, ao sul', pickLand(T, 3 * T, 1, flat));
+    add('Elétrico', 'peak', 'no topo de uma serra do deserto, a oeste, onde caem os raios', pickLand(-3 * T, -T, 1, high));
+    add('Veneno', 'land', 'no charco mais baixo do Pântano Sombrio, a sudoeste', pickLand(-3 * T, 3 * T, 2, low));
+    add('Fantasma', 'land', 'entre as árvores mortas do Pântano Sombrio, a nordeste', pickLand(5 * T, -3 * T, 2, flat));
+    add('Gelo', 'peak', 'no pico mais alto do Pico Gelado, a nordeste', pickLand(3 * T, -3 * T, 3, high));
+    add('Dragão', 'peak', 'numa crista de cinzas da Cratera de Magma, bem ao norte', pickLand(-T, -5 * T, 4, (h, x, z) => { const v = volcanoNear(x, z); return Math.hypot(x - v[0], z - v[1]) > VOLCANO.r + 12 ? h : -1e9; }));
+    const isle = pickLand(5 * T, -T, 1, high);
+    add('Voador', 'sky', 'numa ilha flutuante sobre o deserto do leste', { x: isle.x, z: isle.z, y: isle.y + 14 });
+    add('Terra', 'cave', 'no fundo das Galerias de pedra, sob o leste', pickCave(2 * T, -T, 'rock'));
+    add('Sombra', 'cave', 'num canto escuro das Galerias de pedra, sob o noroeste', pickCave(-2 * T, -3 * T, 'rock'));
+    add('Psíquico', 'cave', 'na Gruta de Cristal, sob o extremo sul', pickCave(0, 5 * T, 'crystal'));
+    add('Inseto', 'cave', 'no Bosque Fungal, sob o extremo oeste', pickCave(-5 * T, 2 * T, 'fungal'));
+    add('Metal', 'cave', 'na Forja Subterrânea, sob o extremo leste', pickCave(6 * T, T, 'magma'));
     return totemCache = out;
   }
   // O totem ao alcance de quem está em (x, y, z), se houver (a altura conta: o do céu e os das cavernas não servem a quem está no chão).
