@@ -13,11 +13,14 @@
   canvas:active { cursor: grabbing; }
   .hud { position: fixed; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.6); pointer-events: none; user-select: none; }
   .panel { background: rgba(20,30,40,.55); border-radius: 12px; padding: 10px 14px; backdrop-filter: blur(4px); }
-  #card { top: 16px; left: 16px; min-width: 210px; }
-  #card b { font-size: 17px; }
-  #card small { opacity: .85; }
-  #pick { all: unset; cursor: pointer; pointer-events: auto; display: block; width: 100%; }
-  #pick:hover b, #pick:focus-visible b { text-decoration: underline; }
+  /* perfil: a foto redonda da criatura em uso (clique troca de criatura), o nível num selo e, ao lado, as barras de vida, energia e ar (os corações das vidas ficam escondidos) */
+  #card { top: 16px; left: 16px; display: flex; align-items: center; gap: 10px; }
+  #pick { all: unset; position: relative; flex: none; cursor: pointer; pointer-events: auto; box-sizing: border-box; width: 68px; height: 68px; border-radius: 50%; border: 3px solid rgba(232,196,120,.9);
+          background: radial-gradient(circle at 50% 35%, #41586f, #111922); box-shadow: 0 3px 10px rgba(0,0,0,.45); }
+  #pick:hover, #pick:focus-visible { border-color: #fff; }
+  #cphoto { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; } #cphoto:not([src]) { visibility: hidden; }
+  #clevel { position: absolute; right: -5px; bottom: -5px; box-sizing: border-box; min-width: 24px; height: 24px; padding: 0 5px; border-radius: 12px; font-size: 12px; font-weight: 700; line-height: 20px; text-align: center; text-shadow: none;
+            color: #1a1408; background: #e8c478; border: 2px solid #111922; }
   .bar { height: 8px; border-radius: 4px; background: rgba(255,255,255,.25); margin-top: 6px; overflow: hidden; }
   .bar i { display: block; height: 100%; width: 100%; background: #6ee06e; transition: width .2s; }
   /* XP: quatro esferas de vidro que enchem uma a uma até o próximo nível (cada uma vale um quarto do que falta) */
@@ -34,7 +37,6 @@
   #xpgain { position: absolute; right: 0; top: -12px; font-size: 14px; font-weight: 700; color: #9be8ff; text-shadow: 0 1px 4px #000; opacity: 0; pointer-events: none; }
   #xpgain.show { animation: xpgain 1.4s ease-out; }
   @keyframes xpgain { 0% { opacity: 0; transform: translateY(8px); } 15% { opacity: 1; } 100% { opacity: 0; transform: translateY(-16px); } }
-  #xpnext { font-size: 11.5px; opacity: .9; margin-top: 3px; line-height: 1.4; } #xpnext b { color: #ffd84d; font-weight: 600; font-size: inherit; }
   .bar.en { height: 6px; } .bar.en i { background: #ffd84d; transition: width .1s linear; }
   .bar.air { height: 6px; } .bar.air i { background: #9fe8ff; transition: width .1s linear; } .bar.air.low i { background: #ff6b5c; }
   #round { top: 92px; left: 50%; transform: translateX(-50%); font-size: 13.5px; padding: 6px 14px; white-space: nowrap; }
@@ -44,13 +46,18 @@
   .row { display: flex; justify-content: space-between; font-size: 12px; margin-top: 4px; opacity: .9; }
   #zone { top: 16px; left: 50%; transform: translateX(-50%); font-size: 18px; font-weight: 600; letter-spacing: .5px; }
   #zone small { display: block; font-size: 12.5px; font-weight: 400; text-align: center; margin-top: 2px; }
-  #lives { color: #ff8f8f; letter-spacing: 3px; font-size: 14px; }
-  #coins { color: #ffd84d; font-weight: 700; font-size: 13px; display: inline-block; }
-  #coins.got { animation: coinpop .45s ease-out; }
+  #lives { display: none; color: #ff5a5a; letter-spacing: 3px; font-size: 24px; line-height: 1; white-space: nowrap; text-shadow: 0 1px 3px rgba(0,0,0,.8); }
   @keyframes coinpop { 40% { transform: scale(1.45); } }
   .dmg.coin { color: #ffd84d; font-size: 19px; animation-duration: 1.3s; }
   #online { top: 16px; right: 16px; font-size: 13px; }
   /* ---------- onboarding (tutorial do primeiro acesso) ---------- */
+  /* derrotado no Mundo Aberto: retornar aqui (custa XP) ou na base (sem custo); sem escolha, vai para a base */
+  #fallen { position: fixed; inset: 0; z-index: 29; display: none; place-items: center; background: rgba(8,10,16,.55); color: #fff; } #fallen.show { display: grid; }
+  #fallen > div { box-sizing: border-box; width: min(430px, calc(100vw - 24px)); padding: 16px 18px; text-align: center; background: rgba(18,22,30,.96); border: 1px solid #c9a44a; border-radius: 14px; box-shadow: 0 14px 40px rgba(0,0,0,.6); }
+  #fallen h3 { margin: 0 0 4px; font-size: 19px; } #fallen p { margin: 0 0 12px; font-size: 13px; opacity: .85; }
+  #fallen .opts { display: flex; gap: 10px; } #fallen button { all: unset; flex: 1; box-sizing: border-box; cursor: pointer; padding: 11px 8px; border-radius: 10px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.35); font-size: 14px; font-weight: 700; line-height: 1.3; }
+  #fallen button small { display: block; font-weight: 400; font-size: 11.5px; opacity: .9; margin-top: 3px; } #fallen button:hover, #fallen button:focus-visible { background: rgba(255,255,255,.22); border-color: #fff; }
+  #fallHere small { color: #ffb0a4; } #fallBase { border-color: #7fe0a0; } #fallBase small { color: #a8f0c0; }
   #onb { position: fixed; inset: 0; z-index: 30; display: none; place-items: center; background: rgba(8,14,24,.72); color: #fff; }
   #onb.show { display: grid; }
   #onb .box { background: rgba(30,42,58,.97); border-radius: 16px; padding: 22px 24px 18px; width: min(440px, 90vw); box-sizing: border-box; text-align: center; }
@@ -79,21 +86,35 @@
   #act i { position: absolute; left: 50%; top: 50%; width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 50%; background: rgba(255,255,255,.78); pointer-events: none; font-style: normal; text-align: center; line-height: 52px; font-size: 24px; color: #223; }
   #act::before, #act::after { position: absolute; left: 0; width: 100%; text-align: center; font-size: 13px; color: #fff; opacity: .8; pointer-events: none; } #act::before { content: '▲'; top: 3px; } #act::after { content: '▼'; bottom: 3px; }
   #act.up { border-top-color: #ffd24a; } #act.down { border-bottom-color: #ffd24a; }
-  #pbDef { right: 302px; bottom: 22px; } #pbCap { right: 240px; bottom: 22px; border-color: rgba(95,240,224,.8); }
-  #pbCap.on { background: rgba(42,212,192,.6); }
+  #pbDef { box-sizing: border-box; width: 46px; height: 46px; line-height: 42px; font-size: 19px; right: 129px; bottom: 129px; }      /* defesa: no meio do arco, entre as habilidades 2 e 3 */
+  /* captura: um cristal no centro de baixo da tela (continua sendo botão; aceso enquanto a mira está aberta) */
+  #pbCap { left: 50%; bottom: max(8px, env(safe-area-inset-bottom)); width: 50px; height: 62px; margin-left: -25px; border: 0; border-radius: 0; background: none; line-height: 0; filter: drop-shadow(0 3px 5px rgba(0,0,0,.6)); transition: transform .12s, filter .12s; }
+  .capn { position: absolute; right: -4px; top: -5px; box-sizing: border-box; min-width: 18px; height: 18px; padding: 0 4px; border-radius: 9px; font: 700 11px/16px system-ui, sans-serif; text-align: center; text-shadow: none; color: #06221f; background: #7ff3e6; border: 1px solid #06221f; pointer-events: none; } .capn.zero { background: #ff6b5c; color: #fff; }
+  #pbCap .capn { right: -8px; top: 2px; }
+  /* poções no toque: dois potes (vida e energia) na linha do cristal, logo à esquerda da primeira habilidade */
+  .pbpot { box-sizing: border-box; width: 42px; height: 42px; line-height: 0; bottom: max(18px, env(safe-area-inset-bottom)); } .pbpot svg { display: block; width: 28px; height: 28px; margin: 5px auto 0; pointer-events: none; }
+  #pbHp { right: 258px; border-color: rgba(224,72,62,.85); } #pbEn { right: 212px; border-color: rgba(63,143,232,.9); }
+  .pbpot i { position: absolute; right: -5px; top: -5px; box-sizing: border-box; min-width: 17px; height: 17px; padding: 0 3px; border-radius: 9px; font: 700 10px/15px system-ui, sans-serif; font-style: normal; text-align: center; text-shadow: none; color: #fff; background: #111922; border: 1px solid rgba(255,255,255,.55); pointer-events: none; }
+  .pbpot.out svg { opacity: .3; filter: grayscale(1); } .pbpot.out i { background: #ff6b5c; }
+  #pbCap svg { display: block; width: 100%; height: 100%; pointer-events: none; }
+  #pbCap.on, #pbCap:active { background: none; } #pbCap:active { transform: scale(.92); }
+  #pbCap.on { transform: scale(1.12); filter: drop-shadow(0 0 7px #7ff3e6) drop-shadow(0 0 14px rgba(95,240,224,.9)) brightness(1.2); }
   /* as habilidades orbitam o direcional de ação (canto direito) pelo lado esquerdo e por cima, como luas em volta de um planeta */
-  /* no toque a barra não ocupa o rodapé (ali ficam os direcionais): vida, energia, ar e XP viram uma faixa pequena no meio de baixo, e o resto fica onde estava */
-  body.touch #hudbar { left: 160px; right: 262px; bottom: 5px; height: auto; padding: 0; gap: 8px; justify-content: center; background: none; border: 0; box-shadow: none; pointer-events: none; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
-  body.touch #hbvit { width: 150px; } body.touch #xporbs { gap: 5px; } body.touch #xporbs i { width: 21px; height: 21px; } body.touch #xplv, body.touch #useslots, body.touch #hudbar kbd { display: none; }
+  /* no toque a barra não ocupa o rodapé (ali ficam os direcionais): vida, energia e ar ficam ao lado da foto do perfil, as esferas de XP no centro do topo e os botões numa linha só no canto de cima */
+  body.touch #hudbar { left: 0; right: 0; bottom: 5px; height: auto; padding: 0; gap: 8px; justify-content: center; background: none; border: 0; box-shadow: none; pointer-events: none; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+  body.touch #hbvit { width: 128px; gap: 3px; } body.touch #xporbs { position: fixed; top: 9px; left: 50%; transform: translateX(-50%); gap: 5px; } body.touch #xpgain { top: 24px; right: 50%; transform: translateX(50%); } body.touch #xporbs i { width: 21px; height: 21px; } body.touch #xplv, body.touch #useslots, body.touch #hudbar kbd { display: none; }
   body.touch #hbslots, body.touch #hbsys { display: contents; }
-  body.touch #moves { position: fixed; color: #fff; left: auto; right: 0; bottom: 0; transform: none; display: block; width: 250px; height: 250px; opacity: var(--pad-a, .6); z-index: 4; pointer-events: none; }
-  body.touch .mv { position: absolute; display: block; pointer-events: auto; box-sizing: border-box; width: 58px; height: 58px; padding: 10px 3px 0; border-radius: 50%; font-size: 9px; line-height: 1.1; overflow: hidden; touch-action: none; }
-  body.touch .mv b { position: static; display: block; color: #fff; font-size: 15px; opacity: 1; } body.touch .mv b { height: 17px; overflow: hidden; } body.touch .mv small { display: none; }
-  body.touch .mv:nth-child(1) { right: 168px; bottom: 30px; } body.touch .mv:nth-child(2) { right: 158px; bottom: 99px; } body.touch .mv:nth-child(3) { right: 112px; bottom: 151px; } body.touch .mv:nth-child(4) { right: 45px; bottom: 169px; }
+  body.touch #moves { position: fixed; color: #fff; left: auto; right: 0; bottom: 0; transform: none; display: block; width: 210px; height: 210px; opacity: var(--pad-a, .6); z-index: 4; pointer-events: none; }
+  body.touch .mv { position: absolute; display: block; pointer-events: auto; box-sizing: border-box; width: 46px !important; height: 46px; padding: 6px 2px 0; border-radius: 50%; font-size: 8px; line-height: 1.1; overflow: hidden; touch-action: none; }
+  body.touch .mv b { position: static; display: block; color: #fff; font-size: 13px; opacity: 1; } body.touch .mv b { height: 15px; overflow: hidden; } body.touch .mv small { display: none; }
+  body.touch .mv:nth-child(1) { right: 160px; bottom: 36px; } body.touch .mv:nth-child(2) { right: 156px; bottom: 86px; } body.touch .mv:nth-child(3) { right: 86px; bottom: 156px; } body.touch .mv:nth-child(4) { right: 36px; bottom: 160px; }      /* arco de raio 108 em volta do direcional de ação, com a defesa no meio */
   body.touch #capbtn { display: none; }
-  body.touch #card { transform: scale(.72); transform-origin: top left; top: 6px; left: 6px; }
-  body.touch #zone { font-size: 13px; top: 6px; max-width: 46vw; } body.touch #zone small { font-size: 10.5px; }
-  body.touch #round { top: 62px; font-size: 11.5px; } body.touch #online { display: none; }
+  body.touch #card { top: 6px; left: max(6px, env(safe-area-inset-left)); gap: 7px; } body.touch #pick { width: 48px; height: 48px; border-width: 2px; } body.touch #lives { font-size: 17px; letter-spacing: 2px; }
+  body.touch #clevel { right: -4px; bottom: -4px; min-width: 19px; height: 19px; padding: 0 4px; font-size: 10px; line-height: 15px; }
+  /* no toque o nome do lugar e o efeito dele na criatura só aparecem por alguns segundos, na troca de terreno */
+  body.touch #zone { font-size: 13px; top: 62px; width: max-content; max-width: 62vw; text-align: center; opacity: 0; transition: opacity .5s; } body.touch #zone.show { opacity: 1; } body.touch #zone small { font-size: 10.5px; }
+  body.touch #banner { top: 36%; font-size: 22px; }
+  body.touch #round { top: 36px; font-size: 11.5px; } body.touch #online { display: none; }
   body.touch #dexbtn, body.touch #menubtn, body.touch #quickbtn { position: fixed; display: block; pointer-events: auto; color: #fff; background: rgba(20,30,40,.62); border: 2px solid rgba(255,255,255,.45); top: 8px; padding: 0; width: 38px; height: 38px; text-align: center; line-height: 38px; font-size: 18px; border-radius: 50%; overflow: hidden; white-space: nowrap; }
   body.touch #menubtn { right: 8px; } body.touch #dexbtn { right: 54px; }
   body.touch #quickbtn { all: unset; display: block; position: fixed; top: 8px; right: 100px; width: 38px; height: 38px; text-align: center; line-height: 38px; font-size: 18px; border-radius: 50%; color: #fff;
@@ -284,14 +305,17 @@
   /* mercado: chat global só de anúncios (canto inferior esquerdo), janela de anunciar e cartão do anúncio */
   #chat { position: fixed; left: 10px; bottom: 72px; z-index: 4; width: min(360px, 42vw); display: none; flex-direction: column; gap: 5px; color: #fff; font-size: 12.5px; line-height: 1.35; user-select: none; -webkit-user-select: none; }
   #chat.show { display: flex; }
-  #chatlog { max-height: 148px; overflow-y: auto; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 5px 7px; border-radius: 8px; background: linear-gradient(rgba(8,12,18,.18), rgba(8,12,18,.5)); scrollbar-width: thin; }
+  #chatlog { max-height: 148px; overflow-y: auto; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; scrollbar-width: thin; }
   #chatlog:empty::before { content: 'Mercado: nenhum anúncio por enquanto.'; opacity: .7; }
   #chatlog .cl { all: unset; display: block; text-shadow: 0 1px 2px #000, 0 0 3px rgba(0,0,0,.8); color: #dfe6ee; overflow-wrap: anywhere; }
   #chatlog .cl.on { color: #ffe08a; font-weight: 700; cursor: pointer; text-decoration: underline dotted rgba(255,224,138,.6); text-underline-offset: 3px; } #chatlog .cl.on:hover, #chatlog .cl.on:focus-visible { color: #fff; }
   #chatlog .cl.on.mine { color: #9fe6ff; } #chatlog .cl.off { opacity: .55; text-decoration: line-through; }
-  #chatbtn { all: unset; box-sizing: border-box; cursor: pointer; padding: 6px 10px; border-radius: 7px; background: rgba(10,14,20,.82); border: 1px solid rgba(201,164,74,.85); color: #ffe08a; font-weight: 700; font-size: 12.5px; }
+  #chatbtn { all: unset; align-self: flex-start; box-sizing: border-box; cursor: pointer; padding: 6px 10px; border-radius: 7px; background: rgba(10,14,20,.82); border: 1px solid rgba(201,164,74,.85); color: #ffe08a; font-weight: 700; font-size: 12.5px; }
   #chatbtn:hover, #chatbtn:focus-visible { background: rgba(40,48,62,.95); border-color: #ffd84d; color: #fff; }
   body.touch #chat { left: 8px; bottom: auto; top: 172px; width: 44vw; font-size: 11px; } body.touch #chatlog { max-height: 74px; }
+  /* no toque o botão de abrir negociação vai para a linha do menu, redondo e só com o cifrão (azul quando há anúncio meu no mercado) */
+  body.touch #chatbtn { position: fixed; top: 8px; right: 238px; width: 38px; height: 38px; padding: 0; border-radius: 50%; text-align: center; line-height: 34px; font-size: 0; pointer-events: auto; background: rgba(20,30,40,.62); border: 2px solid rgba(201,164,74,.85); }
+  body.touch #chatbtn::before { content: '$'; font-size: 20px; font-weight: 700; } body.touch #chatbtn.mine { border-color: #9fe6ff; color: #9fe6ff; }
   #mkt, #mcard { position: fixed; top: 62px; left: 50%; transform: translateX(-50%); display: none; box-sizing: border-box; color: #eef2f5; font-size: 12.5px; background: rgba(18,22,30,.97); border: 1px solid #c9a44a; border-radius: 12px; box-shadow: 0 14px 40px rgba(0,0,0,.6); }
   #mkt { z-index: 9; width: min(430px, calc(100vw - 16px)); max-height: calc(100vh - 140px); overflow-y: auto; } #mcard { z-index: 10; width: min(350px, calc(100vw - 16px)); }
   #mkt.show, #mcard.show { display: block; } body.touch #mkt, body.touch #mcard { top: 50px; max-height: calc(100vh - 60px); }
@@ -314,11 +338,10 @@
   .dmg.loot.bad { color: #ff8f7a; font-size: 17px; }
   #gghost { position: fixed; left: 0; top: 0; width: 46px; height: 46px; z-index: 40; pointer-events: none; filter: drop-shadow(0 6px 8px rgba(0,0,0,.6)); } #gghost svg { width: 100%; height: 100%; }
   .slot.has { touch-action: none; -webkit-user-select: none; user-select: none; } .slot.drag { opacity: .35; }
-  #gemtxt { color: #d9ccff; text-align: right; }
-  body.touch #baubtn { position: fixed; pointer-events: auto; top: 56px; right: 108px; width: 46px; height: 46px; border-radius: 13px; background: rgba(20,30,40,.7); } body.touch #baubtn svg { width: 31px; height: 31px; }
-  body.touch #gembtn { position: fixed; pointer-events: auto; top: 56px; right: 160px; background: rgba(20,30,40,.7); border-radius: 13px; }
-  body.touch #gemwin { top: 8px; left: auto; right: 380px; width: 226px; } body.touch #geminfo { min-height: 0; padding: 5px 10px 7px; font-size: 11px; }
-  body.touch #bau { top: 106px; right: 108px; width: 262px; max-height: calc(100vh - 112px); } body.touch #baugrid { gap: 4px; padding: 7px; } body.touch #bauinfo { min-height: 40px; padding: 5px 10px; }
+  body.touch #baubtn, body.touch #gembtn { position: fixed; pointer-events: auto; top: 8px; width: 38px; height: 38px; border-radius: 50%; background: rgba(20,30,40,.62); }      /* na mesma linha de som, Bestiário e menu */
+  body.touch #baubtn { right: 146px; border-color: rgba(255,255,255,.45); } body.touch #gembtn { right: 192px; } body.touch #baubtn svg, body.touch #gembtn svg { width: 24px; height: 24px; }
+  body.touch #gemwin { top: 52px; left: auto; right: 380px; width: 226px; } body.touch #geminfo { min-height: 0; padding: 5px 10px 7px; font-size: 11px; }
+  body.touch #bau { top: 52px; right: 108px; width: 262px; max-height: calc(100vh - 58px); } body.touch #baugrid { gap: 4px; padding: 7px; } body.touch #bauinfo { min-height: 40px; padding: 5px 10px; }
   /* ---------- Bestiário: tela cheia, com a apresentação da criatura escolhida de um lado e a grade de cartões do outro ---------- */
   #dex { position: fixed; inset: 0; display: none; grid-template-columns: minmax(270px, 36%) 1fr; background: #0a0e13; z-index: 8; color: #eef2f5; --tc: #3f8f4a; }
   #dex, #dex * { touch-action: pan-y; }
@@ -374,7 +397,7 @@
   .stat .bar { margin: 0; background: rgba(255,255,255,.15); } .stat .bar i { background: #e8c478; }
   .tag { position: fixed; left: 0; top: 0; color: #fff; font-size: 12px; text-align: center; white-space: nowrap; pointer-events: none; text-shadow: 0 1px 2px #000; will-change: transform; }
   .tag .bar { height: 5px; width: 64px; margin: 2px auto 0; background: rgba(0,0,0,.45); }
-  .tag.wild .bar i { background: #ff7a5c; }
+  .tag.wild .bar i { background: #ff7a5c; } .tag.fierce span { color: #ff8a7a; font-weight: 700; }      /* selvagem agressivo: ataca sem ser provocado */
   .tag.player span { color: #bfe6ff; font-weight: 600; }
   .tag.me { display: none; }
   .dmg { position: fixed; left: 0; top: 0; font-weight: 800; font-size: 20px; color: #fff; text-shadow: 0 2px 3px #000; pointer-events: none; animation: rise .9s ease-out forwards; }
@@ -497,14 +520,14 @@
 <script src="shared.js"></script>
 </head>
 <body class="home">
-<div id="card" class="hud panel">
-  <button id="pick" title="Trocar de criatura"><b id="cname">…</b> <small id="clevel"></small><br>
-  <small id="ctype"></small></button>
-  <div class="row"><span>XP</span><span id="xptxt"></span></div>
-  <div id="xpnext"></div>
-  <div class="row"><span>Vidas nesta arena</span><span id="lives"></span></div>
-  <div class="row"><span>Joias</span><span id="gemtxt">nenhuma</span></div>
-  <div class="row"><span>Moedas</span><span id="coins">🪙 0</span></div>
+<div id="card" class="hud">
+  <button id="pick" title="Trocar de criatura" aria-label="Trocar de criatura"><img id="cphoto" alt=""><span id="clevel"></span></button>
+  <div id="hbvit">
+    <div class="hb hp" title="Vida"><i id="hpbar"></i><span id="hptxt"></span></div>
+    <div class="hb en" title="Energia: gasta nos golpes e na defesa, volta comendo"><i id="enbar"></i><span id="entxt"></span></div>
+    <div class="hb air" id="airwrap" title="Ar: acaba debaixo d’água e sob a terra"><i id="airbar"></i><span id="airtxt"></span></div>
+  </div>
+  <span id="lives" title="Vidas restantes nesta arena"></span>
 </div>
 <div id="zone" class="hud"></div>
 <div id="round" class="hud panel"></div>
@@ -512,15 +535,10 @@
 <div id="banner" class="hud"></div>
 <div id="log" class="hud"></div>
 <div id="hudbar">
-  <div id="hbvit">
-    <div class="hb hp" title="Vida"><i id="hpbar"></i><span id="hptxt"></span></div>
-    <div class="hb en" title="Energia: gasta nos golpes e na defesa, volta comendo"><i id="enbar"></i><span id="entxt"></span></div>
-    <div class="hb air" id="airwrap" title="Ar: acaba debaixo d’água e sob a terra"><i id="airbar"></i><span id="airtxt"></span></div>
-  </div>
   <div id="xporbs" title="Experiência: as quatro esferas enchem até o próximo nível"><i></i><i></i><i></i><i></i><span id="xplv"></span><b id="xpgain"></b></div>
   <div id="hbslots">
     <div id="moves"></div>
-    <button id="capbtn" title="Mira de captura (C)">◆<kbd>C</kbd></button>
+    <button id="capbtn" title="Mira de captura (C): cada lançamento gasta 1 Cristal de Captura">◆<kbd>C</kbd><b class="capn">0</b></button>
     <div id="useslots"></div>
   </div>
   <div id="hbsys">
@@ -547,7 +565,9 @@
   <div id="shlist"></div>
   <p id="shfoot">Cada clique gasta 1 da poção. Arraste a poção do Baú para um dos slots 5 a 8 da barra e use pela tecla do número. Para refinar uma joia, arraste-a do Baú e solte no totem.</p>
 </div>
-<div id="chat" aria-label="Mercado"><div id="chatlog" role="log" aria-live="polite"></div><button id="chatbtn">＋ Abrir negociação</button></div>
+<div id="fallen" role="dialog" aria-label="Você foi derrotado"><div><h3>Você foi derrotado</h3><p>Escolha onde retornar. Em <b id="fallSecs">8</b> s você volta para a base.</p>
+  <div class="opts"><button id="fallHere">Retornar aqui<small id="fallCost"></small></button><button id="fallBase">Retornar na base<small>Não gasta XP · perto de onde sua criatura nasceu</small></button></div></div></div>
+<div id="chat" aria-label="Mercado"><div id="chatlog" role="log" aria-live="polite"></div><button id="chatbtn" title="Abrir negociação">＋ Abrir negociação</button></div>
 <div id="mkt" role="dialog" aria-label="Abrir negociação">
   <div class="mkbar"><b>Abrir negociação</b><button id="mktclose" title="Fechar">✕</button></div>
   <div class="mkbody">
@@ -597,7 +617,8 @@
 <div id="rot"><div><b>📱</b>Gire o aparelho<br><small>Feralis roda na horizontal, em tela cheia</small></div></div>
 <div id="pad"><div id="joy"><i></i></div>
   <div id="act" title="Toque: ataque básico · para cima: pular/subir · para baixo: descer/mergulhar/cavar"><i>⚔</i></div>
-  <button class="pb" id="pbDef" title="Defesa">🛡</button><button class="pb" id="pbCap" title="Mira de captura">◆</button></div>
+  <button class="pb" id="pbDef" title="Defesa">🛡</button><button class="pb" id="pbCap" title="Mira de captura" aria-label="Mira de captura"><svg viewBox="0 0 48 60" aria-hidden="true"><polygon points="24,2 42,18 42,40 24,58 6,40 6,18" fill="#2ad4c0"/><polygon points="24,2 6,18 6,40 24,58 16,40 16,18" fill="#7ff3e6"/><polygon points="24,2 16,18 16,40 24,58 32,40 32,18" fill="#d4fffa"/><polygon points="24,2 32,18 32,40 24,58 42,40 42,18" fill="#1b9d8f"/><path d="M6 18H42M6 40H42" stroke="rgba(255,255,255,.55)" stroke-width="1"/><polygon points="24,2 42,18 42,40 24,58 6,40 6,18" fill="none" stroke="#f2fffd" stroke-width="2" stroke-linejoin="round"/><path d="M11 21V36" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".8"/></svg><b class="capn">0</b></button>
+  <button class="pb pbpot" id="pbHp" data-stat="hp" title="Poção de vida" aria-label="Poção de vida"></button><button class="pb pbpot" id="pbEn" data-stat="energy" title="Poção de energia" aria-label="Poção de energia"></button></div>
 <button id="quickbtn" title="Som, zoom e controles">🔊</button>
 <div id="quick"><label>Volume <input type="range" id="qVol" min="0" max="1" step="0.05"></label>
   <label>Transparência dos controles <input type="range" id="qPad" min="0.2" max="1" step="0.05"></label>
@@ -1155,7 +1176,7 @@ function buildWorld(a) {
       }
       pos.setY(i, hh);
       c.lerp(sh, 1 - smooth(WATER_Y + 0.1, WATER_Y + 0.7, hh));
-      c.multiplyScalar(1 - 0.5 * smooth(WATER_Y - 1.5, WATER_Y - 10, hh));     // o fundo escurece com a profundidade
+      c.multiplyScalar(1 - 0.28 * smooth(WATER_Y - 1.5, WATER_Y - 14, hh));     // o fundo escurece um pouco com a profundidade (sem esconder os detalhes)
       c.lerp(rk, smooth(rockLo, rockHi, hh));
       c.lerp(snow, smooth(snowLo, snowLo + 7, hh) * (1 - smooth(0.3, 0.6, w[4] || 0)));      // picos nevados (menos na Cratera de Magma: o vulcão é rocha escura)
       if (A.open) { const ab = S.ashBand(w[4]), tint = sheet === 'ash' ? 1 : smooth(0.03, 0.4, ab); if (tint > 0) { c.lerp(ashC, tint * 0.92); if (tint > 0.5 && noise(x * 7.3, z * 7.3) > 0.93) c.setRGB(0.3, 0.24 + 0.08 * r, 0.14 + 0.2 * (1 - r)); } }   // terra vulcânica escura, com veios de minério
@@ -1984,7 +2005,7 @@ let meDeep = false;                                    // a sua criatura está n
 class Ent {
   constructor(d, kind) {
     Object.assign(this, { id: d.id, kind, name: d.name || '', x: d.x, z: d.z, f: d.f || 0, hp: d.hp, maxHp: d.maxHp,
-      level: d.level, dead: !!d.dead, def: false, speed: 0, air: false, species: null, inst: null, tok: 0, spawnT: 9, deadT: 0, gone: false });
+      level: d.level, dead: !!d.dead, fierce: !!d.fz, def: false, speed: 0, air: false, species: null, inst: null, tok: 0, spawnT: 9, deadT: 0, gone: false });
     this.y = d.y ?? groundY(d.x, d.z);
     this.tx = this.x; this.tz = this.z; this.ty = this.y; this.tf = this.f;
     this.group = new THREE.Group(); scene.add(this.group);
@@ -1997,7 +2018,7 @@ class Ent {
   }
   get label() { return this.kind === 'wild' ? S.SPECIES[this.species].name : this.name; }
   refresh() {
-    this.tag.firstChild.textContent = `${this.label}  Nv.${this.level}`;
+    this.tag.firstChild.textContent = `${this.fierce ? '⚠ ' : ''}${this.label}  Nv.${this.level}`; this.tag.classList.toggle('fierce', !!this.fierce);
     this.tag.querySelector('i').style.width = Math.max(0, this.hp / this.maxHp * 100) + '%';
     if (this === me) refreshCard();
   }
@@ -2136,7 +2157,7 @@ function refreshRound() {
   if (txt === roundTxt) return;
   roundTxt = txt; el.style.display = ''; el.textContent = txt; el.classList.toggle('fight', fight && r.in);
 }
-let hudT = 0, hudBiome = -1, hudRelief = '', envTxt = '', envT = 0, envLast = 1;
+let hudT = 0, hudBiome = -1, hudRelief = '', envTxt = '', envT = 0, envLast = 1, zoneKey = '', zoneT = 0;
 // Ambiente: mostra quanto da capacidade de luta a criatura em campo tem onde está (clima, região de origem, meio e relevo).
 function refreshEnv(dt, force) {
   envT -= dt; if ((envT > 0 && !force) || !me) return; envT = 0.4;
@@ -2156,6 +2177,8 @@ function refreshArenaHud() {
     $('zone').innerHTML = `Mundo Aberto — ${S.ARENAS[hudBiome].name} · ${S.RELIEFS[hudRelief]}<small>Favorece: ${S.ARENAS[hudBiome].favored.join(', ')} · Enfraquece: ${S.ARENAS[hudBiome].weak.join(', ')}</small><small id="envline"></small>`;
   } else $('zone').innerHTML = `Arena ${curArena + 1} de ${S.BATTLE} — ${A.name}<small>Favorece: ${A.favored.join(', ')} · Enfraquece: ${A.weak.join(', ')}</small><small id="envline"></small>`;
   envTxt = ''; refreshEnv(0, true);
+  const zk = A.open ? `o${hudBiome}:${hudRelief}` : 'a' + curArena;      // trocou de terreno: no toque o aviso aparece por alguns segundos e some
+  if (zk !== zoneKey) { zoneKey = zk; const z = $('zone'); z.classList.add('show'); clearTimeout(zoneT); zoneT = setTimeout(() => z.classList.remove('show'), 5000); }
   $('lives').textContent = '♥'.repeat(my.lives) + '♡'.repeat(S.MAX_LIVES - my.lives);
 }
 function arenaHint() {                                  // avisa se a criatura em campo combina com a arena
@@ -2171,15 +2194,25 @@ function arenaHint() {                                  // avisa se a criatura e
 function refreshCard() {
   if (!me) return;
   const sp = S.SPECIES[me.species];
-  $('cname').textContent = sp.name; $('clevel').textContent = `Nv. ${me.level} ▾`;
-  $('ctype').textContent = 'Tipo: ' + sp.types.join(' / ') + ' · ' + S.HABITATS[sp.hab || 'land'];
+  $('clevel').textContent = me.level; paintPhoto(me.species);
   $('hpbar').style.width = Math.max(0, me.hp / me.maxHp * 100) + '%'; $('hptxt').textContent = `${me.hp} / ${me.maxHp}`;
   const f = Math.max(0, Math.min(1, my.xp / my.need)), orbs = $('xporbs').children, left = sp.evolves ? sp.evolveAt - me.level : 0;
   for (let i = 0; i < 4; i++) { const k = Math.max(0, Math.min(1, f * 4 - i)); orbs[i].style.setProperty('--f', k * 100 + '%'); orbs[i].classList.toggle('full', k >= 1); }
-  $('xplv').textContent = `→ Nv. ${me.level + 1}`; $('xptxt').textContent = `${my.xp} / ${my.need}`;
-  $('xpnext').innerHTML = `Faltam <b>${Math.max(0, my.need - my.xp)} XP</b> para o nível ${me.level + 1}<br>`
-    + (sp.evolves ? `Evolui para <b>${S.SPECIES[sp.evolves].name}</b> no nível ${sp.evolveAt}` + (left > 1 ? ` (faltam ${left} níveis)` : ' (no próximo nível!)') : 'Forma final: não evolui mais');
+  $('xplv').textContent = `→ Nv. ${me.level + 1}`;
+  $('pick').title = `${sp.name} · Nv. ${me.level} · ${sp.types.join(' / ')} · ${S.HABITATS[sp.hab || 'land']}\nXP ${my.xp} / ${my.need} (faltam ${Math.max(0, my.need - my.xp)} para o nível ${me.level + 1})\n`
+    + (sp.evolves ? `Evolui para ${S.SPECIES[sp.evolves].name} no nível ${sp.evolveAt}` + (left > 1 ? ` (faltam ${left} níveis)` : ' (no próximo nível!)') : 'Forma final: não evolui mais') + '\nClique para trocar de criatura';
   refreshMoves();
+}
+// Foto do perfil: a miniatura pronta da criatura em uso (assets/thumbs); se não houver, o modelo 3D é desenhado uma vez.
+function paintPhoto(id) {
+  const img = $('cphoto'); if (img.dataset.id === id) return; img.dataset.id = id;
+  let tries = 0;
+  const draw = () => renderThumb(id).then(u => { if (img.dataset.id !== id) return; if (u) img.src = u; else if (++tries < 4) setTimeout(draw, 1200); }, () => {});
+  const got = thumbs.get(id);
+  img.onerror = img.onload = null;
+  if (typeof got === 'string') img.src = got;
+  else if (got === false) { img.removeAttribute('src'); draw(); }
+  else { img.onerror = () => { img.onerror = null; if (img.dataset.id !== id) return; img.removeAttribute('src'); thumbs.set(id, false); draw(); }; img.onload = () => { if (img.dataset.id === id && !thumbs.get(id)) thumbs.set(id, img.src); }; img.src = THUMB_DIR + id + '.webp'; }
 }
 const movesEl = $('moves'), cdEnd = [0, 0, 0, 0];
 let movesKey = '';
@@ -2245,6 +2278,9 @@ function refreshOnline() {
 let ws = null, joined = false, myBase = S.FIRST[0];
 const sendMsg = m => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); };
 const nameOf = id => { if (id === 'lava') return 'A lava'; if (id === 'air') return 'A falta de ar'; const e = ents.get(id); return e ? (e === me ? 'Você' : e.label) : '?'; };
+let fallT = 0;
+const closeFall = () => { clearInterval(fallT); $('fallen').classList.remove('show'); };
+for (const [id, here] of [['fallHere', true], ['fallBase', false]]) $(id).addEventListener('click', () => { sendMsg({ t: 'return', here }); closeFall(); });
 const handlers = {
   welcome(m) {
     buildWorld(m.arena); setOpenExtras(m); setFoods(m.foods); my.lives = m.lives; my.battle = m.battle | 0;
@@ -2253,7 +2289,7 @@ const handlers = {
       const e = new Ent(p, p.id === m.id ? 'me' : 'player'); ents.set(p.id, e);
       if (p.id === m.id) me = e;
     }
-    my.coins = m.coins | 0; $('coins').textContent = '🪙 ' + my.coins; my.items = m.items || {}; my.bar = m.bar || []; renderBar(); setMarket(m.market);
+    my.coins = m.coins | 0; $('baufoot').textContent = '🪙 ' + my.coins; my.items = m.items || {}; my.bar = m.bar || []; renderBar(); setMarket(m.market);
     my.xp = m.xp; my.need = m.need; my.mons = m.mons || {}; myBase = m.base || myBase; rememberLast(myBase); my.dex = m.dex || {};
     state.x = me.x; state.z = me.z; state.y = me.y; state.facing = me.f;
     joined = true; endPromo(); closeHome(); refreshArenaHud(); maybeOnboard();
@@ -2328,7 +2364,7 @@ const handlers = {
     log(m.timeout ? 'O tempo da rodada acabou: ficaram os mais bem colocados.' : 'A rodada terminou.');
   },
   champ(m) { banner(`Campeão da Arena ${S.BATTLE}!`); log(`Você venceu a última arena. Títulos: ${m.titles}`); },
-  arena(m) { walkTo(null);                                            // mudou de arena, ou voltou ao ponto de chegada depois de cair
+  arena(m) { walkTo(null); closeFall();                                            // mudou de arena, ou voltou ao ponto de chegada depois de cair
     for (const e of [...ents.values()]) if (e !== me) e.dispose();
     for (const s of shots) scene.remove(s.m);
     shots.length = 0; setAim(false); wantDef = false; setLock(null); my.duel = null; duelEl.classList.remove('show'); countEl.classList.remove('show');
@@ -2346,7 +2382,8 @@ const handlers = {
     const A = S.ARENAS[m.arena], n = m.arena + 1;
     if (m.reason === 'explore') { banner('Modo Explorar — Mundo Aberto'); log('Explore os biomas, capture e treine. Abra o menu (M) para voltar à batalha.'); }
     else if (m.reason === 'battle') { banner(`Modo Batalha — Arena ${n}: ${A.name}`); log('Fique entre os últimos da rodada para subir de arena.'); }
-    else if (m.reason === 'faint') { banner('Sua criatura desmaiou'); log('De volta ao acampamento. No Mundo Aberto você não perde vidas.'); }
+    else if (m.reason === 'faint') { banner('De volta à base'); log('Você retornou perto de onde sua criatura nasceu, sem gastar XP.'); }
+    else if (m.reason === 'back') banner('De volta à luta');
     else if (m.reason === 'up') { banner(`Arena ${n} — ${A.name}!`); log('Você subiu de arena. Vidas renovadas: 3'); }
     else if (m.reason === 'out') { banner('Sem vidas! De volta à Arena 1'); log('Suas 3 vidas acabaram. Recomeçando na Arena 1 com 3 vidas.'); }
     else { banner(changed ? `Derrotado! Você caiu para a Arena ${n}` : 'Derrotado!'); log(`Restam ${m.lives} de ${S.MAX_LIVES} vidas.`); }
@@ -2383,8 +2420,6 @@ const handlers = {
   hp(m) { const e = ents.get(m.id); if (e) { e.hp = m.hp; e.refresh(); } },
   coins(m) {                                              // moedas que o selvagem derrotado deixou cair (teste)
     my.coins = m.total | 0;
-    const c = $('coins'); c.textContent = '🪙 ' + my.coins;
-    c.classList.remove('got'); void c.offsetWidth; c.classList.add('got');
     log(`+${m.n} moeda${m.n === 1 ? '' : 's'}`); $('baufoot').textContent = '🪙 ' + my.coins;
     const e = ents.get(m.from);
     setTimeout(() => { sfx('eat'); if (e) dmgText(e, `+${m.n} 🪙`, 'coin'); }, 350);      // sobe do monstro logo depois do número do golpe
@@ -2405,11 +2440,21 @@ const handlers = {
     if (bauOpen) renderBau(); else renderGems();
   },
   bought(m) {                                             // compra de poção num totem
-    my.items = m.items || {}; my.coins = m.coins | 0; my.bar = m.bar || my.bar; $('coins').textContent = '🪙 ' + my.coins; $('baufoot').textContent = '🪙 ' + my.coins;
-    sfx('cap'); log(`Comprado por ${m.cost} moedas: ${S.itemName(m.id)}, ${m.n} cliques.`); bauFresh.add(m.id); setTimeout(() => bauFresh.clear(), 600);
+    my.items = m.items || {}; my.coins = m.coins | 0; my.bar = m.bar || my.bar; $('baufoot').textContent = '🪙 ' + my.coins;
+    sfx('cap'); log(`Comprado por ${m.cost} moedas: ${S.itemName(m.id)}, ${m.n} ${S.itemOf(m.id).cap ? 'unidades' : 'cliques'}.`); bauFresh.add(m.id); setTimeout(() => bauFresh.clear(), 600);
     renderBar(); renderShop(); if (bauOpen) renderBau();
   },
   bar(m) { my.bar = m.bar || []; renderBar(); },         // os slots de uso mudaram
+  fallen(m) {                                             // fui derrotado no Mundo Aberto: escolho onde retornar (sem escolha, o servidor me leva à base)
+    let left = m.secs | 0; clearInterval(fallT);
+    $('fallCost').textContent = m.cost ? `Custa ${m.cost} XP (${m.pct}% do nível)` : 'Sem custo desta vez: você não tem XP acumulado';
+    $('fallSecs').textContent = left; $('fallen').classList.add('show');
+    fallT = setInterval(() => { $('fallSecs').textContent = Math.max(0, --left); if (left <= 0) closeFall(); }, 1000);
+  },
+  capused(m) {                                            // o servidor gastou (ou recusou) o cristal do lançamento: o Baú fica como ele diz
+    my.items = m.items || {}; capCount(); if (bauOpen) renderBau();
+    if (!m.ok) { setAim(false); log('Você está sem Cristais de Captura.'); }
+  },
   used(m) {                                               // um clique de poção foi gasto
     my.items = m.items || {}; sfx('eat');
     const i = (my.bar || []).indexOf(m.id); renderBar(); if (i >= 0) { uslots[i].classList.add('used'); }
@@ -2434,20 +2479,20 @@ const handlers = {
   },
   mstate(m) {                                             // o meu lado do mercado mudou (anunciei, cancelei, vendi ou comprei): Baú, carteira e acervo ficam como o servidor diz
     mk.wait = m.wait | 0; mk.at = performance.now(); mk.mine = m.mine || null;
-    my.items = m.items || {}; my.coins = m.coins | 0; my.mons = m.mons || {}; my.dex = m.dex || my.dex; $('coins').textContent = '🪙 ' + my.coins; $('baufoot').textContent = '🪙 ' + my.coins;
+    my.items = m.items || {}; my.coins = m.coins | 0; my.mons = m.mons || {}; my.dex = m.dex || my.dex; $('baufoot').textContent = '🪙 ' + my.coins;
     if (mk.mine) { mk.pick = null; $('mktprice').value = ''; }
     markRoster(); renderGems(); renderBar(); if (bauOpen) renderBau(); renderChat(); renderMkt(); renderCard();
   },
   mdone(m) { log(m.text); sfx('up'); if (!m.sold) { mk.card = null; mk.confirm = false; renderCard(); } },      // compra feita, ou o meu anúncio foi vendido
   tradeend(m) {                                           // negócio fechado ou cancelado: o Baú e a carteira ficam como o servidor diz
     tr = null; trPending = null; trDirty = false; clearTimeout(trT);
-    my.items = m.items || {}; my.coins = m.coins | 0; $('coins').textContent = '🪙 ' + my.coins; $('baufoot').textContent = '🪙 ' + my.coins;
+    my.items = m.items || {}; my.coins = m.coins | 0; $('baufoot').textContent = '🪙 ' + my.coins;
     log(m.text); sfx(m.done ? 'up' : 'hit');
     renderTrade(); renderPmenu(); renderBar(); if (bauOpen) renderBau();
   },
   refined(m) {                                            // resposta do totem: a joia subiu um nível ou se desfez; a tentativa foi paga
     my.items = m.items || {};
-    if (Number.isFinite(m.coins)) { my.coins = m.coins | 0; $('coins').textContent = '🪙 ' + my.coins; $('baufoot').textContent = '🪙 ' + my.coins; }
+    if (Number.isFinite(m.coins)) { my.coins = m.coins | 0; $('baufoot').textContent = '🪙 ' + my.coins; }
     const o = totems.find(q => q.T.type === m.totem);
     if (o) { o.flash = 1.4; o.ok = !!m.ok; burst(o.T.x, o.T.y + 1.2, o.T.z, m.ok ? o.col.getHex() : 0x55504a, 5.5); }
     if (m.ok) { sfx('up'); log(`Refino bem-sucedido por ${m.cost | 0} moedas: ${S.itemName(m.to)} (${bonusText(S.itemBonus(m.to))}).`); if (bauSel === m.key) bauSel = m.to; bauFresh.add(m.to); setTimeout(() => bauFresh.clear(), 600); }
@@ -2466,7 +2511,7 @@ const handlers = {
   wspawn(m) {
     const e = ents.get(m.w.id);
     if (!e) return void ents.set(m.w.id, new Ent(m.w, m.w.r ? 'rival' : 'wild'));
-    e.setSpecies(m.w.sp, false); e.revive(m.w);
+    e.fierce = !!m.w.fz; e.setSpecies(m.w.sp, false); e.revive(m.w);
   },
   prespawn(m) {
     const e = ents.get(m.id); if (!e) return;
@@ -2674,8 +2719,15 @@ const mouse = { x: innerWidth / 2, y: innerHeight / 2 }, reticle = $('reticle'),
 const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(), aimPoint = new THREE.Vector3(), tmpV = new THREE.Vector3();
 const shots = [];
 const hitR = sp => S.SPECIES[sp].h * 0.6 + 0.4;
+const capHave = () => (my.items || {})[S.CAP_ITEM] | 0;
+function capCount() {                                     // quantos cristais de captura há no Baú, no botão da mira (barra e cristal do celular)
+  const n = joined ? capHave() : 0, txt = n > 999 ? '999+' : String(n);
+  for (const b of document.querySelectorAll('.capn')) { if (b.textContent !== txt) b.textContent = txt; b.classList.toggle('zero', !n); }
+}
+setInterval(capCount, 400);
 function setAim(on) {
   aiming = on && joined;
+  if (TOUCH) $('pbCap').classList.toggle('on', aiming);
   document.body.classList.toggle('aim', aiming);
   reticle.style.display = aiming ? 'block' : 'none';
   capBtn.classList.toggle('on', aiming);
@@ -2708,7 +2760,8 @@ function updateAim() {
 function throwCrystal() {
   const t = performance.now();
   if (!me || me.dead || t < capCd) return;
-  capCd = t + 1200; sfx('cap');
+  if (!capHave()) { capCd = t + 600; sfx('hit'); setAim(false); return log('Você está sem Cristais de Captura. Compre num totem, derrote selvagens ou negocie com outro jogador.'); }
+  capCd = t + 1200; sfx('cap'); sendMsg({ t: 'capthrow' }); my.items[S.CAP_ITEM] = capHave() - 1; capCount();      // o servidor gasta 1 e devolve o Baú certo (capused)
   updateAim();
   const m = new THREE.Mesh(crystalGeo, crystalMat);
   m.position.set(state.x, state.y + 1.4, state.z); scene.add(m);
@@ -2925,6 +2978,7 @@ dexEl.addEventListener('pointerdown', e => { if (e.target === dexEl) openDex(fal
 // ---------- Baú: os itens que os selvagens deixaram cair (o catálogo está em shared.js) ----------
 // Ícones desenhados em SVG, um por formato; {c} é a cor do item (a do tipo, ou a própria nos universais).
 const ITEM_SVG = {
+  capture: '<polygon points="20,2 32,12 32,28 20,38 8,28 8,12" fill="{c}"/><polygon points="20,2 8,12 8,28 20,38 14.5,28 14.5,12" fill="rgba(255,255,255,.42)"/><polygon points="20,2 14.5,12 14.5,28 20,38 25.5,28 25.5,12" fill="rgba(255,255,255,.72)"/><polygon points="20,2 25.5,12 25.5,28 20,38 32,28 32,12" fill="rgba(0,0,0,.22)"/><path d="M8 12H32M8 28H32" stroke="rgba(255,255,255,.5)"/><polygon points="20,2 32,12 32,28 20,38 8,28 8,12" fill="none" stroke="rgba(255,255,255,.85)" stroke-width="1.4" stroke-linejoin="round"/>',
   stone: '<path d="M8 31 3 19 11 7 26 4 36 13 35 28 22 36Z" fill="{c}" stroke="rgba(255,255,255,.4)"/><path d="M11 7 26 4 19 17Z" fill="rgba(255,255,255,.26)"/><path d="M19 17 36 13 35 28 22 36Z" fill="rgba(0,0,0,.2)"/><path d="M3 19 19 17 22 36M11 7 19 17 36 13" fill="none" stroke="rgba(0,0,0,.3)"/>',
   crystal: '<path d="M9 16 14 22 14 36H6L5 22Z" fill="{c}" stroke="rgba(255,255,255,.4)"/><path d="M31 18 35 24 34 36H26V24Z" fill="{c}" stroke="rgba(255,255,255,.4)"/><path d="M20 2 27 12 24 36H16L13 12Z" fill="{c}" stroke="rgba(255,255,255,.5)"/><path d="M20 2 13 12 16 36H20Z" fill="rgba(255,255,255,.32)"/><path d="M9 16 5 22 6 36H9Z" fill="rgba(255,255,255,.25)"/><path d="M31 18 35 24 34 36H31Z" fill="rgba(0,0,0,.18)"/>',
   gem: '<path d="M12 6H28L37 16 20 36 3 16Z" fill="{c}" stroke="rgba(255,255,255,.5)"/><path d="M12 6H20L15 16H3Z" fill="rgba(255,255,255,.34)"/><path d="M25 16H37L20 36Z" fill="rgba(0,0,0,.2)"/><path d="M3 16H37M12 6 15 16 20 36 25 16 28 6M20 6 15 16M20 6 25 16" fill="none" stroke="rgba(255,255,255,.5)"/>',
@@ -2961,11 +3015,13 @@ function renderBau() {
 function bauInfo(id) {
   const it = id && S.itemOf(id), el = $('bauinfo'), n = it && (my.items || {})[id], lv = it ? S.parseKey(id).lv : 0;
   el.classList.toggle('none', !it);
-  el.innerHTML = it && it.pot ? `<b>${it.name}</b><em style="color:${RAR_COL[it.rar]}">${S.RARITIES[it.rar]}</em><span class="q">${n} clique${n === 1 ? '' : 's'}</span><span style="flex:1 1 100%">${potText(it)}. Arraste para um slot 5 a 8 da barra.</span>`
+  el.innerHTML = it && it.cap ? `<b>${it.name}</b><em style="color:${RAR_COL[it.rar]}">${S.RARITIES[it.rar]}</em><span class="q">vale ${S.itemVal(id)} · ×${n}</span><span style="flex:1 1 100%">${CAP_TEXT}. Compre nos totens, ache nos selvagens ou negocie.</span>`
+    : it && it.pot ? `<b>${it.name}</b><em style="color:${RAR_COL[it.rar]}">${S.RARITIES[it.rar]}</em><span class="q">${n} clique${n === 1 ? '' : 's'}</span><span style="flex:1 1 100%">${potText(it)}. Arraste para um slot 5 a 8 da barra.</span>`
     : it ? `<b>${S.itemName(id)}</b><em style="color:${RAR_COL[it.rar]}">${S.RARITIES[it.rar]}</em>` +
     (it.type ? `<span class="tchip${typeInk(it.type)}" style="background:${typeColor(it.type)}">${it.type}</span>` : '<span class="tchip plain">Qualquer tipo</span>') + `<span class="q">nível ${lv}/${S.GEM_MAX_LV} · vale ${S.itemVal(id)} · ×${n}</span><span style="flex:1 1 100%">Joia: <em style="color:#d9ccff">${bonusText(S.itemBonus(id))}</em> · ${it.type ? 'só para o tipo ' + it.type : 'serve a qualquer criatura'}</span>`
     : Object.keys(my.items || {}).length ? 'Arraste uma joia para a janela de Joias (ou toque nela e depois no octógono).' : 'O baú está vazio. Derrote selvagens para encontrar pedras, cristais e gemas.';
 }
+const CAP_TEXT = 'Cada lançamento na mira de captura gasta 1';
 const potText = it => `Cada clique recupera ${Math.round(it.pot.pct * 100)}% da ${it.pot.stat === 'hp' ? 'vida' : 'energia'}`;
 const slotId = e => e.target.closest?.('.slot.has')?.dataset.id || null;
 $('baubtn').addEventListener('click', () => { $('baubtn').blur(); openBau(!bauOpen); });
@@ -3022,12 +3078,12 @@ function renderGems() {
   $('gemcount').textContent = S.SPECIES[sp].name;
   $('geminfo').innerHTML = (total ? `Bônus: <b>${total}</b>` : 'Nenhuma joia encaixada.') + '<br>' +
     (full ? `<em>Octógono completo: +${Math.round(S.GEM_SET * 100)}% em tudo.</em>` : `Arraste joias do Baú. Os 8 lugares acesos dão mais +${Math.round(S.GEM_SET * 100)}% em tudo.`);
-  $('gemtxt').textContent = total || 'nenhuma';
 }
 // Encaixa a joia no lugar dela (id) ou devolve ao Baú a que está no lugar slot (sem id).
 function equipGem(id, slot) {
   if (!me || me.dead) return;
   const it = S.itemOf(id);
+  if (it && it.cap) return log('Cristais de captura não são joias: abra a mira de captura para lançar.');
   if (it && it.pot) return log('Poções não são joias: arraste para um slot 5 a 8 da barra.');
   if (id && !S.canUse(id, me.species)) return log(`Só criaturas do tipo ${it.type} usam ${it.name}. Guarde para outra criatura ou para vender.`);
   if (id) slot = S.gemPlace(id);
@@ -3055,13 +3111,29 @@ function renderBar() {
     b.title = it ? `${it.name} (tecla ${i + 5}): ${potText(it).toLowerCase()}. Restam ${n} cliques. Botão direito tira do slot.` : `Slot ${i + 5}: arraste uma poção do Baú para cá.`;
     b.setAttribute('aria-label', it ? `${it.name}, ${n} cliques, tecla ${i + 5}` : `Slot ${i + 5} vazio`);
   });
+  renderPadPots();
+}
+// No toque há um botão por tipo de poção (vida e energia): usa a que estiver num slot da barra ou, na falta, a mais fraca que houver no Baú.
+function potFor(stat) {
+  const items = my.items || {}, ok = id => S.isPotion(id) && S.ITEMS[id].pot.stat === stat && items[id] > 0;
+  return (my.bar || []).find(ok) || Object.keys(S.POTIONS).filter(ok).sort((a, b) => S.ITEMS[a].pot.pct - S.ITEMS[b].pot.pct)[0] || null;
+}
+function renderPadPots() {
+  for (const b of document.querySelectorAll('.pbpot')) {
+    const stat = b.dataset.stat, id = potFor(stat), it = S.ITEMS[id || (stat === 'hp' ? 'pocao-vida' : 'pocao-energia')];
+    const n = Object.keys(S.POTIONS).reduce((a, k) => a + (S.ITEMS[k].pot.stat === stat ? (my.items || {})[k] | 0 : 0), 0);
+    b.classList.toggle('out', !id); b.innerHTML = itemIcon(it) + `<i>${n > 999 ? '999+' : n}</i>`;
+  }
 }
 function usePot(i) {
-  const id = (my.bar || [])[i]; if (!id || !me || me.dead) return;
+  const stat = typeof i === 'string' ? i : null, id = stat ? potFor(stat) : (my.bar || [])[i];
+  if (stat && !id && me && !me.dead) return log(`Você está sem poção de ${stat === 'hp' ? 'vida' : 'energia'}. Os totens vendem mais.`);
+  if (!id || !me || me.dead) return;
   if (!((my.items || {})[id] > 0)) return log(`Acabou a ${S.ITEMS[id].name}. Os totens vendem mais.`);
   const t = performance.now(); if (t - potT < S.POT_COOLDOWN) return; potT = t;
   sendMsg({ t: 'use', id });
 }
+for (const b of document.querySelectorAll('.pbpot')) b.addEventListener('pointerdown', e => { e.preventDefault(); usePot(b.dataset.stat); });
 $('useslots').addEventListener('click', e => { const b = e.target.closest('.uslot'); if (b) { b.blur(); usePot(+b.dataset.i); } });
 $('useslots').addEventListener('contextmenu', e => { const b = e.target.closest('.uslot'); if (!b) return; e.preventDefault(); if ((my.bar || [])[+b.dataset.i]) sendMsg({ t: 'bar', slot: +b.dataset.i, id: null }); });
 renderBar();
@@ -3069,7 +3141,7 @@ let shopFor = null;                                        // tipo do totem cuja
 function openShop(o) {
   shopFor = o ? o.T.type : null;
   $('shop').classList.toggle('show', !!shopFor); if (!shopFor) return;
-  $('shop').style.setProperty('--c', typeColor(shopFor)); $('shtitle').textContent = `Totem de ${shopFor} · Poções`;
+  $('shop').style.setProperty('--c', typeColor(shopFor)); $('shtitle').textContent = `Totem de ${shopFor} · Loja`;
   renderShop();
 }
 function renderShop() {
@@ -3077,7 +3149,7 @@ function renderShop() {
   const have = my.coins | 0;
   $('shcoins').textContent = '🪙 ' + have;
   $('shlist').innerHTML = S.SHOP.map(([id, n, cost], i) => { const it = S.ITEMS[id];
-    return `<div class="shrow"><span class="ic" style="--rc:${RAR_COL[it.rar]}">${itemIcon(it)}</span><div><b>${it.name} · ${n} cliques</b><span>${potText(it)} · você tem ${(my.items || {})[id] | 0}</span></div><button data-i="${i}"${have < cost ? ' disabled title="Moedas insuficientes"' : ''}>🪙 ${cost}</button></div>`; }).join('');
+    return `<div class="shrow"><span class="ic" style="--rc:${RAR_COL[it.rar]}">${itemIcon(it)}</span><div><b>${it.name} · ${n} ${it.cap ? 'unidades' : 'cliques'}</b><span>${it.cap ? CAP_TEXT : potText(it)} · você tem ${(my.items || {})[id] | 0}</span></div><button data-i="${i}"${have < cost ? ' disabled title="Moedas insuficientes"' : ''}>🪙 ${cost}</button></div>`; }).join('');
 }
 $('shlist').addEventListener('click', e => { const b = e.target.closest('button'); if (b && shopFor) sendMsg({ t: 'buy', totem: shopFor, i: +b.dataset.i }); });
 $('shclose').addEventListener('click', () => openShop(null));
@@ -3178,7 +3250,7 @@ function renderChat() {
     el.appendChild(d);
   }
   el.scrollTop = el.scrollHeight;
-  $('chatbtn').textContent = mk.mine ? 'Meu anúncio no mercado' : '＋ Abrir negociação';
+  $('chatbtn').textContent = mk.mine ? 'Meu anúncio no mercado' : '＋ Abrir negociação'; $('chatbtn').title = mk.mine ? 'Meu anúncio no mercado' : 'Abrir negociação'; $('chatbtn').classList.toggle('mine', !!mk.mine);
 }
 // O que está à venda, com os detalhes: item (raridade, tipo, nível, bônus) ou criatura (nível, atributos já com as joias, joias encaixadas).
 function saleHtml(s) {
@@ -3192,8 +3264,8 @@ function saleHtml(s) {
   }
   const it = S.itemOf(s.key), lv = S.parseKey(s.key).lv;
   return `<div class="mksale"><div class="slot has" style="--rc:${RAR_COL[it.rar]}">${itemIcon(it)}${lv ? `<u>+${lv}</u>` : ''}<i>${s.n}</i></div><div><h4>${escH(S.itemName(s.key))}</h4>` +
-    (it.pot ? '' : it.type ? `<span class="tchip${typeInk(it.type)}" style="background:${typeColor(it.type)}">${it.type}</span>` : '<span class="tchip plain">Qualquer tipo</span>') +
-    `<dl><dt>Raridade</dt><dd style="color:${RAR_COL[it.rar]}">${S.RARITIES[it.rar]}</dd>` + (it.pot ? `<dt>Cliques</dt><dd>${s.n}</dd><dt>Efeito</dt><dd>${potText(it)}</dd>`
+    (it.pot || it.cap ? '' : it.type ? `<span class="tchip${typeInk(it.type)}" style="background:${typeColor(it.type)}">${it.type}</span>` : '<span class="tchip plain">Qualquer tipo</span>') +
+    `<dl><dt>Raridade</dt><dd style="color:${RAR_COL[it.rar]}">${S.RARITIES[it.rar]}</dd>` + (it.cap ? `<dt>Quantidade</dt><dd>${s.n}</dd><dt>Uso</dt><dd>${CAP_TEXT}</dd>` : it.pot ? `<dt>Cliques</dt><dd>${s.n}</dd><dt>Efeito</dt><dd>${potText(it)}</dd>`
       : `<dt>Quantidade</dt><dd>${s.n}</dd><dt>Nível</dt><dd>${lv} de ${S.GEM_MAX_LV}</dd><dt>Bônus</dt><dd style="color:#d9ccff">${bonusText(S.itemBonus(s.key))}</dd>`) + `</dl></div></div>`;
 }
 const saleLabel = s => s.kind === 'mon' ? `${S.SPECIES[S.resolve(s.mon.id, s.mon.level)].name} nível ${s.mon.level}` : (s.n > 1 ? s.n + '× ' : '') + S.itemName(s.key);
@@ -3269,7 +3341,7 @@ function rfSlot(key) {                                     // o slot do totem: c
 }
 function askRefine(key, o) {
   const k = S.parseKey(key); if (!k || !o || !me || me.dead) return;
-  if (k.it.pot) return log('Poções não podem ser refinadas.');
+  if (k.it.pot || k.it.cap) return log(k.it.cap ? 'Cristais de captura não podem ser refinados.' : 'Poções não podem ser refinadas.');
   if (!S.totemTakes(o.T, key)) return log(`O Totem de ${o.T.type} refina joias do tipo ${o.T.type} e joias de qualquer tipo. ${k.it.name} é do tipo ${k.it.type}: procure o totem dela.`);
   if (k.lv >= S.GEM_MAX_LV) return log(`${S.itemName(key)} já está no nível máximo.`);
   const to = S.keyOf(k.id, k.lv + 1), cost = S.refineCost(k.lv), have = my.coins | 0, short = have < cost;
@@ -3409,7 +3481,7 @@ const mkEl = (id, html = '') => { const d = document.createElement('div'); d.id 
   #pmenu .pmo { display: flex; flex-direction: column; gap: 5px; padding: 8px; } #pmenu .pmo button { margin: 0; text-align: left; } #pmenu button:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
   body.touch #pmenu { bottom: auto; top: 54px; }
   #invite { left: 50%; top: 96px; transform: translateX(-50%); text-align: center; border-color: #ffd76a; }
-  #grp { left: 16px; top: 214px; } body.touch #grp { top: 120px; left: 8px; }
+  #grp { left: 16px; top: 100px; } body.touch #grp { top: 64px; left: 8px; }
   #duelhud { left: 50%; top: 64px; transform: translateX(-50%); font-weight: 700; border-color: #ff8a6a; white-space: nowrap; }
   #pmenu button, #invite button, #grp button, #duelhud button { all: unset; cursor: pointer; margin: 4px 3px 0; padding: 6px 11px; border-radius: 9px; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.35); font-size: 13px; }
   #pmenu button:hover, #invite button:hover, #grp button:hover { background: rgba(255,255,255,.28); }
@@ -3738,7 +3810,7 @@ function update(dt, t) {
   const cg = height(camera.position.x, camera.position.z);
   const camUnder = !AR.lava && camera.position.y < WATER_Y && cg < WATER_Y, alt = Math.max(0, camera.position.y - Math.max(cg, WATER_Y) - 10);
   if (view) { scene.fog.color.set(view === 'tunnel' ? 0x120c08 : S.CAVE_BIOMES[view].fog); scene.fog.near = view === 'tunnel' ? 0.5 : 5; scene.fog.far = view === 'tunnel' ? 20 : 90; }
-  else if (camUnder) { scene.fog.color.set(AR.water).multiplyScalar(0.55); scene.fog.near = 1; scene.fog.far = 36; }
+  else if (camUnder) { scene.fog.color.set(AR.water).multiplyScalar(0.72); scene.fog.near = 12; scene.fog.far = perf.far + 20; }      // debaixo d'água enxerga-se até onde as criaturas aparecem: dá para caçar e ver adversários de longe
   else { scene.fog.color.set(AR.sky); scene.fog.near = AR.fog[0] + alt * 1.5; scene.fog.far = Math.min(AR.fog[1] + alt * 3.2, chunkSys ? chunkSys.reach() : 400); }
   scene.background.copy(scene.fog.color);
   hemi.userData.base ??= hemi.intensity;
@@ -3955,7 +4027,7 @@ const ONB = TOUCH ? [
   ['👆', 'Olhar e mirar', 'Arraste o dedo na tela para girar a câmera. <b>Pinça</b> com dois dedos aproxima e afasta. Toque num monstro para <b>travar a mira</b> nele.'],
   ['⚔️', 'Habilidades e mira', 'Os quatro botões da direita são as <b>habilidades</b> (liberam conforme o nível). Com a mira <b>travada</b> num monstro, os golpes saem na direção dele, mas você continua livre para se mover; toque fora para soltar. <b>🛡</b> é a defesa.'],
   ['⚔', 'Direcional de ação', 'No direcional da direita: <b>toque</b> dá o ataque básico (fraco e barato; segurar repete). Arraste <b>para cima</b> para pular, decolar e subir; <b>para baixo</b> para descer, mergulhar ou cavar, conforme a criatura.'],
-  ['◆', 'Capturar', 'Toque em <b>◆</b> para abrir a mira e toque no monstro para lançar o cristal. Selvagens fracos são mais fáceis de capturar.'],
+  ['◆', 'Capturar', 'Toque no <b>cristal</b>, no centro de baixo da tela, para abrir a mira e toque no monstro para lançar o cristal. Selvagens fracos são mais fáceis de capturar.'],
   ['🍒', 'Energia e vidas', 'A energia só volta <b>comendo</b>: frutinhas nas árvores, cogumelos no chão. Ser derrotado custa 1 vida. Em <b>🔊</b> ficam volume, zoom e a transparência dos controles.'],
 ] : [
   ['⌨️', 'Mover', '<kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> movem, <kbd>Shift</kbd> corre e <kbd>Espaço</kbd> pula.'],
@@ -3963,7 +4035,7 @@ const ONB = TOUCH ? [
   ['⚔️', 'Atacar e defender', '<kbd>F</kbd> é o ataque básico (fraco e barato, sem recarga). <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd><kbd>4</kbd> são as habilidades. <kbd>K</kbd> é a defesa. Com a mira travada os golpes saem na direção do alvo, mas o movimento continua livre.'],
   ['🪽', 'Subir e descer', '<kbd>Espaço</kbd>/<kbd>E</kbd> sobem e decolam (voadores). <kbd>Q</kbd> desce, mergulha, entra em túnel e cava (só escavadores). Voando ou nadando, mire para baixo e avance para mergulhar.'],
   ['◆', 'Capturar', '<kbd>C</kbd> abre a mira de captura; clique para lançar o cristal (com a mira aberta, o botão direito gira a câmera).'],
-  ['🍒', 'Energia e vidas', 'A energia só volta <b>comendo</b>: frutinhas nas árvores, cogumelos no chão. Ser derrotado custa 1 vida. <kbd>B</kbd> abre o Bestiário, <kbd>M</kbd> o mapa do que você já desbravou (no celular, toque no minimapa) e <kbd>Esc</kbd> o menu; clique no nome da criatura para trocar.'],
+  ['🍒', 'Energia e vidas', 'A energia só volta <b>comendo</b>: frutinhas nas árvores, cogumelos no chão. Ser derrotado custa 1 vida. <kbd>B</kbd> abre o Bestiário, <kbd>M</kbd> o mapa do que você já desbravou (no celular, toque no minimapa) e <kbd>Esc</kbd> o menu; clique na foto da criatura para trocar.'],
 ];
 let onbI = 0;
 function showOnb(i) {

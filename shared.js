@@ -300,6 +300,8 @@
   // nas galerias de pedra, ~2 min; nos biomas escondidos (fungal, cristal, magma) há ar à vontade.
   const airUse = (hab, medium, x, z) => medium === 'cave' ? (hab === 'burrow' || caveBiome(x, z) !== 'rock' ? 0 : 0.2) : needsAir(hab, medium) ? (medium === 'earth' ? 0.4 : 1) : 0;
   const AIR = { max: 100, drain: 4, regen: 30, hurt: 0.08 };   // ~25 s de fôlego; sem ar, perde 8% da vida por segundo
+  const SEA = LAKES[LAKES.length - 1];                 // o mar: [x, z, raio, profundidade]
+  const seaDist = (x, z) => Math.hypot(fold(x) - SEA[0], fold(z) - SEA[1]), inSea = (x, z) => seaDist(x, z) < SEA[2];      // distância ao centro do mar · está no mar?
   const AQ_DEPTH = 1.1;                                // um peixe só entra onde a água tem pelo menos esta profundidade
   // Ponto dentro d'água perto de (x, z). Com strict, devolve null se não houver água no raio; sem, cai no lago principal.
   function findWater(a, x, z, R = 140, strict = false) {
@@ -592,9 +594,22 @@
     'pocao-energia-suprema': { name: 'Poção de Energia Suprema', stat: 'energy', pct: 1, rar: 'rare', val: 4, col: 0x3f8fe8 },
   };
   for (const [id, p] of Object.entries(POTIONS)) ITEMS[id] = { name: p.name, shape: 'potion', rar: p.rar, val: p.val, col: p.col, bonus: {}, pot: { stat: p.stat, pct: p.pct } };
-  // O que os totens vendem: [poção, cliques do pote, preço em moedas]. O pote maior traz a poção mais forte.
+  // ---------- cristal de captura: o item que se lança para capturar um selvagem ----------
+  // Cada arremesso gasta 1 (acerte ou não). Fica no Baú como qualquer item: os totens vendem em pacotes (SHOP), os selvagens deixam cair
+  // alguns (CAP_DROP) e pode ser negociado com outro jogador ou anunciado no mercado. Conta nova (e conta de antes de o item existir) ganha CAP_START.
+  const CAP_ITEM = 'cristal-captura', CAP_START = 10;
+  ITEMS[CAP_ITEM] = { name: 'Cristal de Captura', shape: 'capture', rar: 'common', val: 10, col: 0x2ad4c0, bonus: {}, cap: true };
+  const CAP_DROP = { chance: lv => lv <= 15 ? 0.30 : lv <= 20 ? 0.20 : 0.12, sizes: [[1, 60], [2, 30], [3, 10]] };
+  function crystalRoll(level, r = Math.random) {
+    if (r() >= CAP_DROP.chance(level)) return [];
+    let k = r() * CAP_DROP.sizes.reduce((a, s) => a + s[1], 0);
+    for (const [n, w] of CAP_DROP.sizes) if ((k -= w) < 0) return [[CAP_ITEM, n]];
+    return [[CAP_ITEM, 1]];
+  }
+  // O que os totens vendem: [item, quantidade (cliques do pote ou cristais do pacote), preço em moedas]. O pote maior traz a poção mais forte; o pacote maior de cristais sai mais barato por unidade.
   const SHOP = [['pocao-vida', 100, 150], ['pocao-vida-maior', 200, 500], ['pocao-vida-suprema', 600, 2500],
-                ['pocao-energia', 100, 150], ['pocao-energia-maior', 200, 500], ['pocao-energia-suprema', 600, 2500]];
+                ['pocao-energia', 100, 150], ['pocao-energia-maior', 200, 500], ['pocao-energia-suprema', 600, 2500],
+                [CAP_ITEM, 10, 150], [CAP_ITEM, 30, 400], [CAP_ITEM, 100, 1200]];
   // Potes pequenos que os selvagens deixam cair (da poção simples, vida ou energia): a chance depende do nível de quem derrotou.
   // É generosa até o nível 15 (no começo todos precisam de ajuda), cai um pouco até o 20 e depois fica menor, e assim se mantém.
   const POT_DROP = { chance: lv => lv <= 15 ? 0.35 : lv <= 20 ? 0.22 : 0.12, sizes: [[6, 60], [10, 30], [18, 10]] };
@@ -615,7 +630,7 @@
   function parseKey(key) {
     if (typeof key !== 'string') return null;
     const i = key.indexOf('+'), id = i < 0 ? key : key.slice(0, i), lv = i < 0 ? 0 : Number(key.slice(i + 1));
-    return Object.hasOwn(ITEMS, id) && Number.isInteger(lv) && lv >= 0 && lv <= GEM_MAX_LV && (!lv || !ITEMS[id].pot) && key === keyOf(id, lv) ? { id, lv, it: ITEMS[id] } : null;
+    return Object.hasOwn(ITEMS, id) && Number.isInteger(lv) && lv >= 0 && lv <= GEM_MAX_LV && (!lv || !(ITEMS[id].pot || ITEMS[id].cap)) && key === keyOf(id, lv) ? { id, lv, it: ITEMS[id] } : null;
   }
   const isItem = key => !!parseKey(key);
   const isPotion = key => { const k = parseKey(key); return !!k && !!k.it.pot; };      // poção: não é joia (não encaixa no octógono nem se refina)
@@ -623,10 +638,10 @@
   const itemName = key => { const k = parseKey(key); return k ? k.it.name + (k.lv ? ' +' + k.lv : '') : '?'; };
   const itemBonus = key => { const k = parseKey(key), b = {}; if (k) for (const s of Object.keys(k.it.bonus)) b[s] = Math.round(k.it.bonus[s] * (1 + LV_BONUS * k.lv) * 10000) / 10000; return b; };
   const itemVal = key => { const k = parseKey(key); return k ? Math.round(k.it.val * (1 + 0.5 * k.lv)) : 0; };
-  const gemKind = key => { const k = parseKey(key); return !k || k.it.pot ? null : !k.it.type ? k.id : k.it.shape === 'gem' ? 'gem' : k.it.shape === 'cut' ? 'cut' : 'raw'; };      // universal: o próprio item; de tipo: bruto, gema ou lapidada
+  const gemKind = key => { const k = parseKey(key); return !k || k.it.pot || k.it.cap ? null : !k.it.type ? k.id : k.it.shape === 'gem' ? 'gem' : k.it.shape === 'cut' ? 'cut' : 'raw'; };      // universal: o próprio item; de tipo: bruto, gema ou lapidada
   const gemFits = (slot, id) => { const k = gemKind(id), p = GEM_PLACES[slot]; return !!k && p === k; };
   const gemPlace = id => GEM_PLACES.indexOf(gemKind(id));      // o lugar de uma joia no octógono (-1 se não for joia)
-  const canUse = (key, spId) => { const it = itemOf(key), sp = SPECIES[spId]; if (it && it.pot) return false; return !!it && !!sp && (!it.type || (sp.types || [sp.type]).includes(it.type)); };
+  const canUse = (key, spId) => { const it = itemOf(key), sp = SPECIES[spId]; if (it && (it.pot || it.cap)) return false; return !!it && !!sp && (!it.type || (sp.types || [sp.type]).includes(it.type)); };
   function cleanGems(g) {
     const out = Array(GEM_SLOTS).fill(null);
     if (!Array.isArray(g)) return out;
@@ -743,7 +758,7 @@
   const totemNear = (x, y, z) => TOTEMS().find(t => Math.hypot(t.x - x, t.z - z) <= TOTEM_RANGE && Math.abs(t.y - y) <= 8) || null;
   const totemTakes = (t, key) => { const it = itemOf(key); return !!it && !it.pot && (!it.type || it.type === t.type); };
 
-  const F = { BEACON, beaconOn, POTIONS, SHOP, POT_DROP, BAR_SLOTS, POT_COOLDOWN, potionRoll, isPotion, GEM_MAX_LV, LV_BONUS, refineCost, keyOf, parseKey, isItem, itemOf, itemName, itemBonus, itemVal, TOTEMS, TOTEM_RANGE, totemNear, totemTakes, ITEMS, TYPE_ITEMS, RARITIES, ITEM_MAX, LOOT, lootRoll, STATS, GEM_SLOTS, GEM_PLACES, GEM_PLACE_NAMES, GEM_SET, gemKind, gemFits, gemPlace, canUse, cleanGems, gemBonus, WORLD, LIMIT, SPAWN, MAX_LIVES, ARENAS, BATTLE, OPEN, limitOf, biomeW, biomeAt, setArena, waterY, heightA, groundYA, arenaMult, flora, floraChunk, CHUNK, FOOD, FRUIT_TREES, lerp, smooth, height, groundY,
+  const F = { SEA, seaDist, inSea, BEACON, beaconOn, POTIONS, CAP_ITEM, CAP_START, CAP_DROP, crystalRoll, SHOP, POT_DROP, BAR_SLOTS, POT_COOLDOWN, potionRoll, isPotion, GEM_MAX_LV, LV_BONUS, refineCost, keyOf, parseKey, isItem, itemOf, itemName, itemBonus, itemVal, TOTEMS, TOTEM_RANGE, totemNear, totemTakes, ITEMS, TYPE_ITEMS, RARITIES, ITEM_MAX, LOOT, lootRoll, STATS, GEM_SLOTS, GEM_PLACES, GEM_PLACE_NAMES, GEM_SET, gemKind, gemFits, gemPlace, canUse, cleanGems, gemBonus, WORLD, LIMIT, SPAWN, MAX_LIVES, ARENAS, BATTLE, OPEN, limitOf, biomeW, biomeAt, setArena, waterY, heightA, groundYA, arenaMult, flora, floraChunk, CHUNK, FOOD, FRUIT_TREES, lerp, smooth, height, groundY,
               BASIC, battleBonus, battlePerks, SPECIES, STARTERS, FIRST, LIBRARY, RECORDS, PENDING, register, HABITATS, RARITY, LAIR, lairOf, LEGENDS, ZONES, RELIEFS, reliefAt, homesOf, heightOfSize, envOf, zoneFit, typeMultSp, fbm, habitatOf, swims, flies, ceilOf, mediumAt, needsAir, airUse, AIR, sheetAt, lastSheet: () => lastSheet, ashBand, VOLCANO, volcanoNear, RIVER, LAKES, CAVE, CAVE_BIOMES, caveFloor, caveHead, caveBiome, caveSpace, caveMouth, MOUTH_CELL, AQ_DEPTH, findWater, SLOTS, MOVES, typeMult, maxHp, xpNeed, resolve, catchChance, rootOf, minLevel };
   root.FERALIS = F;
   if (typeof module !== 'undefined' && module.exports) module.exports = F;
