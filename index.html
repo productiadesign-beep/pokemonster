@@ -2563,7 +2563,7 @@ let meDeep = false;                                    // a sua criatura está n
 class Ent {
   constructor(d, kind) {
     Object.assign(this, { id: d.id, kind, name: d.name || '', x: d.x, z: d.z, f: d.f || 0, hp: d.hp, maxHp: d.maxHp,
-      level: d.level, dead: !!d.dead, fierce: !!d.fz, def: false, speed: 0, air: false, species: null, inst: null, tok: 0, spawnT: 9, deadT: 0, gone: false });
+      level: d.level, dead: !!d.dead, fierce: !!d.fz, legend: !!d.lg, def: false, speed: 0, air: false, species: null, inst: null, tok: 0, spawnT: 9, deadT: 0, gone: false });
     this.y = d.y ?? groundY(d.x, d.z);
     this.tx = this.x; this.tz = this.z; this.ty = this.y; this.tf = this.f;
     this.group = new THREE.Group(); scene.add(this.group);
@@ -3082,7 +3082,7 @@ const handlers = {
   wspawn(m) {
     const e = ents.get(m.w.id);
     if (!e) return void ents.set(m.w.id, new Ent(m.w, m.w.r ? 'rival' : 'wild'));
-    e.fierce = !!m.w.fz; e.setSpecies(m.w.sp, false); e.revive(m.w);
+    e.fierce = !!m.w.fz; e.legend = !!m.w.lg; e.setSpecies(m.w.sp, false); e.revive(m.w);
   },
   prespawn(m) {
     const e = ents.get(m.id); if (!e) return;
@@ -3326,7 +3326,7 @@ function updateAim() {
   }
   reticle.classList.toggle('lock', !!hoverWild);
   retInfo.textContent = hoverWild
-    ? `${hoverWild.label} Nv.${hoverWild.level} · chance ${Math.round(S.catchChance(hoverWild.hp, hoverWild.maxHp, hoverWild.level) * 100)}%` : '';
+    ? `${hoverWild.label} Nv.${hoverWild.level} · chance ${Math.round(S.catchChance(hoverWild.hp, hoverWild.maxHp, hoverWild.level, hoverWild.legend, (me || hoverWild).level) * 100)}%${hoverWild.legend ? ' (lendário)' : me && hoverWild.level > me.level ? ' (mais forte que você)' : ''}` : '';
 }
 function throwCrystal() {
   const t = performance.now();

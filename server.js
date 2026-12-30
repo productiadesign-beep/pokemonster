@@ -1581,7 +1581,7 @@ wss.on('connection', ws => {
       if (!w || w.kind !== 'wild' || w.dead || w.held || p.dead || !(p.capUntil > t)) return;
       if (Math.hypot(w.x - p.x, w.z - p.z) > 28) return;
       p.capUntil = 0; w.held = true;
-      const chance = S.catchChance(w.hp, w.maxHp, w.level, w.legend);
+      const chance = S.catchChance(w.hp, w.maxHp, w.level, w.legend, p.level);
       broadcastA(arena, { t: 'capstart', tgt: w.id, by: p.id });
       setTimeout(() => {
         w.held = false;

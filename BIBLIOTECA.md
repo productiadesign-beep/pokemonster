@@ -107,6 +107,19 @@ O **ambiente** (`envOf`) multiplica a capacidade de luta — o dano causado e, i
 
 O valor aparece no topo da tela ("Ambiente: −28% de força (clima hostil, fora da região de origem)"). A velocidade da ficha muda o passo da criatura (0,8× a 1,3×) e a experiência base muda o XP que ela rende.
 
+## Captura
+
+A chance de um cristal segurar um selvagem comum sai de `catchChance` (`shared.js`, constantes em `CATCH`) e fica sempre entre 5% e 95%:
+
+`15% + 75% × (vida que falta) − 0,5% × (nível do selvagem − 1) − 2% × (níveis do selvagem acima da criatura de quem lança)`
+
+- A vida é o que mais pesa: enfraquecer antes de lançar vale em qualquer nível.
+- Selvagem do mesmo nível do jogador, ou mais fraco, não sofre o desconto relativo. Dez níveis acima, perde 20 pontos.
+- O servidor sorteia com o nível da criatura em campo (`capture`, `server.js`) e a mira mostra a mesma conta, com o motivo quando há desconto ("mais forte que você").
+- Lendários e míticos usam a curva própria descrita abaixo, que não olha o nível.
+
+As tabelas de referência estão em `test/catch.test.js` (`npm test`).
+
 ## Lendários e míticos
 
 Registros com `rarity: 'legendary'` ou `'mythical'` (coluna `raridade` da planilha: Lendário, Mítico ou vazio) ficam fora do jogo comum: não entram nos pools das arenas, não são criaturas iniciais e não nascem como selvagens comuns.

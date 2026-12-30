@@ -516,8 +516,13 @@
     return sp;
   }
 
-  // Captura: quanto menos vida o selvagem tem, maior a chance; nível alto dificulta.
-  const catchChance = (hp, maxHp, level, legend) => legend ? Math.min(0.3, Math.max(0.02, 0.32 * (1 - hp / maxHp) - 0.02)) : Math.min(0.95, Math.max(0.05, 0.15 + 0.75 * (1 - hp / maxHp) - 0.04 * (level - 1)));
+  // Captura: quanto menos vida o selvagem tem, maior a chance. O nível pesa de dois jeitos (CATCH): um desconto pequeno por
+  // nível do selvagem e outro, maior, só pelos níveis que ele tem acima da criatura de quem lança (vs). Sem vs, vale o próprio
+  // nível do selvagem (nenhum desconto relativo). Lendários têm curva própria, que não olha o nível.
+  const CATCH = { base: 0.15, hp: 0.75, perLevel: 0.005, perLevelAbove: 0.02, min: 0.05, max: 0.95 };
+  const catchChance = (hp, maxHp, level, legend, vs = level) => legend
+    ? Math.min(0.3, Math.max(0.02, 0.32 * (1 - hp / maxHp) - 0.02))
+    : Math.min(CATCH.max, Math.max(CATCH.min, CATCH.base + CATCH.hp * (1 - hp / maxHp) - CATCH.perLevel * (level - 1) - CATCH.perLevelAbove * Math.max(0, level - vs)));
   const ROOT = {};                                   // forma evoluída -> forma básica da mesma linha
   for (const id of Object.keys(SPECIES)) { let sp = id; while (SPECIES[sp].evolves) { sp = SPECIES[sp].evolves; ROOT[sp] = ROOT[id] || id; } }
   const rootOf = sp => ROOT[sp] || sp;
@@ -773,7 +778,7 @@
   const totemTakes = (t, key) => { const it = itemOf(key); return !!it && !it.pot && !it.tool && (!it.type || it.type === t.type); };
 
   const F = { SEA, seaDist, inSea, BEACON, beaconOn, POTIONS, CAP_ITEM, CAP_START, CAP_DROP, crystalRoll, SHOP, POT_DROP, BAR_SLOTS, POT_COOLDOWN, potionRoll, BUFF_MAX, BUFF_DROP, buffRoll, isPotion, GEM_MAX_LV, LV_BONUS, refineCost, keyOf, parseKey, isItem, itemOf, itemName, itemBonus, itemVal, TOTEMS, TOTEM_RANGE, totemNear, totemTakes, ITEMS, TYPE_ITEMS, RARITIES, ITEM_MAX, LOOT, lootRoll, STATS, GEM_SLOTS, GEM_PLACES, GEM_PLACE_NAMES, GEM_SET, gemKind, gemFits, gemPlace, canUse, cleanGems, gemBonus, WORLD, LIMIT, SPAWN, MAX_LIVES, ARENAS, BATTLE, OPEN, limitOf, biomeW, biomeAt, setArena, waterY, heightA, groundYA, arenaMult, flora, floraChunk, CHUNK, FOOD, FRUIT_TREES, lerp, smooth, height, groundY,
-              BASIC, battleBonus, battlePerks, SPECIES, STARTERS, FIRST, LIBRARY, RECORDS, PENDING, register, HABITATS, RARITY, LAIR, lairOf, LEGENDS, ZONES, RELIEFS, reliefAt, homesOf, heightOfSize, envOf, zoneFit, typeMultSp, fbm, habitatOf, swims, flies, ceilOf, mediumAt, needsAir, airUse, AIR, sheetAt, lastSheet: () => lastSheet, ashBand, VOLCANO, volcanoNear, RIVER, LAKES, CAVE, CAVE_BIOMES, caveFloor, caveHead, caveBiome, caveSpace, caveMouth, MOUTH_CELL, AQ_DEPTH, findWater, SLOTS, MOVES, typeMult, maxHp, xpNeed, resolve, catchChance, rootOf, minLevel };
+              BASIC, battleBonus, battlePerks, SPECIES, STARTERS, FIRST, LIBRARY, RECORDS, PENDING, register, HABITATS, RARITY, LAIR, lairOf, LEGENDS, ZONES, RELIEFS, reliefAt, homesOf, heightOfSize, envOf, zoneFit, typeMultSp, fbm, habitatOf, swims, flies, ceilOf, mediumAt, needsAir, airUse, AIR, sheetAt, lastSheet: () => lastSheet, ashBand, VOLCANO, volcanoNear, RIVER, LAKES, CAVE, CAVE_BIOMES, caveFloor, caveHead, caveBiome, caveSpace, caveMouth, MOUTH_CELL, AQ_DEPTH, findWater, SLOTS, MOVES, typeMult, maxHp, xpNeed, resolve, CATCH, catchChance, rootOf, minLevel };
   root.FERALIS = F;
   if (typeof module !== 'undefined' && module.exports) module.exports = F;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
