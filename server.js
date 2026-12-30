@@ -402,7 +402,7 @@ function tickLegends(t) {
 
 // O que só existe no Mundo Aberto e o cliente precisa conhecer: os covis (para desenhar rastros e contar rumores) e os túneis já cavados.
 const TOTEM_LIST = S.TOTEMS();      // calculada uma vez, ao subir (os lugares são sempre os mesmos)
-const openExtras = a => a === OPEN ? { totems: TOTEM_LIST, lairs: lairs.map(L => [L.id, Math.round(L.x), Math.round(L.z)]), tun: tunnels } : {};
+const openExtras = a => a === OPEN ? { totems: TOTEM_LIST, lairs: lairs.map(L => [L.id, Math.round(L.x), Math.round(L.z)]), tun: tunnels, npcs: Q.NPCS } : {};
 
 // ---------- comida (energia) ----------
 const FRUITS_PER_ARENA = 10, MUSHROOMS_PER_ARENA = 14;
@@ -471,7 +471,7 @@ function persist(p) {
   // lugar onde o jogador está no Mundo Aberto: ao voltar ao jogo ele reaparece ali (derrotado, volta ao acampamento)
   if (p.arena === OPEN && !p.dead && num(p.x) && num(p.z)) p.openPos = { x: r1(p.x), z: r1(p.z), y: r1(p.y || 0), f: r2(p.f || 0) };
   else if (p.arena === OPEN && p.dead) p.openPos = null;
-  saved[p.name] = { base: p.base, mons: p.mons, dex: p.dex, arena: battleOf(p), lives: p.lives, titles: p.titles || 0, coins: p.coins | 0, items: p.items || {}, cap0: 1, sale: p.sale ? { ...p.sale, sid: undefined } : undefined, saleAt: p.saleAt || undefined, bar: p.bar && p.bar.some(Boolean) ? p.bar : undefined, heat: p.heat && Object.keys(p.heat).length ? p.heat : undefined, st: p.st, avatar: p.avatar, created: p.created, pos: p.openPos || null, uid: p.uid || undefined }; save();
+  saved[p.name] = { base: p.base, mons: p.mons, dex: p.dex, arena: battleOf(p), lives: p.lives, titles: p.titles || 0, coins: p.coins | 0, items: p.items || {}, cap0: 1, sale: p.sale ? { ...p.sale, sid: undefined } : undefined, saleAt: p.saleAt || undefined, bar: p.bar && p.bar.some(Boolean) ? p.bar : undefined, buffs: (b => Object.keys(b).length ? b : undefined)(buffsLeft(p)), heat: p.heat && Object.keys(p.heat).length ? p.heat : undefined, st: p.st, avatar: p.avatar, created: p.created, pos: p.openPos || null, uid: p.uid || undefined, q: Q.save(p), stall: stalls.get(p.name) || undefined, kit: p.kit || undefined }; save();
 }
 function markDex(p, sp, st) {
   if ((p.dex[sp] || 0) >= st) return;
@@ -688,7 +688,7 @@ function damage(src, tgt, power) {
   if (src.kind === 'rival') power *= 0.75;                     // rivais batem um pouco mais fraco que jogadores
   const a = S.SPECIES[src.sp], d = S.SPECIES[tgt.sp];
   const sk = src.kind === 'player' ? S.battlePerks(src.bx) : null, tk = tgt.kind === 'player' ? S.battlePerks(tgt.bx) : null;      // experiência de batalha
-  const atk = a.atk * (1 + 0.12 * (src.level - 1)) * (1 + (sk ? sk.atk : 0)) * (1 + gemsOf(src).atk);
+  const atk = a.atk * (1 + 0.12 * (src.level - 1)) * (1 + (sk ? sk.atk : 0)) * (1 + gemsOf(src).atk) * (sk && buffOn(src, 'atk') ? 1.5 : 1);      // Poção do Trovão: +50% de força
   const def = d.def * (1 + 0.10 * (tgt.level - 1)) * (1 + gemsOf(tgt).def);
   // ambiente: quem está fora do seu clima, região ou meio bate mais fraco e apanha mais; em casa é o contrário
   const eff = S.typeMultSp(a.type, tgt.sp), am = S.envOf(src.sp, src.arena, src.x, src.y || 0, src.z).m, dm = S.envOf(tgt.sp, tgt.arena, tgt.x, tgt.y || 0, tgt.z).m;
@@ -720,7 +720,7 @@ function kill(tgt, by) {
   broadcastA(tgt.arena, { t: 'die', tgt: tgt.id, by: by.id });
   if (tgt.kind === 'wild') {
     tgt.respawnAt = now() + 8000;
-    if (by.kind === 'player') { by.st.kills++; shareXp(by, Math.round((10 + 6 * tgt.level) * S.SPECIES[tgt.sp].xpk)); giveCoins(by, coinDrop(tgt), tgt); giveLoot(by, [...S.lootRoll(tgt.sp, tgt.level, tgt.legend, S.SPECIES[by.sp].types), ...S.potionRoll(by.level), ...S.crystalRoll(by.level)], tgt); }
+    if (by.kind === 'player') { by.st.kills++; shareXp(by, Math.round((10 + 6 * tgt.level) * S.SPECIES[tgt.sp].xpk)); giveCoins(by, coinDrop(tgt), tgt); giveLoot(by, [...S.lootRoll(tgt.sp, tgt.level, tgt.legend, S.SPECIES[by.sp].types), ...S.buffRoll(tgt.sp, tgt.legend), ...S.potionRoll(by.level), ...S.crystalRoll(by.level)], tgt); Q.onKill(by, tgt); }
   } else if (tgt.kind === 'rival') {
     by.ko = (by.ko || 0) + 1;
     if (by.kind === 'player') { by.st.kills++; shareXp(by, 12 + 5 * tgt.level); }
@@ -753,9 +753,13 @@ function cleanItems(src) {
 function giveLoot(p, list, from) {
   if (!players.has(p.id) || !list.length) return;
   for (const [id, n] of list) p.items[id] = Math.min(S.ITEM_MAX, (p.items[id] | 0) + n);
+  if (list.some(g => g[0] === STALL.item)) p.kit = true;      // já recebeu a Bancada de Vendas
   persist(p);
   send(p.ws, { t: 'loot', got: list, items: p.items, from: from ? from.id : null });
 }
+
+// ---------- missões: uma por nível, passadas pelos NPCs do Mundo Aberto (ver quests.js) ----------
+const Q = require('./quests.js')(S, { send, players, giveXp, giveLoot, persist });
 
 // ---------- poções: loja dos totens, slots da barra e uso ----------
 // p.bar = as poções postas nos slots 5 a 8 da barra (da conta, como o Baú). Usar gasta 1 clique do Baú e recupera a fração da poção.
@@ -779,10 +783,18 @@ function setBar(p, m) {                                    // põe uma poção n
   p.bar[i] = id; persist(p);
   send(p.ws, { t: 'bar', bar: p.bar });
 }
+// p.buffs = { atk, speed }: até quando (now()) vale cada efeito temporário. Na conta fica o tempo que resta, então só o tempo de jogo conta.
+const loadBuffs = b => { const o = {}, t = now(); for (const k of ['atk', 'speed']) { const ms = b && +b[k]; if (ms > 1000) o[k] = t + Math.min(S.BUFF_MAX, ms); } return o; };
+const buffsLeft = p => { const o = {}, t = now(); for (const k in p.buffs || {}) if (p.buffs[k] > t) o[k] = p.buffs[k] - t; return o; };
+const buffOn = (p, k) => !!p.buffs && p.buffs[k] > now();
 function usePotion(p, m) {                                 // um clique de poção
   const id = String(m.id), it = S.isPotion(id) ? S.ITEMS[id] : null, t = now();
   if (!it || p.dead || !(p.items[id] > 0) || t - (p.lastPot || 0) < S.POT_COOLDOWN) return;
-  if (it.pot.stat === 'hp') {
+  if (it.pot.buff) {                                        // temporária: liga (ou estende) o efeito
+    const k = it.pot.buff, left = Math.max(0, (p.buffs[k] || 0) - t), add = it.pot.mins * 60e3;
+    if (left + add > S.BUFF_MAX) return send(p.ws, { t: 'note', text: `${it.name}: o efeito já está acumulado em ${Math.round(left / 60e3)} min (o máximo é ${S.BUFF_MAX / 60e3}).` });
+    p.buffs[k] = t + left + add;
+  } else if (it.pot.stat === 'hp') {
     if (p.hp >= p.maxHp) return send(p.ws, { t: 'note', text: 'A vida já está cheia.' });
     p.hp = Math.min(p.maxHp, p.hp + Math.ceil(p.maxHp * it.pot.pct));
   } else {
@@ -792,7 +804,7 @@ function usePotion(p, m) {                                 // um clique de poç�
   p.lastPot = t;
   if (--p.items[id] <= 0) delete p.items[id];
   persist(p);
-  send(p.ws, { t: 'used', id, stat: it.pot.stat, items: p.items });
+  send(p.ws, { t: 'used', id, stat: it.pot.stat, buff: it.pot.buff, items: p.items, buffs: buffsLeft(p) });
   if (it.pot.stat === 'hp') broadcastA(p.arena, statsMsg(p));
 }
 
@@ -815,7 +827,7 @@ function refine(p, m) {
   if (!k || !T || p.arena !== OPEN || p.dead || !(p.items[key] > 0) || t - (p.lastRefine || 0) < 1200) return;
   const note = text => send(p.ws, { t: 'note', text });
   if (Math.hypot(p.x - T.x, p.z - T.z) > S.TOTEM_RANGE + 2 || Math.abs((p.y || 0) - T.y) > 9) return note('Chegue mais perto do totem.');
-  if (k.it.pot || k.it.cap) return note(k.it.cap ? 'Cristais de captura não podem ser refinados.' : 'Poções não podem ser refinadas.');
+  if (k.it.pot || k.it.cap || k.it.tool) return note(k.it.tool ? 'A bancada não pode ser refinada.' : k.it.cap ? 'Cristais de captura não podem ser refinados.' : 'Poções não podem ser refinadas.');
   if (!S.totemTakes(T, key)) return note(`O Totem de ${T.type} não refina joias do tipo ${k.it.type}.`);
   if (k.lv >= S.GEM_MAX_LV) return note('Esta joia já está no nível máximo.');
   const cost = S.refineCost(k.lv);                     // o totem cobra a tentativa, dê certo ou não
@@ -965,8 +977,8 @@ const pubSale = s => ({ id: s.id, seller: s.seller, kind: s.kind, key: s.key, n:
 const saleName = s => s.kind === 'mon' ? `${S.SPECIES[S.resolve(s.mon.id, s.mon.level)].name} nível ${s.mon.level}` : (s.n > 1 ? s.n + '× ' : '') + S.itemName(s.key);
 const marketWait = p => Math.max(0, (p.saleAt || 0) + MARKET.cooldown - Date.now());
 const marketState = p => send(p.ws, { t: 'mstate', wait: marketWait(p), mine: p.sale ? p.sale.id : null, items: p.items, coins: p.coins | 0, mons: p.mons, dex: p.dex });
-function chatLine(text, sale) {
-  const line = { at: Date.now(), text, sale: sale || null };
+function chatLine(text, sale, stall) {
+  const line = { at: Date.now(), text, sale: sale || null, stall: stall || undefined };      // stall: dono da lojinha que a linha anuncia
   marketLog.push(line); if (marketLog.length > MARKET.keep) marketLog.shift();
   const msg = JSON.stringify({ t: 'chat', line, sales: [...market.values()].map(pubSale) });
   for (const q of players.values()) if (q.ws.readyState === 1) q.ws.send(msg);
@@ -1045,6 +1057,105 @@ function marketBuy(p, m) {
   chatLine(`${q.name} vendeu ${saleName(s)} para ${p.name} por ${s.price} moedas`, null);
 }
 
+// ---------- lojinhas: bancadas de venda montadas no Mundo Aberto ----------
+// Quem tem uma Bancada de Vendas no Baú pode montá-la onde estiver. A bancada fica fixa naquele lugar, aparece no chat
+// ("X abriu uma loja") e qualquer jogador compra dela: clicando na bancada ou na linha do chat, de onde estiver.
+// Cada item posto à venda sai do Baú e fica guardado na loja, com o seu preço por unidade (mínimo STALL.minPrice, para a
+// taxa do jogo poder ser cobrada). A loja continua aberta com o dono fora do jogo: o que for vendido nesse tempo fica no
+// caixa da loja (till) e entra na carteira dele quando voltar. A loja mora na conta do dono (saved[nome].stall).
+const STALL = { item: 'bancada-vendas', slots: 20, minPrice: 20 };
+const stalls = new Map();                                      // nome do dono -> { owner, x, y, z, f, items: [{ key, n, price }], till, at }
+const byName = name => { for (const q of players.values()) if (q.name === name) return q; return null; };
+const sendAll = msg => { const js = JSON.stringify(msg); for (const q of players.values()) if (q.ws.readyState === 1) q.ws.send(js); };
+function cleanStall(s, owner) {
+  if (!s || typeof s !== 'object' || !num(s.x) || !num(s.z)) return null;
+  const items = [];
+  for (const it of Array.isArray(s.items) ? s.items : []) if (it && S.isItem(it.key) && it.n >= 1 && it.price >= 1 && items.length < STALL.slots) items.push({ key: it.key, n: Math.min(S.ITEM_MAX, Math.floor(it.n)), price: Math.floor(it.price) });
+  return { owner, x: +s.x, y: num(s.y) ? +s.y : 0, z: +s.z, f: num(s.f) ? +s.f : 0, items, till: Math.max(0, Math.floor(s.till) || 0), at: s.at || Date.now() };
+}
+const pubStall = s => ({ owner: s.owner, x: s.x, y: s.y, z: s.z, f: s.f, n: s.items.length });
+const stallSend = (p, s, open) => send(p.ws, { t: 'stallv', open: !!open, s: { ...pubStall(s), items: s.items, mine: s.owner === p.name, fee: TRADE.fee, min: STALL.minPrice, slots: STALL.slots } });
+// Lojas gravadas: com arquivo, todas as contas já estão na memória; com banco, busca só as contas que têm loja.
+if (!DB) { for (const name of Object.keys(saved)) { const s = cleanStall(saved[name].stall, name); if (s) stalls.set(name, s); } }
+else db('players?select=nick,stall:data->stall&data->stall=not.is.null').then(rows => { for (const r of rows) { const s = cleanStall(r.stall, r.nick); if (s && !stalls.has(r.nick)) stalls.set(r.nick, s); } console.log(`  lojinhas abertas: ${stalls.size}`); })
+  .catch(e => console.error('Lojinhas: não consegui ler o banco -', e.message));
+// Grava a loja na conta do dono. Com ele fora do jogo (e com banco), a conta é carregada para a memória e o laço de gravação cuida do resto.
+async function stallSave(owner) {
+  const q = byName(owner); if (q) return persist(q);
+  try {
+    if (!saved[owner] && DB) {
+      const rows = await db(`players?select=uid,nick,data,coins&nick=eq.${encodeURIComponent(owner)}`), row = rows[0];
+      if (row && !saved[owner] && !byName(owner)) { saved[owner] = { ...row.data, coins: row.coins | 0, uid: row.uid }; loaded.set(owner, JSON.stringify(saved[owner])); }
+    }
+    const q2 = byName(owner); if (q2) return persist(q2);
+    if (saved[owner]) { saved[owner].stall = stalls.get(owner) || undefined; save(); }
+    else console.error('lojinha: conta não encontrada para gravar -', owner);
+  } catch (e) { console.error('lojinha: não gravei', owner, '-', e.message); }
+}
+const stallChanged = s => { sendAll({ t: 'stall', s: pubStall(s) }); stallSave(s.owner); };
+function stallPlace(p) {
+  const note = text => send(p.ws, { t: 'note', text });
+  if (stalls.has(p.name)) return note('Você já tem uma lojinha montada. Recolha-a para montar em outro lugar.');
+  if (!(p.items[STALL.item] >= 1)) return note('Você não tem uma Bancada de Vendas no Baú.');
+  if (p.arena !== OPEN || p.dead) return note('A lojinha só pode ser montada no Mundo Aberto.');
+  const gy = S.heightA(OPEN, p.x, p.z), far = (x, z, d) => Math.hypot(x - p.x, z - p.z) >= d;
+  if (S.inSea(p.x, p.z) || Math.abs(p.y - gy) > 1.2) return note('Monte a lojinha em terra firme, com a criatura no chão.');
+  if (!S.TOTEMS().every(T => far(T.x, T.z, 14)) || !Q.NPCS.every(N => far(N.x, N.z, 16))) return note('Aqui não: afaste-se um pouco do totem ou do santuário.');
+  for (const s of stalls.values()) if (!far(s.x, s.z, 5)) return note(`Aqui não: a loja de ${s.owner} está muito perto.`);
+  if (--p.items[STALL.item] <= 0) delete p.items[STALL.item];
+  const s = { owner: p.name, x: r1(p.x), y: r1(gy), z: r1(p.z), f: r2(p.f || 0), items: [], till: 0, at: Date.now() };
+  stalls.set(p.name, s); stallChanged(s); marketState(p); stallSend(p, s, true);
+  console.log(`  lojinha: ${p.name} abriu em ${s.x}, ${s.z}`);
+  chatLine(`${p.name} abriu uma loja`, null, p.name);
+}
+function stallAdd(p, m) {
+  const note = text => send(p.ws, { t: 'note', text }), s = stalls.get(p.name);
+  if (!s) return note('Monte a sua lojinha primeiro.');
+  const key = String(m.key), it = S.itemOf(key), have = it ? p.items[key] | 0 : 0, n = Math.floor(Number(m.n)), price = Math.floor(Number(m.price));
+  if (!it || have < 1) return note('Esse item não está no seu Baú.');
+  if (it.tool) return note('A bancada não pode ser posta à venda na própria loja.');
+  if (!(n >= 1 && n <= have)) return note(`Informe a quantidade (de 1 a ${have}).`);
+  if (!(price >= STALL.minPrice && price <= 1e9)) return note(`O preço mínimo de um item na lojinha é ${STALL.minPrice} moedas.`);
+  const same = s.items.find(x => x.key === key && x.price === price);
+  if (!same && s.items.length >= STALL.slots) return note(`A lojinha está cheia (${STALL.slots} lugares).`);
+  if (same) same.n += n; else s.items.push({ key, n, price });
+  p.items[key] -= n; if (p.items[key] <= 0) delete p.items[key];
+  if (p.trade) { for (const x of p.trade.s.values()) x.ok = false; tradeMsg(p.trade); }      // o item podia estar na mesa de uma negociação
+  stallChanged(s); marketState(p); stallSend(p, s);
+}
+function stallDel(p, m) {
+  const note = text => send(p.ws, { t: 'note', text }), s = stalls.get(p.name), it = s && s.items[m.i | 0];
+  if (!it || it.key !== String(m.key)) return;
+  if ((p.items[it.key] | 0) + it.n > S.ITEM_MAX) return note(`O seu Baú não comporta mais ${S.itemName(it.key)}.`);
+  p.items[it.key] = (p.items[it.key] | 0) + it.n; s.items.splice(m.i | 0, 1);
+  stallChanged(s); marketState(p); stallSend(p, s);
+}
+function stallClose(p) {
+  const s = stalls.get(p.name); if (!s) return;
+  for (const it of s.items) p.items[it.key] = Math.min(S.ITEM_MAX, (p.items[it.key] | 0) + it.n);
+  p.items[STALL.item] = (p.items[STALL.item] | 0) + 1; p.coins = (p.coins | 0) + s.till;
+  stalls.delete(p.name); persist(p); marketState(p); sendAll({ t: 'stall', del: p.name });
+  chatLine(`${p.name} fechou a loja`, null, null);
+}
+function stallBuy(p, m) {
+  const note = text => send(p.ws, { t: 'note', text }), owner = String(m.owner), s = stalls.get(owner);
+  if (!s) return note('Essa loja não está mais aberta.');
+  if (owner === p.name) return note('Essa loja é sua.');
+  const key = String(m.key), price = Math.floor(Number(m.price)), i = s.items.findIndex(x => x.key === key && x.price === price), it = s.items[i];
+  if (!it) { stallSend(p, s); return note('Esse item não está mais à venda por esse preço.'); }
+  const n = Math.min(it.n, Math.max(1, Math.floor(Number(m.n)) || 1)), total = price * n;
+  if ((p.coins | 0) < total) return note(`Saldo insuficiente: a compra custa ${total} moedas e você tem ${p.coins | 0}.`);
+  if ((p.items[key] | 0) + n > S.ITEM_MAX) return note(`O seu Baú não comporta mais ${S.itemName(key)}.`);
+  const fee = tradeFee(total), q = byName(owner), label = (n > 1 ? n + '× ' : '') + S.itemName(key);
+  p.coins = (p.coins | 0) - total; p.items[key] = (p.items[key] | 0) + n;
+  it.n -= n; if (it.n <= 0) s.items.splice(i, 1);
+  if (q) { q.coins = (q.coins | 0) + total - fee; marketState(q); stallSend(q, s); send(q.ws, { t: 'mdone', text: `${p.name} comprou ${label} na sua lojinha. Você recebeu ${total - fee} moedas (taxa do jogo: ${fee}).`, sold: true }); }
+  else s.till += total - fee;                                 // dono fora do jogo: o dinheiro espera no caixa da loja
+  persist(p); stallChanged(s); marketState(p); stallSend(p, s);
+  send(p.ws, { t: 'mdone', text: `Compra feita na loja de ${owner}: ${label} por ${total} moedas.`, kind: 'item', key });
+  console.log(`  lojinha: ${p.name} comprou de ${owner}${q ? '' : ' (fora do jogo)'} ${label} por ${total} (taxa ${fee})`);
+}
+
 function invite(p, m) {
   const t = now(), q = players.get(m.id), kind = m.kind === 'duel' ? 'duel' : m.kind === 'trade' ? 'trade' : 'group', note = text => send(p.ws, { t: 'note', text });
   if (!q || q === p || q.arena !== p.arena || p.dead || t - (p.lastInv || 0) < 3000) return;
@@ -1092,6 +1203,7 @@ function giveXp(p, n) {
   let up = false;
   while (p.xp >= S.xpNeed(p.level, p.base)) { p.xp -= S.xpNeed(p.level, p.base); p.level++; up = true; }      // o custo é o da linha da criatura
   let evo = null;
+  if (up) p.qNo.clear();                                       // nível novo: a carta recusada não vale mais
   if (up) {
     const sp = S.resolve(p.base, p.level);
     if (sp !== p.sp) { evo = p.sp; p.sp = sp; markDex(p, sp, 2); }
@@ -1100,6 +1212,7 @@ function giveXp(p, n) {
   persist(p);
   broadcastA(p.arena, statsMsg(p, { up, evo, gain: n }));
   send(p.ws, { t: 'mons', mons: p.mons });
+  if (up) Q.sync(p);                                           // nível novo, missão nova
 }
 
 function candidates(src) {                                     // quem pode ser atingido por src (sempre na mesma arena)
@@ -1294,13 +1407,14 @@ setInterval(() => {
         p.def = true; p.energy -= 6 * DT;
         if (p.energy <= 0) { p.energy = 0; p.def = false; p.defLock = true; }
       } else p.def = false;
-      if (!p.dead && p.energy < 100) for (const f of foods[a].values()) {      // come o que estiver ao alcance
+      if (!p.dead && (p.energy < 100 || Q.wantsFood(p))) for (const f of foods[a].values()) {      // come o que estiver ao alcance (em missão de comida, colhe mesmo de energia cheia)
         if (f.gone || Math.hypot(f.x - p.x, f.z - p.z) > 1.7) continue;
         const gain = S.FOOD[f.k].energy;
         p.energy = Math.min(100, p.energy + gain);
         f.gone = true; f.respawnAt = t + 20000;
         broadcastA(a, { t: 'eat', id: f.id, by: p.id, k: f.k, gain });
-        if (p.energy >= 100) break;
+        Q.onFood(p);
+        if (p.energy >= 100 && !Q.wantsFood(p)) break;
       }
       if (p.defLock && p.energy >= 25) p.defLock = false;
       // ar: mergulhar ou ir para baixo da terra gasta o fôlego de quem não é adaptado àquele meio; na superfície ele volta
@@ -1314,6 +1428,7 @@ setInterval(() => {
       }
       if (second) {                                            // 1x por segundo
         p.st.playS++; p.st.use[p.base] = (p.st.use[p.base] || 0) + 1;       // tempo de jogo e tempo em campo de cada criatura
+        Q.tick(p);
         if (tickN % 300 === 0) persist(p);
         for (const w of wilds[a].values()) if (!w.dead && Math.hypot(w.x - p.x, w.z - p.z) < 22) markDex(p, w.sp, 1);
         for (const q of here) if (q !== p && Math.hypot(q.x - p.x, q.z - p.z) < 22) markDex(p, q.sp, 1);
@@ -1394,7 +1509,10 @@ wss.on('connection', ws => {
             x: S.SPAWN.x + rnd(-2, 2), z: S.SPAWN.z + rnd(-2, 2), y: 0, f: Math.PI, def: false, dead: false, lastAtk: 0, safeUntil: now() + 4000, energy: 100, inRound: false, wantDef: false, air: S.AIR.max, titles: (old && old.titles) | 0,
             st: Object.assign(newStats(), old && old.st), avatar: old ? old.avatar | 0 : pendingAvatar, created: (old && old.created) || now() };
       p.bx = mon.bx | 0; p.uid = uid || (old && old.uid) || null; p.coins = Math.max(0, (old && old.coins) | 0); p.items = cleanItems(old && old.items); if (!old || !old.cap0) p.items[S.CAP_ITEM] = Math.min(S.ITEM_MAX, (p.items[S.CAP_ITEM] | 0) + S.CAP_START);      // os primeiros cristais de captura, uma vez por conta
-      p.heat = cleanHeat(old && old.heat); p.bar = cleanBar(old && old.bar);
+      p.heat = cleanHeat(old && old.heat); p.bar = cleanBar(old && old.bar); p.buffs = loadBuffs(old && old.buffs); p.q = Q.load(old && old.q); p.qNo = new Set();
+      // Bancada de Vendas: quem já passou do nível da missão que a entrega (3) antes de ela existir ganha a sua uma vez, ao entrar.
+      p.kit = !!(old && old.kit); if (!p.kit && level > 3) { p.kit = true; if (!stalls.has(name)) p.items[STALL.item] = (p.items[STALL.item] | 0) + 1; }
+      { const st = stalls.get(name); if (st && st.till > 0) { const got = st.till; st.till = 0; p.coins += got; setTimeout(() => send(ws, { t: 'note', text: `Sua lojinha vendeu enquanto você estava fora: +${got} moedas na carteira.` }), 3000); } }      // o caixa da loja entra na carteira
       p.sale = null; p.saleAt = old && Number.isFinite(old.saleAt) ? old.saleAt : 0; if (old && old.sale) saleRestore(p, old.sale);      // anúncio que ficou aberto numa queda do servidor: o bem volta ao dono
       spawnAt(p, arena);
       p.openPos = old && old.pos && num(old.pos.x) && num(old.pos.z) ? old.pos : null;
@@ -1402,10 +1520,11 @@ wss.on('connection', ws => {
       p.maxHp = hpMax(p); p.hp = p.maxHp;
       persist(p);
       players.set(p.id, p);
-      send(ws, { t: 'welcome', id: p.id, you: pubPlayer(p), xp: p.xp, need: S.xpNeed(level, p.base), mons: p.mons, base: p.base, dex: p.dex, arena, lives, coins: p.coins, items: p.items, bar: p.bar, battle: battleArena, market: { sales: [...market.values()].map(pubSale), log: marketLog, wait: marketWait(p), fee: TRADE.fee },
+      send(ws, { t: 'welcome', id: p.id, you: pubPlayer(p), xp: p.xp, need: S.xpNeed(level, p.base), mons: p.mons, base: p.base, dex: p.dex, arena, lives, coins: p.coins, items: p.items, bar: p.bar, buffs: buffsLeft(p), stalls: [...stalls.values()].map(pubStall), battle: battleArena, market: { sales: [...market.values()].map(pubSale), log: marketLog, wait: marketWait(p), fee: TRADE.fee },
                  players: inArena(arena).map(pubPlayer), wilds: [...wilds[arena].values()].map(pubWild), foods: foodList(arena), ...openExtras(arena) });
       broadcastA(arena, { t: 'pjoin', p: pubPlayer(p) }, p);
       sendRound(p);
+      Q.sync(p);                                               // a carta da missão do nível (ou a missão em andamento)
       console.log(`+ ${name} entrou (${players.size} online)`);
       return;
     }
@@ -1431,6 +1550,12 @@ wss.on('connection', ws => {
     } else if (m.t === 'mpost') { marketPost(p, m);
     } else if (m.t === 'mcancel') { marketCancel(p);
     } else if (m.t === 'mbuy') { marketBuy(p, m);
+    } else if (m.t === 'stplace') { stallPlace(p);
+    } else if (m.t === 'stadd') { stallAdd(p, m);
+    } else if (m.t === 'stdel') { stallDel(p, m);
+    } else if (m.t === 'stclose') { stallClose(p);
+    } else if (m.t === 'stbuy') { stallBuy(p, m);
+    } else if (m.t === 'stview') { const s = stalls.get(String(m.owner)); if (s) stallSend(p, s, true); else send(ws, { t: 'note', text: 'Essa loja não está mais aberta.' });
     } else if (m.t === 'tset') { tradeSet(p, m);
     } else if (m.t === 'tok') { tradeOk(p, m);
     } else if (m.t === 'tcancel') { if (p.trade) endTrade(p.trade, `${p.name} cancelou a negociação.`);
@@ -1475,8 +1600,13 @@ wss.on('connection', ws => {
         persist(p);
         send(p.ws, { t: 'mons', mons: p.mons, got: w.sp, isNew, better: !isNew && w.sp !== p.base && have.level < lvl });
         giveXp(p, Math.round((8 + 4 * w.level) * S.SPECIES[w.sp].xpk));
+        Q.onCapture(p, w);
       }, 1600);
     } else if (m.t === 'return') { if (p.fall && p.dead) finishFall(p, !!m.here);      // escolha depois de ser derrotado no Mundo Aberto
+    } else if (m.t === 'qaccept') { Q.accept(p, m);
+    } else if (m.t === 'qdecline') { Q.decline(p);
+    } else if (m.t === 'qabandon') { Q.abandon(p);
+    } else if (m.t === 'qreopen') { Q.reopen(p);
     } else if (m.t === 'refine') { refine(p, m);
     } else if (m.t === 'buy') { buyPotion(p, m);
     } else if (m.t === 'bar') { setBar(p, m);
@@ -1514,6 +1644,7 @@ wss.on('connection', ws => {
       broadcastA(p.arena, statsMsg(p, { swap: true }));
       toWaterIfNeeded(p);
       send(ws, { t: 'mons', mons: p.mons });
+      Q.sync(p);                                               // outra criatura, outro nível: a carta pode mudar
     }
   });
   ws.on('close', () => {

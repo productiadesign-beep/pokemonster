@@ -105,7 +105,7 @@
   body.touch #hbvit { width: 128px; gap: 3px; } body.touch #xporbs { position: fixed; top: 9px; left: 50%; transform: translateX(-50%); gap: 5px; } body.touch #xpgain { top: 24px; right: 50%; transform: translateX(50%); } body.touch #xporbs i { width: 21px; height: 21px; } body.touch #xplv, body.touch #useslots, body.touch #hudbar kbd { display: none; }
   body.touch #hbslots, body.touch #hbsys { display: contents; }
   body.touch #moves { position: fixed; color: #fff; left: auto; right: 0; bottom: 0; transform: none; display: block; width: 210px; height: 210px; opacity: var(--pad-a, .6); z-index: 4; pointer-events: none; }
-  body.touch .mv { position: absolute; display: block; pointer-events: auto; box-sizing: border-box; width: 46px !important; height: 46px; padding: 6px 2px 0; border-radius: 50%; font-size: 8px; line-height: 1.1; overflow: hidden; touch-action: none; }
+  body.touch .mv { position: absolute; display: block; background: rgba(20,30,40,.6); border: 2px solid rgba(255,255,255,.45); pointer-events: auto; box-sizing: border-box; width: 46px !important; height: 46px; padding: 6px 2px 0; border-radius: 50%; font-size: 8px; line-height: 1.1; overflow: hidden; touch-action: none; }
   body.touch .mv b { position: static; display: block; color: #fff; font-size: 13px; opacity: 1; } body.touch .mv b { height: 15px; overflow: hidden; } body.touch .mv small { display: none; }
   body.touch .mv:nth-child(1) { right: 160px; bottom: 36px; } body.touch .mv:nth-child(2) { right: 156px; bottom: 86px; } body.touch .mv:nth-child(3) { right: 86px; bottom: 156px; } body.touch .mv:nth-child(4) { right: 36px; bottom: 160px; }      /* arco de raio 108 em volta do direcional de ação, com a defesa no meio */
   body.touch #capbtn { display: none; }
@@ -120,13 +120,16 @@
   body.touch #quickbtn { all: unset; display: block; position: fixed; top: 8px; right: 100px; width: 38px; height: 38px; text-align: center; line-height: 38px; font-size: 18px; border-radius: 50%; color: #fff;
                          background: rgba(20,30,40,.62); border: 2px solid rgba(255,255,255,.45); z-index: 6; }
   body.touch #mini { top: 56px; right: 8px; width: 92px; height: 92px; }
-  body.touch #log { bottom: auto; top: 156px; right: 8px; font-size: 11px; max-width: 46vw; }
+  body.touch #log { top: 56px; font-size: 11px; padding: 4px 10px; max-width: 58vw; }
   #quick { display: none; position: fixed; top: 54px; right: 8px; z-index: 7; width: 236px; padding: 12px 14px; border-radius: 12px; background: rgba(24,34,48,.95); color: #fff; font-size: 13px; pointer-events: auto; }
   #quick.show { display: block; } #quick label { display: block; margin: 0 0 10px; } #quick input[type=range] { width: 100%; margin-top: 4px; }
   #quick .zm { display: flex; align-items: center; justify-content: space-between; } #quick .zm button { all: unset; width: 40px; height: 34px; text-align: center; border-radius: 8px; background: rgba(255,255,255,.15); font-size: 20px; }
   .cfg input[type=range] { width: 150px; }
-  #log { bottom: 78px; right: 16px; font-size: 13px; line-height: 1.5; text-align: right; max-width: 320px; }
+  /* avisos do jogo (ações, avistamentos, ganhos): poucas linhas discretas no centro do topo, no mesmo lugar do nome do bioma; os dois nunca aparecem juntos */
+  #log { top: 12px; left: 50%; transform: translateX(-50%); box-sizing: border-box; width: max-content; max-width: min(720px, 62vw); padding: 5px 14px; border-radius: 10px; font-size: 13px; line-height: 1.5; text-align: center; background: rgba(8,12,18,0); transition: background .2s; }
+  #log.hov { background: rgba(8,12,18,.5); }      /* só com o mouse em cima o fundo escurece, para ler melhor */
   #log div { animation: fade 7s forwards; }
+  #zone { transition: opacity .22s; } body.logging #zone { opacity: 0 !important; }
   @keyframes fade { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
   #banner { top: 26%; left: 50%; transform: translateX(-50%); font-size: 30px; font-weight: 700; text-align: center; opacity: 0; transition: opacity .4s; }
   #banner.show { opacity: 1; }
@@ -149,16 +152,54 @@
   .uslot.has:hover, .uslot.has:focus-visible { border-color: #fff; } .uslot.out { opacity: .45; } .uslot.drop { border-color: #ffd84d; border-style: solid; box-shadow: 0 0 10px rgba(255,216,77,.6); }
   .uslot svg { width: 30px; height: 30px; filter: drop-shadow(0 2px 3px rgba(0,0,0,.6)); } .uslot i { position: absolute; right: 3px; bottom: 1px; font-style: normal; font-weight: 700; font-size: 11px; text-shadow: 0 1px 2px #000, 0 0 3px #000; }
   .uslot.used { animation: uslot .25s ease-out; } @keyframes uslot { 0% { transform: scale(.82); } }
+  /* poção temporária em funcionamento: o slot ganha um halo que pulsa e centelhas que piscam em volta; no canto, o tempo que resta */
+  .uslot.on { border-color: #fff; animation: bglow 1.8s ease-in-out infinite; }
+  .uslot.on::before, .uslot.on::after { content: ''; position: absolute; inset: -9px; border-radius: 16px; pointer-events: none; animation: btwink 1.3s ease-in-out infinite alternate;
+    background: radial-gradient(circle at 6% 14%, #fff 0 1.4px, transparent 2.6px), radial-gradient(circle at 92% 8%, var(--c) 0 1.8px, transparent 3.2px), radial-gradient(circle at 98% 62%, #fff 0 1.2px, transparent 2.4px), radial-gradient(circle at 70% 97%, var(--c) 0 1.6px, transparent 3px), radial-gradient(circle at 18% 94%, #fff 0 1.5px, transparent 2.8px), radial-gradient(circle at 1% 52%, var(--c) 0 1.3px, transparent 2.6px); }
+  .uslot.on::after { inset: -6px; transform: rotate(38deg) scale(1.08); animation-duration: .9s; animation-delay: -.5s; }
+  .uslot u { position: absolute; right: 2px; top: 2px; padding: 0 3px; border-radius: 6px; font: 700 9.5px/13px system-ui, sans-serif; text-decoration: none; color: #1a1300; background: var(--c); }
+  @keyframes bglow { 0%, 100% { box-shadow: 0 0 7px var(--c), 0 0 14px color-mix(in srgb, var(--c) 55%, transparent); } 50% { box-shadow: 0 0 13px var(--c), 0 0 28px var(--c); } }
+  @keyframes btwink { 0% { opacity: .15; } 100% { opacity: 1; } }
+  .pbbuff { bottom: calc(max(18px, env(safe-area-inset-bottom)) + 48px); border-color: var(--c, #fff); } .pbbuff.none { display: none; } #pbAtk { right: 258px; } #pbSpd { right: 212px; }
+  .pbbuff.on { animation: bglow 1.8s ease-in-out infinite; border-color: #fff; }
   #totembtn { all: unset; position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 6; display: none; cursor: pointer; padding: 8px 14px; border-radius: 10px; font-weight: 700; font-size: 13px; color: #fff; background: rgba(18,22,30,.92); border: 1px solid var(--c, #c9a44a); box-shadow: 0 6px 18px rgba(0,0,0,.5); }
+  /* lojinha do jogador: botão perto da bancada, atalho "minha lojinha" e a janela (grade de itens à esquerda, detalhe à direita) */
+  #stallbtn { all: unset; position: fixed; left: 50%; bottom: 128px; transform: translateX(-50%); z-index: 6; display: none; cursor: pointer; padding: 8px 14px; border-radius: 10px; font-weight: 700; font-size: 13px; color: #fff; background: rgba(18,22,30,.92); border: 1px solid #e0a04a; box-shadow: 0 6px 18px rgba(0,0,0,.5); }
+  #stallbtn.show { display: block; } #stallbtn:hover { background: rgba(40,48,62,.96); } #stallbtn kbd { margin-left: 8px; padding: 1px 6px; border-radius: 5px; background: rgba(255,255,255,.16); font: 700 11px system-ui, sans-serif; }
+  #stmine { all: unset; display: none; margin: 4px 0 0 8px; padding: 3px 9px; border-radius: 8px; cursor: pointer; pointer-events: auto; font-weight: 700; font-size: 12px; color: #ffe9a0; background: rgba(90,74,28,.85); border: 1px solid #e0a04a; } #stmine.show { display: inline-block; }
+  #stall { position: fixed; top: 62px; right: 500px; z-index: 9; display: none; width: min(660px, calc(100vw - 516px)); max-height: calc(100vh - 140px); overflow-y: auto; box-sizing: border-box; color: #eef2f5; font-size: 12.5px; background: rgba(18,22,30,.96); border: 1px solid #e0a04a; border-radius: 12px; box-shadow: 0 14px 40px rgba(0,0,0,.6); }
+  #stall.show { display: block; }
+  #stbar { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid rgba(255,255,255,.12); } #stbar b { flex: 1; font-size: 14px; color: #ffe9a8; } #stbar button { all: unset; cursor: pointer; padding: 2px 8px; border-radius: 6px; } #stbar button:hover { background: rgba(255,255,255,.14); }
+  #stbody { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; padding: 12px; }
+  #stgrid { grid-template-columns: repeat(5, 58px); gap: 6px; align-content: start; } #stgrid .qtile { animation: none; border-radius: 9px; } #stgrid .qtile::after { display: none; }
+  #stgrid .qtile.empty { cursor: default; border: 1px dashed rgba(255,255,255,.16); background: rgba(0,0,0,.25); box-shadow: none; } #stgrid .qtile.sel { border-color: #fff; box-shadow: 0 0 10px var(--rc); }
+  #stgrid .qtile i { right: 4px; bottom: auto; top: 2px; font-size: 11px; } #stgrid .qtile em { position: absolute; left: 0; right: 0; bottom: 0; padding: 1px 0; border-radius: 0 0 7px 7px; font: 700 10.5px system-ui, sans-serif; font-style: normal; text-align: center; color: #ffe9a0; background: rgba(0,0,0,.72); }
+  #stside { display: flex; flex-direction: column; gap: 6px; min-width: 0; line-height: 1.4; } #stside b { font-size: 14px; } #stside em { font-style: normal; font-weight: 600; } #stside p { margin: 0; opacity: .88; } #stside p.price { opacity: 1; font-weight: 700; color: #ffe9a0; font-size: 14px; } #stside p.bad { color: #ff8a7a; opacity: 1; }
+  #stside .ic { width: 44px; height: 44px; border-radius: 9px; background: #0c1017; border: 1px solid var(--rc); display: grid; place-items: center; } #stside .ic svg { width: 30px; height: 30px; }
+  #stside label { display: grid; gap: 3px; font-weight: 600; } #stside input { box-sizing: border-box; width: 100%; padding: 7px 9px; border-radius: 8px; font: 600 14px system-ui, sans-serif; color: #fff; background: #0c1017; border: 1px solid rgba(255,255,255,.28); } #stside input:focus { outline: none; border-color: #ffd84d; }
+  #stside .btns { display: flex; gap: 8px; margin-top: auto; padding-top: 8px; } #stside .btns button { all: unset; flex: 1; box-sizing: border-box; text-align: center; padding: 8px 6px; border-radius: 8px; font-weight: 700; cursor: pointer; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.3); }
+  #stside .btns button.go { background: #5a4a1c; border-color: #ffd84d; color: #ffe9a0; } #stside .btns button.bad { background: #5a221c; border-color: #ff8a7a; color: #ffd0c8; } #stside .btns button:hover { filter: brightness(1.25); }
+  .bibtn { all: unset; flex: 1 1 100%; box-sizing: border-box; margin-top: 5px; text-align: center; padding: 6px 8px; border-radius: 8px; font-weight: 700; cursor: pointer; background: #5a4a1c; border: 1px solid #ffd84d; color: #ffe9a0; } .bibtn:hover { filter: brightness(1.25); }
+  @media (max-width: 1100px) { #stall { right: auto; left: 50%; transform: translateX(-50%); width: min(660px, calc(100vw - 16px)); } }
+  body.touch #stall { top: 50px; right: auto; left: 8px; transform: none; width: min(560px, calc(100vw - 286px)); max-height: calc(100vh - 58px); } body.touch #stgrid { grid-template-columns: repeat(5, 44px); gap: 4px; } body.touch #stbody { gap: 10px; padding: 8px; }
+  @media (max-width: 620px) { #stbody { grid-template-columns: 1fr; } #stgrid { justify-content: center; } body.touch #stall { left: 50%; transform: translateX(-50%); width: calc(100vw - 16px); } }
   #totembtn.show { display: block; } #totembtn:hover, #totembtn:focus-visible { background: rgba(40,48,62,.96); } #totembtn kbd { margin-left: 8px; padding: 1px 6px; border-radius: 5px; background: rgba(255,255,255,.16); font: 700 11px system-ui, sans-serif; }
-  #shop { position: fixed; top: 62px; left: 50%; transform: translateX(-86%); z-index: 9; display: none; width: min(430px, calc(100vw - 16px)); box-sizing: border-box; color: #eef2f5; font-size: 12.5px; background: rgba(18,22,30,.96); border: 1px solid var(--c, #c9a44a); border-radius: 12px; box-shadow: 0 14px 40px rgba(0,0,0,.6); }
-  #shop.show { display: block; } body.touch #shop { top: 50px; transform: translateX(-50%); }
+  #shop { position: fixed; top: 62px; right: 500px; z-index: 9; display: none; width: min(1000px, calc(100vw - 516px)); max-height: calc(100vh - 140px); overflow-y: auto; box-sizing: border-box; color: #eef2f5; font-size: 12.5px; background: rgba(18,22,30,.96); border: 1px solid var(--c, #c9a44a); border-radius: 12px; box-shadow: 0 14px 40px rgba(0,0,0,.6); }
+  #shop.show { display: block; } body.touch #shop { top: 50px; right: auto; left: 50%; transform: translateX(-50%); width: calc(100vw - 16px); max-height: calc(100vh - 58px); }
+  @media (max-width: 1100px) { #shop { right: auto; left: 50%; transform: translateX(-50%); width: calc(100vw - 16px); } }
   #shbar { display: flex; align-items: center; justify-content: space-between; padding: 9px 12px; border-bottom: 1px solid rgba(255,255,255,.12); } #shbar b { font-size: 15px; } #shbar span { margin-left: auto; margin-right: 10px; color: #ffd84d; font-weight: 700; }
   #shbar button { all: unset; cursor: pointer; width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; background: rgba(255,255,255,.1); } #shbar button:hover, #shbar button:focus-visible { background: rgba(255,255,255,.25); }
-  #shlist { padding: 8px 10px; display: grid; gap: 6px; }
-  .shrow { display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 9px; background: rgba(255,255,255,.05); } .shrow .ic { flex: none; width: 40px; height: 40px; border-radius: 8px; background: #0c1017; border: 1px solid var(--rc); display: grid; place-items: center; } .shrow .ic svg { width: 30px; height: 30px; }
-  .shrow div { flex: 1; min-width: 0; } .shrow b { display: block; font-size: 13px; } .shrow span { opacity: .85; }
-  .shrow button { all: unset; flex: none; min-width: 78px; box-sizing: border-box; text-align: center; padding: 7px 8px; border-radius: 8px; font-weight: 700; cursor: pointer; background: #5a4a1c; border: 1px solid #ffd84d; color: #ffe9a0; } .shrow button:hover, .shrow button:focus-visible { background: #77621f; } .shrow button:disabled { opacity: .4; cursor: not-allowed; }
+  #shlist { padding: 8px 10px; display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 8px; align-items: stretch; } body.touch #shlist { grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); gap: 6px; } body.touch #shfoot { display: none; }
+  /* loja do totem: cada item é um cartão só com ícone, nome, quantidade e preço; a descrição abre num balão ao clicar (ou passar o mouse) */
+  .shrow { position: relative; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 9px 6px 7px; border-radius: 10px; text-align: center; cursor: pointer; background: rgba(255,255,255,.05); border: 1px solid transparent; }
+  .shrow:hover, .shrow.tip { border-color: var(--rc); background: rgba(255,255,255,.09); }
+  .shrow .ic { flex: none; width: 46px; height: 46px; border-radius: 9px; background: #0c1017; border: 1px solid var(--rc); display: grid; place-items: center; } .shrow .ic svg { width: 32px; height: 32px; }
+  .shrow b { display: block; font-size: 12.5px; line-height: 1.25; min-height: 2.5em; } .shrow small { font-size: 11px; opacity: .75; }
+  .shrow button { all: unset; box-sizing: border-box; width: 100%; margin-top: auto; text-align: center; padding: 6px 4px; border-radius: 8px; font-weight: 700; cursor: pointer; background: #5a4a1c; border: 1px solid #ffd84d; color: #ffe9a0; }
+  .shrow button:hover { background: #75601f; } .shrow button:disabled { opacity: .45; cursor: not-allowed; }
+  .shrow p { display: none; position: absolute; z-index: 3; top: calc(100% + 5px); left: 50%; transform: translateX(-50%); width: max(100%, 230px); box-sizing: border-box; margin: 0; padding: 8px 10px; border-radius: 9px; text-align: left; font-size: 12px; line-height: 1.4; color: #eef2f5; background: #05080d; border: 1px solid var(--rc); box-shadow: 0 8px 20px rgba(0,0,0,.65); cursor: default; }
+  .shrow p em { display: block; margin-top: 4px; font-style: normal; color: #ffd98a; } .shrow.tip p { display: block; } .shrow.tl p { left: 0; transform: none; } .shrow.tr p { left: auto; right: 0; transform: none; } .shrow.tu p { top: auto; bottom: calc(100% + 5px); }
+  @media (hover: hover) { .shrow:hover p { display: block; } }
   #shfoot { margin: 0; padding: 8px 12px 11px; border-top: 1px solid rgba(255,255,255,.1); opacity: .8; line-height: 1.4; }
   #hbsys { flex: none; display: flex; gap: 6px; }
   #dexbtn, #baubtn, #menubtn { all: unset; position: relative; box-sizing: border-box; width: 46px; height: 46px; cursor: pointer; border-radius: 10px; display: grid; place-items: center; color: #fff; font-size: 21px; line-height: 1;
@@ -167,12 +208,16 @@
   #baubtn svg { width: 32px; height: 32px; display: block; }
   #hudbar kbd { position: absolute; left: 3px; bottom: 2px; font-family: inherit; font-weight: 700; font-size: 9.5px; line-height: 1; color: #e8c478; text-shadow: 0 1px 2px #000; pointer-events: none; }
   @media (max-width: 1250px) { #useslots { gap: 4px; margin-left: 6px; } .uslot { width: 40px; height: 40px; } }
-  @media (max-width: 1080px) { #xplv { display: none; } #hbvit { width: 160px; } .mv { width: 72px !important; } }
+  @media (max-width: 1080px) { #xplv { display: none; } #hbvit { width: 160px; } }
   #moves { display: flex; gap: 6px; pointer-events: auto; }
-  .mv { all: unset; position: relative; overflow: hidden; cursor: pointer; box-sizing: border-box; width: 86px; height: 46px; padding: 11px 4px 2px; border-radius: 10px; text-align: center;
-        display: flex; align-items: center; justify-content: center; background: rgba(0,0,0,.4); border: 2px solid rgba(255,255,255,.25); font-size: 11px; line-height: 1.15; color: #fff; }
-  .mv b { position: absolute; left: 5px; top: 3px; font-size: 10px; line-height: 1; color: #e8c478; }
-  .mv small { position: absolute; right: 5px; top: 3px; font-size: 9.5px; line-height: 1; opacity: .8; }
+  /* golpes: no computador são quadrados do tamanho dos slots, só com o ícone (o nome aparece ao passar o mouse); no toque continuam redondos, com o nome */
+  .mv { all: unset; position: relative; overflow: hidden; cursor: pointer; flex: none; box-sizing: border-box; width: 46px; height: 46px; border-radius: 10px; text-align: center;
+        display: grid; place-items: center; background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--c, #fff) 30%, transparent), rgba(0,0,0,.5) 75%); border: 2px solid color-mix(in srgb, var(--c, #fff) 70%, transparent); font-size: 11px; line-height: 1.15; color: #fff; }
+  .mv svg { width: 28px; height: 28px; filter: drop-shadow(0 2px 3px rgba(0,0,0,.6)); pointer-events: none; } .mv span { display: none; }
+  body.touch .mv svg { display: none; } body.touch .mv span { display: inline; }
+  .mv b { position: absolute; left: 4px; top: 3px; font-size: 10px; line-height: 1; color: #e8c478; text-shadow: 0 1px 2px #000; }
+  .mv small { position: absolute; right: 3px; bottom: 2px; font-size: 9.5px; font-weight: 700; line-height: 1; text-shadow: 0 1px 2px #000, 0 0 3px #000; }
+  .mv.locked svg { opacity: .35; filter: grayscale(1); }
   .mv:hover, .mv:focus-visible { border-color: #fff; }
   .mv.locked { opacity: .5; cursor: default; }
   .mv i { position: absolute; left: 0; bottom: 0; width: 100%; height: 0; background: rgba(0,0,0,.6); pointer-events: none; }
@@ -187,6 +232,67 @@
   #retinfo { position: absolute; left: 28px; top: -10px; white-space: nowrap; color: #fff; font-size: 13px; font-weight: 600; text-shadow: 0 1px 3px #000; }
   body.aim canvas, body.aim canvas:active { cursor: none; }
   #mini { position: fixed; top: 62px; right: 16px; width: 150px; height: 150px; border-radius: 50%; border: 2px solid rgba(255,255,255,.6); background: rgba(20,30,40,.5); cursor: pointer; }
+  /* ---------- missões: a carta que flutua, o resumo da missão em andamento, a carta aberta e o prêmio ---------- */
+  #qmail { all: unset; position: fixed; top: 226px; right: 62px; z-index: 6; width: 58px; height: 58px; display: none; cursor: pointer; animation: qfloat 3.4s ease-in-out infinite; filter: drop-shadow(0 6px 9px rgba(0,0,0,.55)); }
+  #qmail.show { display: block; } #qmail svg { display: block; width: 100%; height: 100%; }
+  #qmail::before { content: ''; position: absolute; inset: -9px; border-radius: 50%; background: radial-gradient(circle, rgba(255,216,110,.5), rgba(255,216,110,0) 68%); animation: qglow 3.4s ease-in-out infinite; z-index: -1; }
+  #qmail i { position: absolute; right: -5px; top: -6px; width: 21px; height: 21px; border-radius: 50%; background: #e0483e; border: 2px solid #fff; color: #fff; font: 800 13px/21px system-ui, sans-serif; text-align: center; }
+  #qmail:hover, #qmail:focus-visible { filter: drop-shadow(0 6px 9px rgba(0,0,0,.55)) brightness(1.15); } #qmail:focus-visible { outline: 2px solid #fff; outline-offset: 6px; border-radius: 12px; }
+  #qmail.off { animation: none; opacity: .6; transform: scale(.72); } #qmail.off::before, #qmail.off i { display: none; }
+  @keyframes qfloat { 0%, 100% { transform: translateY(0) rotate(-5deg); } 50% { transform: translateY(-8px) rotate(5deg); } }
+  @keyframes qglow { 0%, 100% { opacity: .35; } 50% { opacity: 1; } }
+  #qtrack { all: unset; position: fixed; top: 222px; right: 16px; z-index: 5; display: none; box-sizing: border-box; width: 212px; padding: 8px 11px 9px; cursor: pointer; color: #fff; border-radius: 10px; background: rgba(18,22,30,.82); border: 1px solid rgba(232,196,120,.55); border-left: 4px solid #e8c478; box-shadow: 0 6px 16px rgba(0,0,0,.4); }
+  #qtrack.show { display: block; } #qtrack:hover, #qtrack:focus-visible { background: rgba(34,42,56,.94); border-color: #fff; border-left-color: #e8c478; }
+  #qtrack b { display: block; font-size: 12.5px; color: #ffe2a0; } #qtrack span { display: block; margin-top: 3px; font-size: 12.5px; line-height: 1.35; } #qtrack small { display: block; margin-top: 4px; font-size: 11.5px; opacity: .85; }
+  #qtrack em { display: block; height: 5px; margin-top: 6px; border-radius: 3px; background: rgba(255,255,255,.16); overflow: hidden; } #qtrack em u { display: block; height: 100%; width: 0; background: #e8c478; transition: width .3s; }
+  #qtrack.pop { animation: qpop .45s ease-out; } @keyframes qpop { 0% { transform: scale(1.08); border-color: #fff; } }
+  body.touch #qmail { top: 60px; right: 112px; width: 44px; height: 44px; }
+  body.touch #qtrack { top: 54px; right: 108px; width: min(190px, 34vw); padding: 5px 8px 6px; } body.touch #qtrack b { display: none; } body.touch #qtrack span { margin: 0; font-size: 11px; } body.touch #qtrack small { font-size: 10.5px; margin-top: 2px; }
+  #quest, #qdone { position: fixed; inset: 0; z-index: 44; display: none; place-items: center; background: rgba(8,10,18,.72); }
+  #quest.show, #qdone.show { display: grid; }
+  #quest .box { position: relative; box-sizing: border-box; width: min(960px, calc(100vw - 48px)); max-height: calc(100vh - 64px); overflow-y: auto; padding: 22px 26px 20px; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 0 26px; color: #3a2a17; border-radius: 6px; font-family: Georgia, 'Times New Roman', serif;
+                background: linear-gradient(180deg, #f6e8c6, #ecd9ac); border: 1px solid #b89a5e; box-shadow: 0 0 0 5px #6b4a22, 0 20px 60px rgba(0,0,0,.7), inset 0 0 50px rgba(150,110,50,.3); animation: qopen .28s ease-out; }
+  #quest .qL { padding-right: 26px; border-right: 1px dashed rgba(107,74,34,.5); } #quest .qR { display: flex; flex-direction: column; } #quest .qR h3:first-child { margin-top: 2px; } #quest .qR .btns { margin-top: auto; padding-top: 18px; }
+  #qText p:last-child { margin-bottom: 0; }
+  @keyframes qopen { 0% { transform: translateY(18px) scale(.94); opacity: 0; } }
+  #quest .from { display: flex; align-items: center; gap: 12px; padding-bottom: 12px; border-bottom: 1px dashed rgba(107,74,34,.5); }
+  #quest .face { flex: none; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; font-size: 27px; border: 3px solid var(--c, #6b4a22); background: #fff8e6; box-shadow: 0 2px 6px rgba(0,0,0,.25); }
+  #quest .from b { display: block; font-size: 17px; } #quest .from span { font-size: 13px; opacity: .8; } #quest .from > div:not(.face) { flex: 1; min-width: 0; }
+  #quest .from em { flex: none; font-style: normal; font: 700 12px system-ui, sans-serif; padding: 4px 9px; border-radius: 12px; color: #fff8e6; background: #6b4a22; }
+  #quest h2 { margin: 14px 0 8px; font-size: 22px; } #quest h3, #qdone h3 { margin: 14px 0 7px; font: 700 11.5px system-ui, sans-serif; letter-spacing: .09em; text-transform: uppercase; opacity: .7; }
+  #qText p { margin: 0 0 9px; font-size: 15px; line-height: 1.55; }
+  #qSteps { margin: 0; padding: 0; list-style: none; display: grid; gap: 5px; font: 14px system-ui, sans-serif; }
+  #qSteps li { display: flex; gap: 9px; align-items: baseline; padding: 6px 10px; border-radius: 7px; background: rgba(107,74,34,.1); } #qSteps li::before { content: '◇'; color: #8a6a34; }
+  #qSteps li.ok { opacity: .6; text-decoration: line-through; } #qSteps li.ok::before { content: '◆'; } #qSteps li.now { background: rgba(107,74,34,.2); font-weight: 700; } #qSteps li.now::before { content: '➤'; }
+  #qSteps li i { margin-left: auto; font-style: normal; font-weight: 700; white-space: nowrap; }
+  #quest .btns { display: flex; gap: 10px; }
+  #quest .btns button, #qdOk { all: unset; flex: 1; box-sizing: border-box; text-align: center; padding: 12px 8px; border-radius: 9px; cursor: pointer; font: 700 14.5px system-ui, sans-serif; color: #3a2a17; background: rgba(107,74,34,.14); border: 1px solid #8a6a34; }
+  #quest .btns button:hover, #quest .btns button:focus-visible { background: rgba(107,74,34,.28); } #quest .btns button:focus-visible, #qdOk:focus-visible { outline: 2px solid #3a2a17; outline-offset: 2px; }
+  #quest #qYes { color: #fff; background: #2f8a45; border-color: #1f6a31; } #quest #qYes:hover, #quest #qYes:focus-visible { background: #37a151; }
+  #quest #qQuit { flex: 0 1 auto; padding: 12px 14px; color: #8a2a1c; border-color: #b9624f; }
+  #quest.offer #qQuit, #quest.offer #qClose, #quest.active #qNo, #quest.active #qYes { display: none; }
+  #qdone .box { position: relative; overflow: hidden; box-sizing: border-box; width: min(820px, calc(100vw - 48px)); max-height: calc(100vh - 64px); overflow-y: auto; padding: 26px 28px 24px; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 0 28px; align-items: center; text-align: center; color: #fff; border-radius: 16px; background: radial-gradient(circle at 50% 0, #3a3212, #161b26 62%); border: 1px solid #ffd84d; box-shadow: 0 0 40px rgba(255,216,77,.35), 0 20px 60px rgba(0,0,0,.7); animation: qopen .32s ease-out; }
+  #qdone .qL { position: relative; } #qdone .qR { position: relative; padding-left: 28px; border-left: 1px solid rgba(255,216,77,.3); } #qdone .qR h3 { margin-top: 0; }
+  #qdone .rays { position: absolute; left: 50%; top: 36px; width: 460px; height: 460px; margin: -230px 0 0 -230px; pointer-events: none; opacity: .22; background: repeating-conic-gradient(#ffd84d 0 9deg, transparent 9deg 30deg); border-radius: 50%; -webkit-mask: radial-gradient(circle, #000 20%, transparent 68%); mask: radial-gradient(circle, #000 20%, transparent 68%); animation: qspin 22s linear infinite; }
+  @keyframes qspin { to { transform: rotate(360deg); } }
+  #qdone .medal { position: relative; width: 72px; height: 72px; margin: 0 auto 10px; border-radius: 50%; display: grid; place-items: center; font-size: 38px; color: #6b4a00; background: radial-gradient(circle at 35% 30%, #fff3b0, #ffc93a 60%, #c98a12); border: 3px solid #fff3b0; box-shadow: 0 0 24px rgba(255,216,77,.8); animation: qmedal .7s cubic-bezier(.2,1.6,.4,1); }
+  @keyframes qmedal { 0% { transform: scale(0) rotate(-140deg); } }
+  #qdone h2 { position: relative; margin: 0; font-size: 25px; color: #ffe08a; } #qdone .box > b { position: relative; display: block; margin-top: 4px; font-size: 15px; }
+  #qdone p { position: relative; margin: 10px 0 0; font-size: 14px; line-height: 1.5; opacity: .92; } #qdone h3 { position: relative; } 
+  /* o prêmio é uma grade de ícones, sem nomes: o nome aparece num balão ao passar o mouse ou tocar */
+  .qgrid { position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .qtile { all: unset; position: relative; box-sizing: border-box; aspect-ratio: 1; border-radius: 12px; display: grid; place-items: center; cursor: pointer; background: radial-gradient(circle at 50% 40%, #232c3d, #0c1017 75%); border: 2px solid var(--rc, #8a96a3); box-shadow: inset 0 0 12px rgba(0,0,0,.6); animation: qchip .4s ease-out backwards; }
+  .qtile svg { width: 58%; height: 58%; filter: drop-shadow(0 2px 3px rgba(0,0,0,.6)); } .qtile i { position: absolute; right: 6px; bottom: 4px; font: 800 13px system-ui, sans-serif; font-style: normal; color: #fff; text-shadow: 0 1px 2px #000, 0 0 4px #000; }
+  .qtile.xp { border-color: #ffd84d; } .qtile.xp b { font: 800 20px system-ui, sans-serif; color: #ffd84d; line-height: 1; } .qtile.xp b small { display: block; margin-top: 3px; font-size: 11px; letter-spacing: .08em; opacity: .85; }
+  .qtile:hover, .qtile:focus-visible, .qtile:focus { border-color: #fff; z-index: 2; }
+  .qtile::after { content: attr(data-tip); position: absolute; left: 50%; bottom: calc(100% + 8px); transform: translateX(-50%); padding: 6px 10px; border-radius: 8px; white-space: nowrap; pointer-events: none; font: 600 12.5px system-ui, sans-serif; color: #fff; background: #05080d; border: 1px solid var(--rc, #8a96a3); box-shadow: 0 6px 16px rgba(0,0,0,.6); opacity: 0; transition: opacity .12s; }
+  .qtile:nth-child(4n+1)::after { left: 0; transform: none; } .qtile:nth-child(4n)::after { left: auto; right: 0; transform: none; }
+  .qtile:hover::after, .qtile:focus::after { opacity: 1; }
+  @keyframes qchip { 0% { transform: translateY(12px); opacity: 0; } }
+  #qdOk { position: relative; display: block; width: 100%; margin-top: 18px; color: #2a2000; background: linear-gradient(#ffe08a, #ffc93a); border-color: #fff3b0; font-size: 15.5px; } #qdOk:hover, #qdOk:focus-visible { filter: brightness(1.1); } #qdOk:focus-visible { outline-color: #fff; }
+  @media (max-width: 720px) { #quest .box, #qdone .box { grid-template-columns: 1fr; width: calc(100vw - 24px); max-height: calc(100vh - 24px); } #quest .qL { padding-right: 0; border-right: 0; padding-bottom: 4px; } #quest .qR h3:first-child { margin-top: 14px; } #qdone .qR { padding-left: 0; border-left: 0; margin-top: 14px; } }
+  @media (max-height: 520px) { #quest .box { padding: 12px 16px; max-height: calc(100vh - 20px); } #qdone .box { max-height: calc(100vh - 20px); } #quest .qR .btns { padding-top: 10px; } #quest h2 { font-size: 18px; margin: 8px 0 5px; } #qText p { font-size: 13.5px; line-height: 1.4; } #quest .btns button, #qdOk { padding: 9px 8px; } #qdone .box { padding: 12px 18px; } #qdone .medal { width: 46px; height: 46px; font-size: 24px; margin-bottom: 4px; } #qdone h2 { font-size: 20px; } }
+  @media (prefers-reduced-motion: reduce) { #qmail, #qmail::before, #qdone .rays, #qdone .medal, #qdone .qtile, #quest .box, #qdone .box, #qtrack.pop { animation: none; } }
   #bigmap { position: fixed; inset: 0; z-index: 40; display: none; place-items: center; background: rgba(6,9,14,.78); touch-action: none; }
   #bigmap.show { display: grid; }
   #bmbox { position: relative; line-height: 0; }
@@ -317,7 +423,7 @@
   body.touch #chatbtn { position: fixed; top: 8px; right: 238px; width: 38px; height: 38px; padding: 0; border-radius: 50%; text-align: center; line-height: 34px; font-size: 0; pointer-events: auto; background: rgba(20,30,40,.62); border: 2px solid rgba(201,164,74,.85); }
   body.touch #chatbtn::before { content: '$'; font-size: 20px; font-weight: 700; } body.touch #chatbtn.mine { border-color: #9fe6ff; color: #9fe6ff; }
   #mkt, #mcard { position: fixed; top: 62px; left: 50%; transform: translateX(-50%); display: none; box-sizing: border-box; color: #eef2f5; font-size: 12.5px; background: rgba(18,22,30,.97); border: 1px solid #c9a44a; border-radius: 12px; box-shadow: 0 14px 40px rgba(0,0,0,.6); }
-  #mkt { z-index: 9; width: min(430px, calc(100vw - 16px)); max-height: calc(100vh - 140px); overflow-y: auto; } #mcard { z-index: 10; width: min(350px, calc(100vw - 16px)); }
+  #mkt { z-index: 9; width: min(430px, calc(100vw - 16px)); max-height: calc(100vh - 140px); overflow-y: auto; } #mcard { z-index: 10; width: min(600px, calc(100vw - 16px)); max-height: calc(100vh - 140px); overflow-y: auto; }
   #mkt.show, #mcard.show { display: block; } body.touch #mkt, body.touch #mcard { top: 50px; max-height: calc(100vh - 60px); }
   .mkbar { display: flex; align-items: center; justify-content: space-between; padding: 9px 12px; border-bottom: 1px solid rgba(255,255,255,.12); } .mkbar b { font-size: 15px; }
   .mkbar button { all: unset; cursor: pointer; width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center; background: rgba(255,255,255,.1); } .mkbar button:hover, .mkbar button:focus-visible { background: rgba(255,255,255,.25); }
@@ -332,8 +438,17 @@
   .mkrow input { width: 96px; box-sizing: border-box; padding: 4px 6px; border-radius: 6px; border: 1px solid rgba(255,255,255,.3); background: #0b0f16; color: #fff; font: inherit; font-weight: 700; text-align: right; } .mkrow input:focus-visible { outline: 2px solid #ffd84d; outline-offset: 1px; }
   .mkbtns { display: flex; gap: 10px; margin-top: 12px; } .mkbtns button { all: unset; flex: 1; box-sizing: border-box; text-align: center; padding: 8px; border-radius: 9px; font-weight: 700; font-size: 13.5px; cursor: pointer; background: #2a3242; border: 1px solid rgba(255,255,255,.25); }
   .mkbtns button.go { background: #2f7d46; border-color: #7df08a; } .mkbtns button.bad { background: #6a2a2a; border-color: #ff8f7a; } .mkbtns button:disabled { opacity: .45; cursor: not-allowed; } .mkbtns button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
-  .mksale { display: grid; grid-template-columns: 58px 1fr; gap: 10px; align-items: start; } .mksale .slot { width: 58px; cursor: default; } .mksale .badge { width: 58px; height: 58px; border-radius: 10px; display: grid; place-items: center; font-weight: 800; font-size: 15px; color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.6); }
-  .mksale h4 { margin: 0 0 3px; font-size: 14.5px; } .mksale .tchip { font-size: 9.5px; padding: 0 6px; margin: 0 4px 0 0; } .mksale dl { margin: 6px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; } .mksale dt { opacity: .75; } .mksale dd { margin: 0; font-weight: 600; }
+  /* cartão de um anúncio: à esquerda a peça (o slot do item ou o retrato da criatura), à direita título, tipo, descrição e ficha */
+  .mksale { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; align-items: start; } #mcard .mksale { grid-template-columns: 170px minmax(0, 1fr); gap: 16px; }
+  .mksale .qtile { width: 100%; cursor: default; animation: none; border-radius: 14px; } .mksale .qtile::after { display: none; } .mksale .qtile i { font-size: 15px; right: 9px; bottom: 6px; }
+  .mksale .qtile u { position: absolute; left: 8px; top: 6px; padding: 0 5px; border-radius: 6px; font: 800 12px/17px system-ui, sans-serif; text-decoration: none; color: #1a1300; background: #ffd84d; }
+  .mksale .mkpic { position: relative; width: 100%; aspect-ratio: 1; border-radius: 14px; overflow: hidden; border: 2px solid var(--tc); background: radial-gradient(circle at 50% 38%, color-mix(in srgb, var(--tc) 45%, #1b2230), #0c1017 78%); box-shadow: inset 0 0 18px rgba(0,0,0,.55); }
+  .mksale .mkpic img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; } .mksale .mkpic img:not([src]) { visibility: hidden; }
+  .mksale .mkpic span { position: absolute; left: 7px; top: 7px; padding: 1px 8px; border-radius: 8px; font-weight: 800; font-size: 12.5px; color: #fff; background: rgba(0,0,0,.62); border: 1px solid var(--tc); }
+  .mksale .mkpic em { position: absolute; right: 7px; top: 7px; padding: 1px 7px; border-radius: 8px; font-style: normal; font-weight: 800; font-size: 11px; color: #1a1300; background: #ffd84d; }
+  .mksale h4 { margin: 0 0 4px; font-size: 16px; } #mcard .mksale h4 { font-size: 18px; } .mksale .tchip { font-size: 9.5px; padding: 0 6px; margin: 0 4px 0 0; } .mksale p.desc { margin: 7px 0 0; line-height: 1.45; opacity: .9; }
+  .mksale dl { margin: 8px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 3px 12px; } .mksale dt { opacity: .75; } .mksale dd { margin: 0; font-weight: 600; }
+  @media (max-width: 520px) { #mcard .mksale { grid-template-columns: 110px minmax(0, 1fr); gap: 10px; } }
   .mkprice { margin-top: 10px; padding: 7px 10px; border-radius: 8px; background: rgba(255,216,77,.1); border: 1px solid rgba(255,216,77,.35); display: flex; justify-content: space-between; align-items: baseline; } .mkprice b { color: #ffd84d; font-size: 16px; }
   .dmg.loot.bad { color: #ff8f7a; font-size: 17px; }
   #gghost { position: fixed; left: 0; top: 0; width: 46px; height: 46px; z-index: 40; pointer-events: none; filter: drop-shadow(0 6px 8px rgba(0,0,0,.6)); } #gghost svg { width: 100%; height: 100%; }
@@ -560,14 +675,19 @@
   <div id="baufoot">🪙 0</div>
 </div>
 <button id="totembtn"></button>
+<button id="stallbtn"></button>
+<div id="stall" role="dialog" aria-label="Lojinha">
+  <div id="stbar"><b id="sttitle"></b><span id="stcoins"></span><button id="stclosex" title="Fechar">✕</button></div>
+  <div id="stbody"><div id="stgrid" class="qgrid"></div><div id="stside"></div></div>
+</div>
 <div id="shop" role="dialog" aria-label="Loja do totem">
   <div id="shbar"><b id="shtitle"></b><span id="shcoins"></span><button id="shclose" title="Fechar">✕</button></div>
   <div id="shlist"></div>
-  <p id="shfoot">Cada clique gasta 1 da poção. Arraste a poção do Baú para um dos slots 5 a 8 da barra e use pela tecla do número. Para refinar uma joia, arraste-a do Baú e solte no totem.</p>
+  <p id="shfoot">Toque num item para ver o que ele faz. Cada clique gasta 1 da poção. Arraste a poção do Baú para um dos slots 5 a 8 da barra e use pela tecla do número. Para refinar uma joia, arraste-a do Baú e solte no totem.</p>
 </div>
 <div id="fallen" role="dialog" aria-label="Você foi derrotado"><div><h3>Você foi derrotado</h3><p>Escolha onde retornar. Em <b id="fallSecs">8</b> s você volta para a base.</p>
   <div class="opts"><button id="fallHere">Retornar aqui<small id="fallCost"></small></button><button id="fallBase">Retornar na base<small>Não gasta XP · perto de onde sua criatura nasceu</small></button></div></div></div>
-<div id="chat" aria-label="Mercado"><div id="chatlog" role="log" aria-live="polite"></div><button id="chatbtn" title="Abrir negociação">＋ Abrir negociação</button></div>
+<div id="chat" aria-label="Mercado"><div id="chatlog" role="log" aria-live="polite"></div><button id="chatbtn" title="Abrir negociação">＋ Abrir negociação</button><button id="stmine" title="Abrir a minha lojinha">🛒 Minha lojinha</button></div>
 <div id="mkt" role="dialog" aria-label="Abrir negociação">
   <div class="mkbar"><b>Abrir negociação</b><button id="mktclose" title="Fechar">✕</button></div>
   <div class="mkbody">
@@ -611,6 +731,25 @@
   <div class="btns"><button id="rfNo" class="ask">Não, cancelar</button><button id="rfYes" class="ask">Sim, refinar</button><button id="rfClose">Fechar</button></div>
 </div></div>
 <canvas id="mini" width="150" height="150"></canvas>
+<button id="qmail" title="Nova missão (N)" aria-label="Nova missão: abrir a carta"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="5" y="14" width="54" height="38" rx="4" fill="#f6e8c6" stroke="#6b4a22" stroke-width="2.5"/><path d="M6 17 32 38 58 17" fill="#ecd9ac" stroke="#6b4a22" stroke-width="2.5" stroke-linejoin="round"/><path d="M6 50 25 33M58 50 39 33" stroke="#b89a5e" stroke-width="2" stroke-linecap="round"/><circle cx="32" cy="38" r="8" fill="#c9372c" stroke="#7d1c15" stroke-width="2"/><path d="M32 33.5 33.4 36.6 36.7 36.9 34.2 39.1 35 42.4 32 40.6 29 42.4 29.8 39.1 27.3 36.9 30.6 36.6Z" fill="#ffd9a8"/></svg><i>!</i></button>
+<button id="qtrack" title="Missão em andamento (N)"><b id="qtTitle"></b><span id="qtStep"></span><em><u id="qtBar"></u></em><small id="qtWhere"></small></button>
+<div id="quest" role="dialog" aria-modal="true" aria-labelledby="qTitle"><div class="box">
+  <div class="qL">
+    <div class="from"><div class="face" id="qFace"></div><div><b id="qFrom"></b><span id="qRole"></span></div><em id="qLv"></em></div>
+    <h2 id="qTitle"></h2>
+    <div id="qText"></div>
+  </div>
+  <div class="qR">
+    <h3>Objetivos</h3><ol id="qSteps"></ol>
+    <h3>Recompensa</h3><div id="qRew" class="qgrid"></div>
+    <div class="btns"><button id="qNo">Não quero fazer</button><button id="qYes">Aceitar missão</button><button id="qQuit">Desistir</button><button id="qClose">Fechar</button></div>
+  </div>
+</div></div>
+<div id="qdone" role="dialog" aria-modal="true" aria-labelledby="qdHead"><div class="box"><div class="qL"><div class="rays"></div><div class="medal">★</div>
+  <h2 id="qdHead">Missão cumprida!</h2><b id="qdTitle"></b><p id="qdText"></p></div>
+  <div class="qR"><h3>Seu prêmio</h3><div id="qdRew" class="qgrid"></div>
+  <button id="qdOk">Receber prêmio</button></div>
+</div></div>
 <div id="onb"><div class="box"><div class="ico" id="onbIco"></div><h2 id="onbTitle"></h2><p id="onbText"></p><div class="dots" id="onbDots"></div>
   <div class="acts"><button id="onbSkip">Pular</button><button id="onbNext" class="go">Próximo</button></div></div></div>
 <div id="bigmap"><div id="bmbox"><canvas id="bmc"></canvas><button id="bmclose" title="Fechar">✕</button><button id="bmme" title="Centralizar em você">◎</button><div id="bmhint">Arraste para mover · roda ou pinça para aproximar · <b>M</b> fecha</div></div></div>
@@ -618,7 +757,7 @@
 <div id="pad"><div id="joy"><i></i></div>
   <div id="act" title="Toque: ataque básico · para cima: pular/subir · para baixo: descer/mergulhar/cavar"><i>⚔</i></div>
   <button class="pb" id="pbDef" title="Defesa">🛡</button><button class="pb" id="pbCap" title="Mira de captura" aria-label="Mira de captura"><svg viewBox="0 0 48 60" aria-hidden="true"><polygon points="24,2 42,18 42,40 24,58 6,40 6,18" fill="#2ad4c0"/><polygon points="24,2 6,18 6,40 24,58 16,40 16,18" fill="#7ff3e6"/><polygon points="24,2 16,18 16,40 24,58 32,40 32,18" fill="#d4fffa"/><polygon points="24,2 32,18 32,40 24,58 42,40 42,18" fill="#1b9d8f"/><path d="M6 18H42M6 40H42" stroke="rgba(255,255,255,.55)" stroke-width="1"/><polygon points="24,2 42,18 42,40 24,58 6,40 6,18" fill="none" stroke="#f2fffd" stroke-width="2" stroke-linejoin="round"/><path d="M11 21V36" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".8"/></svg><b class="capn">0</b></button>
-  <button class="pb pbpot" id="pbHp" data-stat="hp" title="Poção de vida" aria-label="Poção de vida"></button><button class="pb pbpot" id="pbEn" data-stat="energy" title="Poção de energia" aria-label="Poção de energia"></button></div>
+  <button class="pb pbpot" id="pbHp" data-stat="hp" title="Poção de vida" aria-label="Poção de vida"></button><button class="pb pbpot" id="pbEn" data-stat="energy" title="Poção de energia" aria-label="Poção de energia"></button><button class="pb pbpot pbbuff none" id="pbAtk" data-stat="atk" title="Poção do Trovão" aria-label="Poção do Trovão"></button><button class="pb pbpot pbbuff none" id="pbSpd" data-stat="speed" title="Poção dos Ventos" aria-label="Poção dos Ventos"></button></div>
 <button id="quickbtn" title="Som, zoom e controles">🔊</button>
 <div id="quick"><label>Volume <input type="range" id="qVol" min="0" max="1" step="0.05"></label>
   <label>Transparência dos controles <input type="range" id="qPad" min="0.2" max="1" step="0.05"></label>
@@ -1131,6 +1270,406 @@ function updateTotems(dt, t) {
     totemBtn();
   }
 }
+// ---------- missões: uma por nível, passadas pelas Árvores Supremas do Mundo Aberto (as regras estão em quests.js, no servidor) ----------
+// O servidor manda o estado inteiro a cada mudança (handlers.quest): 'offer' (há uma carta para abrir), 'active' (missão em andamento,
+// com o objetivo atual e a contagem) ou 'none'. Aqui ficam a carta que flutua, a carta aberta, o resumo sob o minimapa, o prêmio,
+// as árvores e os seus santuários no mundo, as plantas das missões de colheita e as marcas nos mapas.
+const QS = { st: 'none', q: null, step: 0, n: 0, got: 0, open: false, doneOpen: false, declined: 0, wantOpen: false };
+let npcs = [], npcRoot = null, herbs = [], qWhereT = 0;
+const npcById = id => npcs.find(o => o.N.id === id) || null;
+const questStep = () => QS.st === 'active' && QS.q ? QS.q.steps[QS.step] : null;
+const questTarget = () => { const s = questStep(); return s ? (s.npc ? npcById(s.npc) : null) : QS.st === 'offer' && QS.q ? npcById(QS.q.npc) : null; };      // a árvore do objetivo atual (ou a que mandou a carta)
+const farText = d => d < 950 ? Math.round(d / 10) * 10 + ' m' : (d / 1000).toFixed(1).replace('.', ',') + ' km';
+const HERB_LEAF = new THREE.ConeGeometry(0.17, 0.75, 4), HERB_BUD = new THREE.SphereGeometry(0.13, 7, 5), HERB_RING = new THREE.RingGeometry(0.75, 0.92, 22).rotateX(-Math.PI / 2);
+// Cada Árvore Suprema fica no meio de um santuário de pedra: dois terraços de oito lados com mureta, pilares de ponta e uma
+// escada voltada para o acampamento; diante do tronco, um pequeno altar. A árvore não se parece com nenhuma outra do mundo:
+// tronco dourado e largo, de raízes abertas, amarrado por cordas, galhos curvos e uma copa baixa e muito larga, feita de nuvens de folhas
+// amarelas, vermelhas e algumas verdes, de onde pendem fitas e lanternas. Em volta dela há uma aura que pulsa devagar,
+// centelhas que cintilam, folhas que nunca param de cair e uma brisa que balança tudo (ver updateNpcs).
+let AURA_TEX = null;
+const auraTex = () => {
+  if (AURA_TEX) return AURA_TEX;
+  const cv = document.createElement('canvas'); cv.width = cv.height = 128; const cx = cv.getContext('2d'), gr = cx.createRadialGradient(64, 64, 0, 64, 64, 64);
+  gr.addColorStop(0, 'rgba(255,240,180,1)'); gr.addColorStop(0.35, 'rgba(255,215,110,.5)'); gr.addColorStop(1, 'rgba(255,200,80,0)');
+  cx.fillStyle = gr; cx.fillRect(0, 0, 128, 128);
+  return AURA_TEX = new THREE.CanvasTexture(cv);
+};
+const TREE_LEAVES = [0xf2c62e, 0xffd95a, 0xf5b324, 0xd9442e, 0xe8702a, 0xc9302a, 0x8fbf3f, 0x6fa83a];      // amarelas, vermelhas e algumas verdes
+// Tronco: uma só malha lisa, modelada anel por anel. Na base ele se abre em raízes-contraforte (as nervuras ficam mais fundas
+// quanto mais perto do chão e giram de leve com a altura); no alto volta a abrir, onde nascem os galhos. A cor vai do bronze
+// das frestas ao ouro claro das cristas.
+function treeTrunkGeo(H) {
+  const RS = 56, HS = 30, pos = [], col = [], ix = [], c0 = new THREE.Color(0x8a5a10), c1 = new THREE.Color(0xf6cf52), c = new THREE.Color();
+  for (let j = 0; j <= HS; j++) {
+    const v = j / HS, base = 1.22 + 2.1 * Math.pow(1 - v, 3.4) + 0.75 * Math.pow(v, 5), ridge = 0.34 * Math.pow(1 - v, 1.5) + 0.05;
+    for (let i = 0; i <= RS; i++) {
+      const a = i / RS * 6.2832, tw = a + v * 0.9, lobes = Math.cos(tw * 7) * 0.62 + Math.cos(tw * 3 + 1.3) * 0.38;
+      const r = base * (1 + ridge * lobes) + 0.04 * Math.sin(a * 19 + v * 23);
+      pos.push(Math.sin(a) * r, v * H, Math.cos(a) * r);
+      c.copy(c0).lerp(c1, Math.min(1, Math.max(0, 0.42 + lobes * 0.4 + v * 0.3))); col.push(c.r, c.g, c.b);
+    }
+  }
+  for (let j = 0; j < HS; j++) for (let i = 0; i < RS; i++) { const a = j * (RS + 1) + i, b = a + RS + 1; ix.push(a, a + 1, b, a + 1, b + 1, b); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(ix); g.computeVertexNormals();
+  return g;
+}
+// Galho: um tubo que segue uma curva e afina até a ponta.
+function treeLimbGeo(pts, r0, r1, ts, rs) {
+  const curve = new THREE.CatmullRomCurve3(pts), g = new THREE.TubeGeometry(curve, ts, r0, rs, false), p = g.attributes.position, v = new THREE.Vector3();
+  for (let i = 0; i <= ts; i++) {
+    const c = curve.getPointAt(i / ts), k = 1 + (r1 / r0 - 1) * (i / ts);
+    for (let j = 0; j <= rs; j++) { const n = i * (rs + 1) + j; v.fromBufferAttribute(p, n).sub(c).multiplyScalar(k).add(c); p.setXYZ(n, v.x, v.y, v.z); }
+  }
+  g.computeVertexNormals(); return g;
+}
+// Tufo de folhas: uma esfera lisa de superfície ondulada (não parece uma bola), mais escura embaixo e mais clara em cima.
+// A cor de cada tufo (amarelo, vermelho, verde) multiplica esse sombreado.
+function treeCloudGeo() {
+  const g = new THREE.SphereGeometry(1, 28, 20), p = g.attributes.position, col = [];
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    const k = 1 + 0.1 * Math.sin(x * 5.2 + 1.3) * Math.cos(y * 4.4 + 0.4) + 0.08 * Math.sin(z * 6.1 + x * 3.3) + 0.05 * Math.cos(y * 9 + z * 7) + 0.035 * Math.sin(x * 13 + y * 11) * Math.sin(z * 12 + 2);
+    p.setXYZ(i, x * k, y * k, z * k);
+    const sh = 0.58 + 0.46 * Math.pow((y + 1) / 2, 0.8) + 0.5 * (k - 1); col.push(sh, sh * 0.97, sh * 0.9);
+  }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeVertexNormals(); return g;
+}
+const lathe = (pts, seg) => new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg);
+function makeNpc(N, idx) {
+  const g = new THREE.Group(); g.position.set(N.x, N.y, N.z);
+  let sd = 9151 + idx * 7717; const rnd = () => { sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; };      // cada árvore tem a sua copa, sempre a mesma
+  const M = (c, o) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.92, ...o });
+  const add = (geo, mat, x, y, z, p) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); p.add(m); return m; };
+  const flat = { flatShading: true }, stone = M(0xe6e3dd, flat), stone2 = M(0xbdb8b0, flat), stoneS = M(0xe9e6e0), own = M(N.col, flat), ownS = M(N.col), red = M(0xd9382e, flat), white = M(0xf4f0e6, { side: THREE.DoubleSide });
+  const goldS = M(0xe9b93a, { roughness: 0.55, metalness: 0.1, emissive: 0x7a5200, emissiveIntensity: 0.45 });
+  const mon = new THREE.Group(); mon.rotation.y = Math.atan2(S.SPAWN.x - N.x, S.SPAWN.z - N.z); g.add(mon);      // a escada olha para o acampamento
+  const oct = (r1, r2, h) => new THREE.CylinderGeometry(r1, r2, h, 8).rotateY(Math.PI / 8);
+  // ---- o santuário: terraços chanfrados, mureta com capa, pilares torneados, escada com dois lampiões de pedra e o altar ----
+  add(oct(9.7, 10.6, 5), stone2, 0, -2.5, 0, mon);                                              // alicerce fundo (em ladeira não fica vão)
+  add(oct(9.4, 9.4, 0.14), stone, 0, 0.07, 0, mon).receiveShadow = true; add(oct(9.22, 9.4, 0.06), stone, 0, 0.17, 0, mon).receiveShadow = true;
+  add(oct(7.1, 7.1, 0.07), own, 0, 0.235, 0, mon);                                              // friso na cor da árvore
+  add(oct(6.9, 7.0, 0.14), stone, 0, 0.27, 0, mon).receiveShadow = true; add(oct(6.72, 6.9, 0.06), stone, 0, 0.37, 0, mon).receiveShadow = true;
+  add(new THREE.TorusGeometry(6.15, 0.05, 6, 64).rotateX(Math.PI / 2), goldS, 0, 0.4, 0, mon);    // filete dourado em volta das raízes
+  for (let i = 0; i < 2; i++) add(new THREE.BoxGeometry(3.6, 1.6, 0.8), i % 2 ? stone2 : stone, 0, 0.13 - i * 0.07 - 0.8, 9.0 + i * 0.75, mon);      // escada
+  add(new THREE.BoxGeometry(2.6, 0.5, 2.6), own, 0, -0.025, 7.9, mon);                            // passadeira até o altar
+  add(new THREE.BoxGeometry(2.9, 0.5, 2.9), goldS, 0, -0.035, 7.9, mon);
+  const pillar = lathe([[0, 0], [0.56, 0], [0.56, 0.16], [0.42, 0.24], [0.34, 0.36], [0.3, 0.5], [0.29, 2.0], [0.4, 2.08], [0.45, 2.2], [0.4, 2.3], [0.27, 2.4], [0.3, 2.56], [0.4, 2.76], [0.36, 2.96], [0.2, 3.22], [0.07, 3.42], [0, 3.5]], 12);
+  for (let k = 0; k < 8; k++) {
+    const a = Math.PI / 8 + k * Math.PI / 4;
+    add(pillar, stoneS, Math.sin(a) * 8.95, 0.2, Math.cos(a) * 8.95, mon).castShadow = true;
+    if (k === 7) continue;                                                                        // o vão da frente (entre o pilar 7 e o 0) é a entrada
+    const b = (k + 1) * Math.PI / 4, wx = Math.sin(b) * 8.3, wz = Math.cos(b) * 8.3;
+    add(new THREE.BoxGeometry(6.3, 0.7, 0.34), stone, wx, 0.55, wz, mon).rotation.y = b;
+    add(new THREE.BoxGeometry(6.45, 0.1, 0.52), stone2, wx, 0.95, wz, mon).rotation.y = b;        // capa da mureta
+    add(new THREE.BoxGeometry(6.3, 0.13, 0.38), red, wx, 0.7, wz, mon).rotation.y = b;
+    add(new THREE.BoxGeometry(6.3, 0.03, 0.4), goldS, wx, 0.79, wz, mon).rotation.y = b;
+  }
+  const lampGlow = new THREE.MeshBasicMaterial({ color: 0xffd27a });
+  for (const sx of [-1, 1]) {                                                                     // lampiões de pedra dos dois lados da escada
+    const L = new THREE.Group(); L.position.set(sx * 2.6, 0.2, 9.9); mon.add(L);
+    add(lathe([[0, 0], [0.42, 0], [0.42, 0.12], [0.2, 0.22], [0.16, 0.95], [0.36, 1.05], [0.36, 1.12], [0, 1.12]], 8), stoneS, 0, 0, 0, L);
+    add(new THREE.BoxGeometry(0.4, 0.4, 0.4), lampGlow, 0, 1.32, 0, L);
+    for (const [px, pz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) add(new THREE.BoxGeometry(0.07, 0.42, 0.07), stone2, px * 0.2, 1.32, pz * 0.2, L);
+    add(new THREE.ConeGeometry(0.5, 0.36, 4).rotateY(Math.PI / 4), stone2, 0, 1.71, 0, L);
+    add(new THREE.SphereGeometry(0.09, 8, 6), stoneS, 0, 1.93, 0, L);
+  }
+  add(lathe([[0, 0], [0.92, 0], [0.98, 0.12], [0.9, 0.26], [0.7, 0.3], [0.76, 0.42], [0.7, 0.56], [0.52, 0.6], [0.56, 0.72], [0.5, 0.84], [0.3, 0.88], [0, 0.88]], 20), stoneS, 0, 0.4, 5.25, mon).castShadow = true;      // altar: três pedras empilhadas
+  add(lathe([[0, 0], [0.16, 0], [0.3, 0.14], [0.34, 0.26], [0.3, 0.28], [0.24, 0.16], [0, 0.1]], 14), goldS, 0, 1.28, 5.25, mon);      // taça dourada
+  const flame = add(lathe([[0, 0], [0.13, 0.1], [0.15, 0.24], [0.08, 0.44], [0, 0.62]], 10), new THREE.MeshBasicMaterial({ color: 0xffe08a }), 0, 1.42, 5.25, mon);
+  // ---- o tronco e os galhos ----
+  const trunk = add(treeTrunkGeo(8.4), M(0xffffff, { vertexColors: true, roughness: 0.55, metalness: 0.1, emissive: 0x7a5200, emissiveIntensity: 0.42 }), 0, 0.36, 0, mon);
+  trunk.rotation.y = rnd() * 6.28; trunk.castShadow = true;
+  for (let i = 0; i < 2; i++) {                                                                   // cordas sagradas com papéis dobrados
+    const rr = i ? 1.62 : 2.1, y = 3.6 + i * 1.5, rope = new THREE.Group(); rope.position.y = y; rope.rotation.set(i ? -0.06 : 0.07, 0, i ? 0.05 : -0.06); mon.add(rope);
+    add(new THREE.TorusGeometry(rr, 0.12, 8, 40).rotateX(Math.PI / 2), i ? ownS : M(0xd9382e), 0, 0, 0, rope);
+    for (let k = 0; k < 7; k++) { const a = k * 0.8976 + i * 0.4, t = add(new THREE.PlaneGeometry(0.2, 0.5), white, Math.sin(a) * (rr + 0.13), -0.34, Math.cos(a) * (rr + 0.13), rope); t.rotation.y = a; }
+  }
+  // ---- os galhos e a copa ----
+  // A copa não é uma peça só: cada um dos sete galhos mestres carrega o seu pedaço (ramos, tufos de folhas, folhas soltas,
+  // cipós, fitas e lanternas) e balança por conta própria, no seu ritmo; o miolo do alto é um oitavo pedaço, mais firme.
+  const o = new THREE.Object3D(), tint = new THREE.Color(), tone = new THREE.Color(), dir = new THREE.Vector3(), V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const PIV = 7.4, limbs = [], hangs = [], cloudGeo = treeCloudGeo();      // PIV: altura em que os galhos se prendem ao tronco (o eixo do balanço)
+  const puffMat = M(0xffffff, { vertexColors: true, roughness: 0.82, emissive: 0x5a3600, emissiveIntensity: 0.32 }), fleckMat = M(0xffffff, { side: THREE.DoubleSide, roughness: 0.7, emissive: 0x6a4200, emissiveIntensity: 0.5 });
+  const leafGeo = new THREE.BufferGeometry();                 // uma folha: losango alongado, dobrado na nervura
+  leafGeo.setAttribute('position', new THREE.Float32BufferAttribute([0, -0.3, 0, 0.14, 0, 0.05, 0, 0.3, 0, -0.14, 0, 0.05], 3)); leafGeo.setIndex([0, 1, 2, 0, 2, 3]); leafGeo.computeVertexNormals();
+  const ribGeo = new THREE.BufferGeometry(); ribGeo.setAttribute('position', new THREE.Float32BufferAttribute([-0.09, 0, 0, 0.09, 0, 0, 0.05, -0.92, 0.02, -0.05, -0.92, 0.02, 0, -1, 0], 3)); ribGeo.setIndex([0, 3, 1, 1, 3, 2, 3, 4, 2]); ribGeo.computeVertexNormals();
+  const ribMat = c => M(c, { side: THREE.DoubleSide }), ribs = [ribMat(0xd9382e), ribMat(0xe8553f), ribMat(N.col), ribMat(0xf4f0e6)];
+  const lantGeo = lathe([[0, -0.36], [0.12, -0.36], [0.26, -0.26], [0.34, -0.08], [0.34, 0.08], [0.26, 0.26], [0.12, 0.36], [0, 0.36]], 14), capGeo = new THREE.CylinderGeometry(0.13, 0.13, 0.07, 10);
+  const lantMat = M(0xff4a2e, { emissive: 0xff3a1c, emissiveIntensity: 0.85, roughness: 0.6 }), cord = new THREE.BoxGeometry(0.025, 1, 0.025).translate(0, -0.5, 0);
+  const leafHex = tier => { const k = rnd(), red = [0.42, 0.3, 0.16][tier]; return TREE_LEAVES[k < 0.13 ? 6 + Math.floor(rnd() * 2) : k < 0.13 + red ? 3 + Math.floor(rnd() * 3) : Math.floor(rnd() * 3)]; };      // embaixo há mais vermelho; no alto, mais ouro
+  let hangN = 0;
+  // um pedaço da copa: puffs = [x, y, z, largura, andar] nas coordenadas da árvore
+  const cluster = (puffs, nHang, nVine) => {
+    const grp = new THREE.Group(); grp.position.y = PIV; mon.add(grp);
+    const im = new THREE.InstancedMesh(cloudGeo, puffMat, puffs.length);
+    puffs.forEach((P, i) => {
+      P[5] = P[3] * (0.62 + rnd() * 0.18);                    // altura do tufo
+      o.position.set(P[0], P[1] - PIV, P[2]); o.scale.set(P[3], P[5], P[3] * (0.82 + rnd() * 0.36)); o.rotation.set(rnd() * 0.5 - 0.25, rnd() * 6.28, rnd() * 0.5 - 0.25); o.updateMatrix(); im.setMatrixAt(i, o.matrix);
+      im.setColorAt(i, tint.setHex(leafHex(P[4])).lerp(tone.setHex(0xffe9a0), rnd() * 0.2));
+    });
+    im.castShadow = true; grp.add(im);
+    const low = puffs.filter(P => P[4] === 0), vines = [];
+    for (let k = 0; k < nVine && low.length; k++) { const P = low[Math.floor(rnd() * low.length)]; vines.push([P[0] + (rnd() - 0.5) * P[3], P[1] - P[5] * 0.8, P[2] + (rnd() - 0.5) * P[3], 4 + Math.floor(rnd() * 7)]); }
+    const nF = puffs.length * 11 + vines.reduce((n, v) => n + v[3], 0), fl = new THREE.InstancedMesh(leafGeo, fleckMat, nF);
+    let f = 0;
+    for (; f < puffs.length * 11; f++) {                      // folhas soltas pousadas nos tufos, apontando para fora
+      const [x, y, z, w, tier, h] = puffs[Math.floor(rnd() * puffs.length)], a = rnd() * 6.2832, up = rnd() * 1.6 - 0.5;
+      dir.set(Math.sin(a) * Math.cos(up), Math.sin(up), Math.cos(a) * Math.cos(up));
+      o.position.set(x + dir.x * w * 1.03, y - PIV + dir.y * h * 1.03, z + dir.z * w * 1.03); o.rotation.set(0, 0, 0); o.lookAt(o.position.x + dir.x, o.position.y + dir.y, o.position.z + dir.z);
+      o.rotateZ(rnd() * 6.28); o.rotateX(rnd() * 1.2 - 0.6); o.scale.setScalar(0.7 + rnd() * 0.8); o.updateMatrix(); fl.setMatrixAt(f, o.matrix);
+      fl.setColorAt(f, tint.setHex(leafHex(tier)).lerp(tone.setHex(0xfff2b8), 0.15 + rnd() * 0.3));
+    }
+    for (const [x, y, z, n] of vines) for (let k = 0; k < n; k++, f++) {      // cipós: folhas em fila, pendendo
+      o.position.set(x + Math.sin(k * 1.7) * 0.07, y - PIV - k * 0.3, z + Math.cos(k * 2.3) * 0.07); o.rotation.set(Math.PI + (rnd() - 0.5) * 0.7, rnd() * 6.28, (rnd() - 0.5) * 0.7); o.scale.setScalar(0.85 - k * 0.04); o.updateMatrix(); fl.setMatrixAt(f, o.matrix);
+      fl.setColorAt(f, tint.setHex(leafHex(0)).lerp(tone.setHex(0xfff2b8), 0.2));
+    }
+    grp.add(fl);
+    for (let k = 0; k < nHang && low.length; k++, hangN++) {  // fitas e lanternas penduradas nos tufos de baixo
+      const P = low[Math.floor(rnd() * low.length)], len = 1.3 + rnd() * 2.5, h = new THREE.Group(), inner = new THREE.Group();
+      h.position.set(P[0] + (rnd() - 0.5) * P[3], P[1] - P[5] * 0.75 - PIV, P[2] + (rnd() - 0.5) * P[3]); h.rotation.y = rnd() * 6.28; h.add(inner);
+      if (hangN % 4 === 0) {                                  // lanterna: cordão, corpo redondo, duas tampas douradas e uma borla
+        add(cord, goldS, 0, 0, 0, inner).scale.y = len;
+        add(lantGeo, lantMat, 0, -len - 0.36, 0, inner); add(capGeo, goldS, 0, -len, 0, inner); add(capGeo, goldS, 0, -len - 0.72, 0, inner);
+        add(ribGeo, ribs[0], 0, -len - 0.74, 0, inner).scale.set(0.8, 0.6, 1);
+      } else add(ribGeo, ribs[hangN % 7 === 3 ? 3 : hangN % 5 === 2 ? 2 : hangN % 2], 0, 0, 0, inner).scale.y = len;
+      grp.add(h); hangs.push(inner);
+    }
+    return grp;
+  };
+  for (let i = 0; i < 7; i++) {                               // sete galhos mestres, cada um com os seus ramos e o seu pedaço de copa
+    const a = i * 0.8976 + rnd() * 0.35, b = a + (rnd() - 0.5) * 0.5, R = 6.8 + rnd() * 2.2, top = 9.9 + rnd() * 0.5, sb = Math.sin(b), cb = Math.cos(b);
+    const at = (f, side, y) => [sb * R * f + cb * side * R * (0.25 + f * 0.6), y, cb * R * f - sb * side * R * (0.25 + f * 0.6)];      // um ponto ao longo do galho (f), desviado para o lado
+    const puffs = [];
+    for (let k = 0; k < 11; k++) puffs.push([...at(0.4 + rnd() * 0.75, rnd() - 0.5, top - 0.35 - rnd() * 0.3), 0.95 + rnd() * 0.6, 0]);      // por baixo: todos na mesma altura, a base da copa é plana
+    for (let k = 0; k < 11; k++) puffs.push([...at(0.28 + rnd() * 0.9, rnd() - 0.5, top + 0.35 + rnd() * 0.8), 1.2 + rnd() * 0.75, 1]);
+    for (let k = 0; k < 6; k++) puffs.push([...at(0.22 + rnd() * 0.6, (rnd() - 0.5) * 0.8, top + 1.5 + rnd() * 0.8), 1.1 + rnd() * 0.6, 2]);
+    const grp = cluster(puffs, 5, 0), y0 = -PIV, sa = Math.sin(a), ca = Math.cos(a);
+    const mid = V(sb * R * 0.52, top - 0.5 + y0, cb * R * 0.52);
+    add(treeLimbGeo([V(sa * 0.7, 7.2 + y0, ca * 0.7), V(sa * 1.9, 8.6 + y0, ca * 1.9), mid, V(sb * R, top + y0, cb * R)], 0.58, 0.09, 20, 8), goldS, 0, 0, 0, grp).castShadow = true;
+    for (let k = 0; k < 4; k++) {                             // ramos: dois saem do meio do galho, dois da metade final
+      const s = k % 2 ? 1 : -1, from = k < 2 ? mid : V(sb * R * 0.78, top - 0.15 + y0, cb * R * 0.78), c2 = b + s * (0.4 + rnd() * 0.4), r2 = R * (k < 2 ? 0.62 + rnd() * 0.3 : 0.9 + rnd() * 0.2);
+      add(treeLimbGeo([from, V(Math.sin(b + s * 0.2) * r2 * 0.8, top + 0.4 + y0, Math.cos(b + s * 0.2) * r2 * 0.8), V(Math.sin(c2) * r2, top + 0.7 + rnd() + y0, Math.cos(c2) * r2)], k < 2 ? 0.24 : 0.14, 0.04, 10, 6), goldS, 0, 0, 0, grp);
+    }
+    limbs.push({ g: grp, ph: rnd() * 6.28, sp: 0.5 + rnd() * 0.55, amp: 0.02 + rnd() * 0.016 });
+  }
+  { const puffs = [[0, 13.3, 0, 3.0, 2], [1.5, 14.3, -0.8, 1.3, 2], [-1.4, 14.1, 1.1, 1.15, 2], [0.3, 14.6, 1.0, 0.9, 2]];      // o miolo do alto
+    for (let k = 0; k < 10; k++) { const a = k * 0.628 + rnd() * 0.5, r = 1.6 + rnd() * 2.8; puffs.push([Math.sin(a) * r, 11.7 + rnd() * 1.1, Math.cos(a) * r, 1.4 + rnd() * 0.7, 2]); }
+    for (let k = 0; k < 7; k++) { const a = k * 0.9 + rnd() * 0.5, r = rnd() * 3.2; puffs.push([Math.sin(a) * r, 10.1 + rnd() * 1.0, Math.cos(a) * r, 1.1 + rnd() * 0.5, 1]); }
+    limbs.push({ g: cluster(puffs, 0, 0), ph: rnd() * 6.28, sp: 0.45, amp: 0.008 }); }
+  // ---- a aura, as centelhas, as folhas que caem e a brisa ----
+  const aura = new THREE.Sprite(new THREE.SpriteMaterial({ map: auraTex(), color: 0xffe9a8, transparent: true, opacity: 0.4, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+  aura.position.y = 9.5; aura.scale.set(40, 26, 1); g.add(aura);
+  const halo = add(new THREE.RingGeometry(4.2, 6.6, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd86a, transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }), 0, 0.46, 0, g);
+  const sparks = [0, 1].map(k => {
+    const n = 60, pos = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) { const a = rnd() * 6.2832, r = 2 + Math.sqrt(rnd()) * 11, low = rnd() < 0.3; pos[i * 3] = Math.sin(a) * r; pos[i * 3 + 1] = low ? 1.5 + rnd() * 6 : 8.5 + rnd() * 6; pos[i * 3 + 2] = Math.cos(a) * r; }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    const p = new THREE.Points(geo, new THREE.PointsMaterial({ map: auraTex(), color: k ? 0xfff6c8 : 0xffd86a, size: k ? 0.45 : 0.65, transparent: true, opacity: 0.8, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true }));
+    g.add(p); return p;
+  });
+  const FALL = 46, fall = new THREE.InstancedMesh(leafGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide }), FALL), drops = [];
+  for (let i = 0; i < FALL; i++) { drops.push({ a: rnd() * 6.2832, r: 3.2 + rnd() * 8, ph: rnd(), sp: 0.06 + rnd() * 0.05, sw: 0.6 + rnd() * 0.8 }); fall.setColorAt(i, tint.setHex(TREE_LEAVES[i % 6 === 5 ? 6 : Math.floor(rnd() * 6)])); fall.setMatrixAt(i, o.matrix); }
+  fall.frustumCulled = false; g.add(fall);
+  const gusts = [0, 1, 2, 3].map(i => add(new THREE.TorusGeometry(6.5 + i * 1.5, 0.03, 4, 40, 1.3).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }), 0, 2 + i * 1.7, 0, g));      // a brisa: fios claros que dão a volta na árvore
+  const text = (w, h, draw) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const cx = cv.getContext('2d'); cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.lineJoin = 'round'; draw(cx); return new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false })); };
+  const label = text(448, 96, cx => {
+    cx.lineWidth = 6; cx.strokeStyle = 'rgba(0,0,0,.85)';
+    cx.font = '700 32px system-ui, sans-serif'; cx.fillStyle = '#ffe9a8'; cx.strokeText(N.name, 224, 30); cx.fillText(N.name, 224, 30);
+    cx.font = '600 21px system-ui, sans-serif'; cx.fillStyle = '#fff'; cx.strokeText(N.role, 224, 68); cx.fillText(N.role, 224, 68);
+  });
+  label.scale.set(11.2, 2.4, 1); label.position.y = 17.4; g.add(label);
+  const mark = text(64, 64, cx => {                          // o sinal sobre a árvore que tem algo a tratar com você
+    cx.beginPath(); cx.arc(32, 32, 27, 0, 6.2832); cx.fillStyle = '#ffd84d'; cx.fill(); cx.lineWidth = 5; cx.strokeStyle = '#3a2a08'; cx.stroke();
+    cx.font = '900 42px system-ui, sans-serif'; cx.fillStyle = '#3a2a08'; cx.fillText('!', 32, 35);
+  });
+  mark.scale.set(2.6, 2.6, 1); mark.position.y = 20.2; mark.visible = false; g.add(mark);
+  const beam = add(new THREE.CylinderGeometry(2.2, 1.4, 130, 10, 1, true), new THREE.MeshBasicMaterial({ color: 0xffd84d, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide, fog: false }), 0, 78, 0, g);
+  beam.visible = false;
+  npcRoot.add(g);
+  return { N, g, limbs, hangs, aura, halo, sparks, fall, drops, gusts, flame, mark, beam, ph: idx * 1.9 };
+}
+function setNpcs(list) {
+  if (npcRoot) { scene.remove(npcRoot); npcRoot.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); }
+  npcRoot = null; npcs = []; herbs = [];
+  if (!Array.isArray(list) || !list.length) return;
+  npcRoot = new THREE.Group(); scene.add(npcRoot);
+  npcs = list.map((N, i) => { try { return makeNpc(N, i); } catch (e) { console.error('árvore', N.id, e); return null; } }).filter(Boolean);      // um erro no desenho de uma árvore não pode impedir a entrada no mundo
+  setHerbs();
+}
+// As plantas de uma missão de colheita: só existem para quem está na missão, nos lugares que o servidor mandou.
+function setHerbs() {
+  for (const h of herbs) h.g.parent?.remove(h.g);
+  herbs = [];
+  const s = questStep(); if (!npcRoot || !s || s.k !== 'herb' || !s.herbs) return;
+  const leaf = new THREE.MeshStandardMaterial({ color: 0xbfe8d0, emissive: 0x2f8a6a, emissiveIntensity: 0.7, roughness: 1, flatShading: true }), bud = new THREE.MeshBasicMaterial({ color: 0xeafff6 });
+  const ring = new THREE.MeshBasicMaterial({ color: 0x9ff5d8, transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide });
+  s.herbs.forEach(([x, z, y], i) => {
+    if (QS.got >> i & 1) return;
+    const g = new THREE.Group(); g.position.set(x, y, z);
+    for (let k = 0; k < 4; k++) { const m = new THREE.Mesh(HERB_LEAF, leaf), a = k * 1.571; m.position.set(Math.cos(a) * 0.14, 0.36, Math.sin(a) * 0.14); m.rotation.set(Math.sin(a) * 0.45, 0, -Math.cos(a) * 0.45); g.add(m); }
+    const b = new THREE.Mesh(HERB_BUD, bud); b.position.y = 0.95; g.add(b);
+    const r = new THREE.Mesh(HERB_RING, ring); r.position.y = 0.06; g.add(r);
+    npcRoot.add(g); herbs.push({ g, x, z, y, i, r });
+  });
+}
+const NPC_O = new THREE.Object3D();
+function updateNpcs(dt, t) {
+  qWhereT -= dt; if (qWhereT <= 0) { qWhereT = 0.5; questWhere(); }
+  if (!npcs.length || !me) return;
+  const tg = questTarget();
+  for (const o of npcs) {
+    const N = o.N, d = Math.hypot(state.x - N.x, state.z - N.z);
+    o.g.visible = d < 520; if (!o.g.visible) continue;
+    const on = o === tg, ph = o.ph, pulse = 0.5 + 0.5 * Math.sin(t * 0.9 + ph);      // a aura respira devagar
+    o.mark.visible = on; o.beam.visible = on && QS.st === 'active';
+    if (on) { o.mark.position.y = 20.2 + Math.sin(t * 3) * 0.3; o.beam.material.opacity = 0.14 + 0.05 * Math.sin(t * 2); }
+    o.aura.material.opacity = 0.26 + 0.2 * pulse; o.aura.scale.set(38 + 5 * pulse, 25 + 3 * pulse, 1);
+    o.halo.material.opacity = 0.16 + 0.22 * pulse; o.halo.scale.setScalar(1 + 0.05 * pulse);
+    o.sparks[0].material.opacity = 0.3 + 0.65 * Math.abs(Math.sin(t * 1.7 + ph)); o.sparks[1].material.opacity = 0.3 + 0.65 * Math.abs(Math.cos(t * 2.3 + ph));      // as centelhas cintilam em dois tempos
+    o.sparks[0].rotation.y = t * 0.05; o.sparks[1].rotation.y = -t * 0.08; o.sparks[1].position.y = Math.sin(t * 0.6 + ph) * 0.5;
+    if (d > 180) continue;                                   // de longe, só a silhueta e o brilho
+    const br = Math.sin(t * 0.7 + ph), br2 = Math.sin(t * 1.1 + ph * 2);      // a brisa: a copa balança de leve e leva as fitas
+    for (const L of o.limbs) L.g.rotation.set(Math.sin(t * L.sp + L.ph) * L.amp + br * 0.006, Math.sin(t * L.sp * 0.63 + L.ph * 2.1) * L.amp * 0.6, Math.cos(t * L.sp * 0.81 + L.ph * 1.3) * L.amp + br2 * 0.006);      // cada galho balança no seu ritmo, com um empurrão comum da brisa
+    o.hangs.forEach((h, i) => h.rotation.set(Math.sin(t * 1.3 + i) * 0.14 + br * 0.1, 0, Math.cos(t * 1.1 + i * 1.7) * 0.12 + 0.07));
+    o.flame.scale.set(1, 0.85 + 0.3 * Math.abs(Math.sin(t * 6 + ph)), 1);
+    o.gusts.forEach((m, i) => { m.rotation.y = t * (0.45 + i * 0.07) + i * 1.6 + ph; m.material.opacity = Math.max(0, Math.sin(t * 0.6 + i * 1.9 + ph)) * 0.3; m.position.y = 2 + i * 1.7 + Math.sin(t * 0.8 + i) * 0.4; });
+    o.drops.forEach((L, i) => {                              // folhas caindo: cada uma desce devagar, rodopiando, e recomeça na copa
+      const f = (t * L.sp + L.ph) % 1, w = t * L.sw;
+      NPC_O.position.set(Math.sin(L.a) * L.r + Math.sin(w + L.ph * 20) * 0.8 + f * 1.6, 9.2 - f * 8.9, Math.cos(L.a) * L.r + Math.cos(w * 0.8 + L.ph * 13) * 0.8);
+      NPC_O.rotation.set(w * 1.3 + L.ph * 9, w, Math.sin(w * 2) * 0.8); NPC_O.scale.setScalar(Math.min(1, f * 8, (1 - f) * 8)); NPC_O.updateMatrix();
+      o.fall.setMatrixAt(i, NPC_O.matrix);
+    });
+    o.fall.instanceMatrix.needsUpdate = true;
+  }
+  for (const h of herbs) { h.g.rotation.y = t * 0.8 + h.i; h.r.scale.setScalar(1 + 0.18 * Math.sin(t * 3 + h.i)); }
+}
+// Marca de Árvore Suprema nos mapas: um losango na cor dela; a do objetivo atual ganha um anel dourado.
+function npcMark(c, x, y, r, col, on) {
+  if (on) { c.beginPath(); c.arc(x, y, r + 4.5, 0, 6.283); c.lineWidth = 2.5; c.strokeStyle = '#ffd84d'; c.stroke(); }
+  c.beginPath(); c.moveTo(x, y - r); c.lineTo(x + r, y); c.lineTo(x, y + r); c.lineTo(x - r, y); c.closePath();
+  c.lineWidth = 2.5; c.strokeStyle = '#000'; c.stroke(); c.fillStyle = col; c.fill();
+}
+function bigQuest(c, at, W) {
+  const tg = questTarget();
+  for (const h of herbs) { const [x, y] = at(h.x, h.z); c.beginPath(); c.arc(x, y, 4, 0, 6.283); c.fillStyle = '#9ff5d8'; c.fill(); c.lineWidth = 1.5; c.strokeStyle = '#063'; c.stroke(); }
+  for (const o of npcs) {
+    const N = o.N, [x, y] = at(N.x, N.z); if (x < -30 || y < -30 || x > W + 30 || y > W + 30) continue;
+    npcMark(c, x, y, 7, hex(N.col), o === tg);
+    c.font = '700 11px system-ui, sans-serif'; c.textAlign = 'center'; c.fillStyle = o === tg ? '#ffe08a' : '#fff'; c.strokeStyle = 'rgba(0,0,0,.8)'; c.lineWidth = 3; c.strokeText(N.name, x, y + 20); c.fillText(N.name, x, y + 20);
+  }
+}
+function miniQuest(c, atX, atZ, W) {                      // no minimapa, o NPC do objetivo que está fora dele vira uma seta dourada na borda
+  const tg = questTarget(), go = QS.st === 'active';
+  for (const h of herbs) if (Math.hypot(h.x - miniCx, h.z - miniCz) < miniL - 4) { c.beginPath(); c.arc(atX(h.x), atZ(h.z), 3, 0, 6.283); c.fillStyle = '#9ff5d8'; c.fill(); c.lineWidth = 1; c.strokeStyle = '#063'; c.stroke(); }
+  for (const o of npcs) {
+    const N = o.N, dx = N.x - miniCx, dz = N.z - miniCz, d = Math.hypot(dx, dz) || 1, on = o === tg;
+    if (d < miniL - 9) { npcMark(c, atX(N.x), atZ(N.z), on ? 5.5 : 4, hex(N.col), on); continue; }
+    if (!on || !go) continue;
+    c.save(); c.translate(W / 2 + dx / d * (W / 2 - 9), W / 2 + dz / d * (W / 2 - 9)); c.rotate(Math.atan2(dz, dx));
+    c.beginPath(); c.moveTo(9, 0); c.lineTo(-6, -7); c.lineTo(-2, 0); c.lineTo(-6, 7); c.closePath(); c.lineWidth = 2.5; c.strokeStyle = '#000'; c.stroke(); c.fillStyle = '#ffd84d'; c.fill(); c.restore();
+  }
+}
+// ---- a carta, o resumo e o prêmio ----
+function questPrizeGrid(q) {                               // o prêmio, na carta e na tela de missão cumprida: só os ícones e as quantidades
+  return `<button class="qtile xp" style="--rc:#ffd84d" data-tip="${q.xp} de XP · ${q.pct}% do nível" aria-label="${q.xp} de XP"><b>+${q.xp}<small>XP</small></b></button>` + q.items.filter(g => S.isItem(g[0])).map(([key, n], i) => {
+    const it = S.itemOf(key), name = S.itemName(key);
+    return `<button class="qtile" style="--rc:${RAR_COL[it.rar]};animation-delay:${0.1 * (i + 1)}s" data-tip="${name} ×${n} · ${S.RARITIES[it.rar]}" aria-label="${name}, ${n}">${itemIcon(it)}<i>×${n}</i></button>`;
+  }).join('');
+}
+function questMail() {                                    // a carta flutua enquanto há missão a aceitar; recusada, fica pequena e parada (um clique a traz de volta)
+  const offer = QS.st === 'offer', off = QS.st === 'none' && QS.declined > 0, b = $('qmail');
+  b.classList.toggle('show', joined && (offer || off)); b.classList.toggle('off', !offer && off);
+  b.title = offer ? 'Nova missão: abrir a carta (N)' : 'Missão recusada: clique para receber a carta de novo';
+  b.setAttribute('aria-label', b.title);
+}
+function questTrack() {
+  const on = QS.st === 'active' && !!QS.q && joined; $('qtrack').classList.toggle('show', on);
+  if (!on) return;
+  const s = questStep(), many = s.n > 1;
+  $('qtTitle').textContent = 'Missão · ' + QS.q.title;
+  $('qtStep').textContent = s.label + (many ? ` (${QS.n}/${s.n})` : '');
+  $('qtBar').style.width = Math.round((QS.step + QS.n / s.n) / QS.q.steps.length * 100) + '%';
+}
+function questWhere() {                                   // distância e rumo até o objetivo, no resumo
+  if (QS.st !== 'active' || !joined) return;
+  const s = questStep(), el = $('qtWhere'); let txt = '';
+  if (s && s.npc) {
+    const o = npcById(s.npc);
+    if (!o) txt = 'No Mundo Aberto (modo Explorar)';
+    else {
+      let tx = o.N.x, tz = o.N.z, pre = o.N.name;
+      if (s.k === 'herb' && herbs.length) { let bd = 1e9; for (const h of herbs) { const d = Math.hypot(h.x - state.x, h.z - state.z); if (d < bd) { bd = d; tx = h.x; tz = h.z; } } pre = 'Planta mais próxima'; }
+      const dx = tx - state.x, dz = tz - state.z, d = Math.hypot(dx, dz);
+      txt = d < 12 ? pre + ': você chegou' : `${pre}: ${farText(d)} a ${dirName(dx, dz)}`;
+    }
+  } else if (s && s.k === 'food') txt = 'Passe por cima para colher';
+  if (el.textContent !== txt) el.textContent = txt;
+  el.style.display = txt ? '' : 'none';
+}
+function openQuest() {
+  const q = QS.q; if (!q || QS.st === 'none' || QS.doneOpen || !joined) return;
+  const f = q.from || {};
+  $('quest').className = 'show ' + QS.st; QS.open = true; keys.clear(); setAim(false);
+  $('qFace').textContent = '🌳'; $('qFace').style.setProperty('--c', hex(f.col | 0));
+  $('qFrom').textContent = f.name || 'Carta'; $('qRole').textContent = f.role || ''; $('qLv').textContent = 'Missão do nível ' + q.lv;
+  $('qTitle').textContent = q.title;
+  $('qText').replaceChildren(...q.text.split(/\n+/).map(t => { const p = document.createElement('p'); p.textContent = t; return p; }));
+  $('qSteps').replaceChildren(...q.steps.map((s, i) => {
+    const li = document.createElement('li'), now = QS.st === 'active' && i === QS.step;
+    li.textContent = s.label; li.className = QS.st === 'active' && i < QS.step ? 'ok' : now ? 'now' : '';
+    if (now && s.n > 1) { const n = document.createElement('i'); n.textContent = `${QS.n}/${s.n}`; li.append(n); }
+    return li;
+  }));
+  $('qRew').innerHTML = questPrizeGrid(q);
+  $('qQuit').textContent = 'Desistir'; $('qQuit').dataset.sure = '';
+  (QS.st === 'offer' ? $('qYes') : $('qClose')).focus();
+}
+function closeQuest() { $('quest').className = ''; QS.open = false; }
+function closeQuestDone() { $('qdone').classList.remove('show'); QS.doneOpen = false; questMail(); }
+function questKey() {                                     // tecla N
+  if (QS.st !== 'none') return openQuest();
+  if (QS.declined) return $('qmail').click();
+  log('Nenhuma missão no momento: a próxima carta chega quando a sua criatura subir de nível.');
+}
+$('qmail').addEventListener('click', () => { $('qmail').blur(); if (QS.st === 'offer') openQuest(); else if (QS.declined) { QS.wantOpen = true; sendMsg({ t: 'qreopen' }); } });
+$('qtrack').addEventListener('click', () => { $('qtrack').blur(); openQuest(); });
+$('qYes').addEventListener('click', () => { if (QS.st === 'offer' && QS.q) sendMsg({ t: 'qaccept', lv: QS.q.lv }); closeQuest(); });
+$('qNo').addEventListener('click', () => {
+  if (QS.st === 'offer' && QS.q) { QS.declined = QS.q.lv; sendMsg({ t: 'qdecline' }); log('Você recusou a missão. A carta fica guardada no canto: clique nela se mudar de ideia.'); }
+  closeQuest();
+});
+$('qQuit').addEventListener('click', () => {               // desistir pede um segundo clique
+  const b = $('qQuit');
+  if (!b.dataset.sure) { b.dataset.sure = '1'; b.textContent = 'Desistir mesmo? O progresso se perde'; return; }
+  sendMsg({ t: 'qabandon' }); closeQuest();
+});
+$('qClose').addEventListener('click', closeQuest);
+$('quest').addEventListener('pointerdown', e => { if (e.target === $('quest')) closeQuest(); });
+$('qdOk').addEventListener('click', closeQuestDone);
+function onQuest(m) {
+  const prev = QS.q, was = QS.st;
+  Object.assign(QS, { st: m.st, q: m.q || null, step: m.step | 0, n: m.n | 0, got: m.got | 0 });
+  if (m.st !== 'none') QS.declined = 0;
+  const s = questStep();
+  if (m.ev === 'start') { banner('Missão aceita: ' + m.q.title); sfx('cap'); log('Objetivo: ' + s.label + '. O resumo fica sob o minimapa.'); }
+  else if (m.ev === 'prog') { sfx('eat'); log(`${s.label}: ${QS.n}/${s.n}`); if (s.k === 'herb' && me) burst(me.x, me.y, me.z, 0x9ff5d8, 5); }
+  else if (m.ev === 'step') { sfx('up'); log('Objetivo cumprido! Agora: ' + s.label); }
+  else if (m.ev === 'drop') { if (prev) QS.declined = prev.lv; log('Você desistiu da missão. A carta fica guardada no canto: clique nela para recomeçar.'); }
+  else if (m.ev === 'reopen' && m.st === 'none') { QS.declined = 0; log('Não há missão para o nível desta criatura.'); }
+  else if (m.st === 'offer' && was !== 'offer' && !QS.wantOpen) log(`Uma folha dourada trouxe uma carta: missão do nível ${m.q.lv}. Clique na carta que flutua no canto (ou aperte N).`);
+  if (m.ev === 'prog' || m.ev === 'step') { const tr = $('qtrack'); tr.classList.remove('pop'); void tr.offsetWidth; tr.classList.add('pop'); }
+  questMail(); questTrack(); setHerbs(); questWhere();
+  if (QS.open) { if (m.st === 'none') closeQuest(); else openQuest(); }
+  if (QS.wantOpen && m.st !== 'none') openQuest();
+  QS.wantOpen = false;
+}
+function onQuestDone(m) {                                 // objetivo final cumprido: o prêmio já está na conta
+  const q = m.q; closeQuest(); QS.doneOpen = true; keys.clear(); setAim(false);
+  $('qdTitle').textContent = q.title;
+  $('qdText').textContent = `${q.thanks} Parabéns pelo esforço, ${me ? me.name : 'treinador'}: missão do nível ${q.lv} concluída.`;
+  $('qdRew').innerHTML = questPrizeGrid(q);
+  $('qdone').classList.add('show'); sfx('up'); $('qdOk').focus();
+}
 // Marca de totem nos mapas: uma coluninha na cor do tipo.
 function totemMark(c, x, y, r, col) {
   c.beginPath(); c.rect(x - r * 0.45, y - r, r * 0.9, r * 2); c.rect(x - r, y - r, r * 2, r * 0.55);
@@ -1138,6 +1677,7 @@ function totemMark(c, x, y, r, col) {
 }
 function setOpenExtras(m) {                               // totens, covis e túneis chegam do servidor ao entrar no Mundo Aberto
   setTotems(m.totems);
+  setNpcs(m.npcs);
   setLairs(m.lairs);
   if (m.tun) { let pv = null; for (const n of m.tun) pv = addTunNode(n, pv); }
 }
@@ -1428,6 +1968,7 @@ function drawBig() {
     totemMark(bctx, tx, ty, 8, typeColor(T.type));
     bctx.font = '700 11px system-ui, sans-serif'; bctx.fillStyle = '#fff'; bctx.strokeStyle = 'rgba(0,0,0,.8)'; bctx.lineWidth = 3; bctx.strokeText('Totem ' + T.type, tx, ty + 21); bctx.fillText('Totem ' + T.type, tx, ty + 21);
   }
+  bigQuest(bctx, at, W);                                   // NPCs e plantas da missão
   for (const e of ents.values()) { if ((e.kind !== 'player' && e.kind !== 'rival') || e.dead) continue; if (e.kind === 'rival' && open && !seen(e.x, e.z)) continue; dot(e.x, e.z, 4, e.kind === 'player' ? '#bfe6ff' : '#ffb36b', '#000'); }
   if (lock && !lock.gone) dot(lock.x, lock.z, 4, '#ff5a5a', '#000');
   const [px, py] = at(state.x, state.z);
@@ -1487,6 +2028,7 @@ function drawMini(dt) {
     mctx.save(); mctx.translate(W / 2 + dx / d * (W / 2 - 7), W / 2 + dz / d * (W / 2 - 7)); mctx.rotate(Math.atan2(dz, dx)); mctx.scale(k, k);
     mctx.beginPath(); mctx.moveTo(6, 0); mctx.lineTo(-4, -5); mctx.lineTo(-4, 5); mctx.closePath(); mctx.lineWidth = 2; mctx.strokeStyle = '#000'; mctx.stroke(); mctx.fillStyle = c; mctx.fill(); mctx.restore();
   }
+  miniQuest(mctx, atX, atZ, W);
   if (lock && !lock.gone) { mctx.fillStyle = '#ff5a5a'; mctx.beginPath(); mctx.arc(atX(lock.x), atZ(lock.z), 3, 0, 6.283); mctx.fill(); }
   { const a = Math.atan2(WIND.x, -WIND.z); mctx.save(); mctx.translate(W / 2, W - 17); mctx.rotate(a); mctx.strokeStyle = 'rgba(255,255,255,.9)'; mctx.lineWidth = 2;      // biruta: para onde o vento sopra
     mctx.beginPath(); mctx.moveTo(0, 8); mctx.lineTo(0, -8); mctx.moveTo(-4, -3); mctx.lineTo(0, -8); mctx.lineTo(4, -3); mctx.stroke(); mctx.restore(); }
@@ -1616,11 +2158,27 @@ function burst(x, y, z, color = 0xfff2a8, radius = 3.4) {
   scene.add(ring); fxList.push(f);
 }
 const tagsEl = $('tags'), logEl = $('log'), bannerEl = $('banner');
-function log(text) {
+// Avisos: até quatro linhas, cada uma some sozinha em 7 s. Ocupam o lugar do nome do bioma, que fica escondido enquanto houver
+// aviso na tela. Na troca de bioma, logPause limpa os avisos e dá a vez ao nome do lugar; o que chegar nesse intervalo espera.
+const logQ = []; let logT = 0, logHold = 0;
+const logSync = () => document.body.classList.toggle('logging', logEl.children.length > 0);
+function logAdd(text) {
   const d = document.createElement('div'); d.textContent = text; logEl.appendChild(d);
-  while (logEl.children.length > 6) logEl.firstChild.remove();
-  setTimeout(() => d.remove(), 7000);
+  while (logEl.children.length > 4) logEl.firstChild.remove();
+  logSync(); setTimeout(() => { d.remove(); logSync(); }, 7000);
 }
+function log(text) {
+  if (performance.now() >= logHold) return logAdd(text);
+  logQ.push(String(text)); if (logQ.length > 4) logQ.shift();
+}
+function logPause(ms) {
+  logHold = performance.now() + ms; logEl.replaceChildren(); logSync();
+  clearTimeout(logT); logT = setTimeout(() => { for (const t of logQ.splice(0)) logAdd(t); }, ms + 20);
+}
+addEventListener('pointermove', e => {                    // o fundo só escurece com o mouse em cima (os avisos não recebem cliques: o jogo continua por baixo)
+  const r = logEl.getBoundingClientRect();
+  logEl.classList.toggle('hov', logEl.children.length > 0 && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom);
+});
 let bannerTimer;
 function banner(text) {
   bannerEl.textContent = text; bannerEl.classList.add('show');
@@ -2178,7 +2736,7 @@ function refreshArenaHud() {
   } else $('zone').innerHTML = `Arena ${curArena + 1} de ${S.BATTLE} — ${A.name}<small>Favorece: ${A.favored.join(', ')} · Enfraquece: ${A.weak.join(', ')}</small><small id="envline"></small>`;
   envTxt = ''; refreshEnv(0, true);
   const zk = A.open ? `o${hudBiome}:${hudRelief}` : 'a' + curArena;      // trocou de terreno: no toque o aviso aparece por alguns segundos e some
-  if (zk !== zoneKey) { zoneKey = zk; const z = $('zone'); z.classList.add('show'); clearTimeout(zoneT); zoneT = setTimeout(() => z.classList.remove('show'), 5000); }
+  if (zk !== zoneKey) { zoneKey = zk; const z = $('zone'); z.classList.add('show'); clearTimeout(zoneT); zoneT = setTimeout(() => z.classList.remove('show'), 5000); logPause(2500); }
   $('lives').textContent = '♥'.repeat(my.lives) + '♡'.repeat(S.MAX_LIVES - my.lives);
 }
 function arenaHint() {                                  // avisa se a criatura em campo combina com a arena
@@ -2215,6 +2773,13 @@ function paintPhoto(id) {
   else { img.onerror = () => { img.onerror = null; if (img.dataset.id !== id) return; img.removeAttribute('src'); thumbs.set(id, false); draw(); }; img.onload = () => { if (img.dataset.id === id && !thumbs.get(id)) thumbs.set(id, img.src); }; img.src = THUMB_DIR + id + '.webp'; }
 }
 const movesEl = $('moves'), cdEnd = [0, 0, 0, 0];
+// Ícone de cada golpe, pela posição na barra: 1 investida (garras), 2 disparo, 3 onda em volta, 4 explosão. A cor é a do tipo da criatura.
+const MOVE_SVG = [
+  '<path d="M9 6c7 6 10 14 9 28M18 5c7 7 10 15 9 29M27 7c5 6 7 13 6 25" fill="none" stroke="{c}" stroke-width="3.6" stroke-linecap="round"/><path d="M9 6c7 6 10 14 9 28M18 5c7 7 10 15 9 29M27 7c5 6 7 13 6 25" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="1.1" stroke-linecap="round"/>',
+  '<path d="M3 31 15 21M6 36l10-9M2 24l9-6" stroke="{c}" stroke-width="2.4" stroke-linecap="round" opacity=".7"/><circle cx="25" cy="14" r="10" fill="{c}"/><circle cx="25" cy="14" r="10" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="1.4"/><circle cx="21.5" cy="10.5" r="3.6" fill="rgba(255,255,255,.75)"/>',
+  '<circle cx="20" cy="20" r="5.5" fill="{c}"/><circle cx="20" cy="20" r="11" fill="none" stroke="{c}" stroke-width="3"/><circle cx="20" cy="20" r="17" fill="none" stroke="{c}" stroke-width="2.2" opacity=".6" stroke-dasharray="7 4"/><circle cx="18.4" cy="18.4" r="1.8" fill="rgba(255,255,255,.8)"/>',
+  '<path d="M20 1l4.6 10.2L35 6.5l-4.4 10.6L39 20l-8.4 2.9L35 33.5l-10.4-4.7L20 39l-4.6-10.2L5 33.5l4.4-10.6L1 20l8.4-2.9L5 6.5l10.4 4.7z" fill="{c}" stroke="rgba(255,255,255,.6)" stroke-width="1.2" stroke-linejoin="round"/><circle cx="20" cy="20" r="6" fill="rgba(255,255,255,.85)"/>',
+];
 let movesKey = '';
 function refreshMoves() {
   const type = S.SPECIES[me.species].type, key = type + me.level;
@@ -2223,8 +2788,10 @@ function refreshMoves() {
   S.SLOTS.forEach((slot, i) => {
     const b = document.createElement('button'), locked = me.level < slot.unlock;
     b.className = 'mv' + (locked ? ' locked' : '');
-    b.innerHTML = `<b>${i + 1}</b><span>${S.MOVES[type][i]}</span><small>${locked ? 'Nv. ' + slot.unlock : slot.cost ? '⚡' + slot.cost : ''}</small><i></i>`;
-    b.title = S.MOVES[type][i] + (locked ? ` — libera no nível ${slot.unlock}` : slot.cost ? ` — gasta ${slot.cost} de energia` : '');
+    b.style.setProperty('--c', typeColor(type));
+    b.innerHTML = `<b>${i + 1}</b><svg viewBox="0 0 40 40" aria-hidden="true">${MOVE_SVG[i % MOVE_SVG.length].replaceAll('{c}', typeColor(type))}</svg><span>${S.MOVES[type][i]}</span><small>${locked ? 'Nv. ' + slot.unlock : slot.cost ? '⚡' + slot.cost : ''}</small><i></i>`;
+    b.title = S.MOVES[type][i] + ` (tecla ${i + 1})` + (locked ? ` — libera no nível ${slot.unlock}` : slot.cost ? ` — gasta ${slot.cost} de energia` : '');
+    b.setAttribute('aria-label', b.title);
     b.addEventListener('click', () => { b.blur(); tryAttack(i); });
     movesEl.appendChild(b);
   });
@@ -2289,7 +2856,7 @@ const handlers = {
       const e = new Ent(p, p.id === m.id ? 'me' : 'player'); ents.set(p.id, e);
       if (p.id === m.id) me = e;
     }
-    my.coins = m.coins | 0; $('baufoot').textContent = '🪙 ' + my.coins; my.items = m.items || {}; my.bar = m.bar || []; renderBar(); setMarket(m.market);
+    my.coins = m.coins | 0; $('baufoot').textContent = '🪙 ' + my.coins; my.items = m.items || {}; my.bar = m.bar || []; setBuffs(m.buffs); renderBar(); setStalls(m.stalls); setMarket(m.market);
     my.xp = m.xp; my.need = m.need; my.mons = m.mons || {}; myBase = m.base || myBase; rememberLast(myBase); my.dex = m.dex || {};
     state.x = me.x; state.z = me.z; state.y = me.y; state.facing = me.f;
     joined = true; endPromo(); closeHome(); refreshArenaHud(); maybeOnboard();
@@ -2444,7 +3011,8 @@ const handlers = {
     sfx('cap'); log(`Comprado por ${m.cost} moedas: ${S.itemName(m.id)}, ${m.n} ${S.itemOf(m.id).cap ? 'unidades' : 'cliques'}.`); bauFresh.add(m.id); setTimeout(() => bauFresh.clear(), 600);
     renderBar(); renderShop(); if (bauOpen) renderBau();
   },
-  bar(m) { my.bar = m.bar || []; renderBar(); },         // os slots de uso mudaram
+  bar(m) { my.bar = m.bar || []; renderBar(); },
+  stall(m) { onStall(m); }, stallv(m) { onStallView(m); },      // lojinhas: uma abriu, mudou ou fechou · o estoque da que estou vendo         // os slots de uso mudaram
   fallen(m) {                                             // fui derrotado no Mundo Aberto: escolho onde retornar (sem escolha, o servidor me leva à base)
     let left = m.secs | 0; clearInterval(fallT);
     $('fallCost').textContent = m.cost ? `Custa ${m.cost} XP (${m.pct}% do nível)` : 'Sem custo desta vez: você não tem XP acumulado';
@@ -2456,9 +3024,10 @@ const handlers = {
     if (!m.ok) { setAim(false); log('Você está sem Cristais de Captura.'); }
   },
   used(m) {                                               // um clique de poção foi gasto
-    my.items = m.items || {}; sfx('eat');
+    my.items = m.items || {}; sfx('eat'); if (m.buffs) setBuffs(m.buffs);
     const i = (my.bar || []).indexOf(m.id); renderBar(); if (i >= 0) { uslots[i].classList.add('used'); }
-    if (me) dmgText(me, m.stat === 'hp' ? '+ vida' : '+ energia', m.stat === 'hp' ? 'loot bad' : 'loot rare');
+    if (m.buff) log(`${S.ITEMS[m.id].name} ativa: ${BUFF_TEXT[m.buff]} por mais ${S.ITEMS[m.id].pot.mins} min (restam ${Math.ceil(buffLeft(m.buff) / 60e3)} min).`);
+    if (me) dmgText(me, m.buff ? (m.buff === 'atk' ? '+50% força' : '+50% velocidade') : m.stat === 'hp' ? '+ vida' : '+ energia', m.stat === 'hp' ? 'loot bad' : 'loot rare');
     if (shopFor) renderShop(); if (bauOpen) renderBau();
   },
   trade(m) {                                              // a mesa de negociação, como o servidor a vê (abre a janela na primeira vez)
@@ -2481,7 +3050,7 @@ const handlers = {
     mk.wait = m.wait | 0; mk.at = performance.now(); mk.mine = m.mine || null;
     my.items = m.items || {}; my.coins = m.coins | 0; my.mons = m.mons || {}; my.dex = m.dex || my.dex; $('baufoot').textContent = '🪙 ' + my.coins;
     if (mk.mine) { mk.pick = null; $('mktprice').value = ''; }
-    markRoster(); renderGems(); renderBar(); if (bauOpen) renderBau(); renderChat(); renderMkt(); renderCard();
+    markRoster(); renderGems(); renderBar(); if (bauOpen) renderBau(); renderChat(); renderMkt(); renderCard(); renderStall();
   },
   mdone(m) { log(m.text); sfx('up'); if (!m.sold) { mk.card = null; mk.confirm = false; renderCard(); } },      // compra feita, ou o meu anúncio foi vendido
   tradeend(m) {                                           // negócio fechado ou cancelado: o Baú e a carteira ficam como o servidor diz
@@ -2501,6 +3070,8 @@ const handlers = {
     if (bauOpen) renderBau();
   },
   totemfx(m) { const o = totems.find(q => q.T.type === m.totem); if (o) { o.flash = 1.4; o.ok = !!m.ok; } },      // outro jogador refinou ali
+  quest(m) { onQuest(m); },                               // carta nova, missão aceita, progresso ou objetivo seguinte
+  qdone(m) { onQuestDone(m); },
   die(m) {
     const e = ents.get(m.tgt); if (!e) return;
     log(`${nameOf(m.by)} derrotou ${e === me ? 'você' : e.label}`);
@@ -2978,6 +3549,7 @@ dexEl.addEventListener('pointerdown', e => { if (e.target === dexEl) openDex(fal
 // ---------- Baú: os itens que os selvagens deixaram cair (o catálogo está em shared.js) ----------
 // Ícones desenhados em SVG, um por formato; {c} é a cor do item (a do tipo, ou a própria nos universais).
 const ITEM_SVG = {
+  stall: '<path d="M4 14 8 5h24l4 9z" fill="#c8402f"/><path d="M12 5 10 14h6l1-9zM23 5l1 9h6l-2-9z" fill="#f1e6cc"/><path d="M4 14a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0z" fill="#a8301f"/><rect x="7" y="17" width="2.4" height="19" fill="#5e3b1c"/><rect x="30.6" y="17" width="2.4" height="19" fill="#5e3b1c"/><rect x="5" y="24" width="30" height="4" rx="1" fill="{c}" stroke="rgba(255,255,255,.4)"/><circle cx="15" cy="21.6" r="2.3" fill="#3f8fe8"/><path d="M24 18.6l2.6 2.7-2.6 2.7-2.6-2.7z" fill="#2ad4c0"/>',
   capture: '<polygon points="20,2 32,12 32,28 20,38 8,28 8,12" fill="{c}"/><polygon points="20,2 8,12 8,28 20,38 14.5,28 14.5,12" fill="rgba(255,255,255,.42)"/><polygon points="20,2 14.5,12 14.5,28 20,38 25.5,28 25.5,12" fill="rgba(255,255,255,.72)"/><polygon points="20,2 25.5,12 25.5,28 20,38 32,28 32,12" fill="rgba(0,0,0,.22)"/><path d="M8 12H32M8 28H32" stroke="rgba(255,255,255,.5)"/><polygon points="20,2 32,12 32,28 20,38 8,28 8,12" fill="none" stroke="rgba(255,255,255,.85)" stroke-width="1.4" stroke-linejoin="round"/>',
   stone: '<path d="M8 31 3 19 11 7 26 4 36 13 35 28 22 36Z" fill="{c}" stroke="rgba(255,255,255,.4)"/><path d="M11 7 26 4 19 17Z" fill="rgba(255,255,255,.26)"/><path d="M19 17 36 13 35 28 22 36Z" fill="rgba(0,0,0,.2)"/><path d="M3 19 19 17 22 36M11 7 19 17 36 13" fill="none" stroke="rgba(0,0,0,.3)"/>',
   crystal: '<path d="M9 16 14 22 14 36H6L5 22Z" fill="{c}" stroke="rgba(255,255,255,.4)"/><path d="M31 18 35 24 34 36H26V24Z" fill="{c}" stroke="rgba(255,255,255,.4)"/><path d="M20 2 27 12 24 36H16L13 12Z" fill="{c}" stroke="rgba(255,255,255,.5)"/><path d="M20 2 13 12 16 36H20Z" fill="rgba(255,255,255,.32)"/><path d="M9 16 5 22 6 36H9Z" fill="rgba(255,255,255,.25)"/><path d="M31 18 35 24 34 36H31Z" fill="rgba(0,0,0,.18)"/>',
@@ -3012,17 +3584,31 @@ function renderBau() {
   bauInfo(bauSel); renderGems();
 }
 // Rodapé da janela: o item sob o cursor ou, na falta, o slot escolhido (no toque, o slot tocado).
-function bauInfo(id) {
+function bauInfo0(id) {
   const it = id && S.itemOf(id), el = $('bauinfo'), n = it && (my.items || {})[id], lv = it ? S.parseKey(id).lv : 0;
   el.classList.toggle('none', !it);
-  el.innerHTML = it && it.cap ? `<b>${it.name}</b><em style="color:${RAR_COL[it.rar]}">${S.RARITIES[it.rar]}</em><span class="q">vale ${S.itemVal(id)} · ×${n}</span><span style="flex:1 1 100%">${CAP_TEXT}. Compre nos totens, ache nos selvagens ou negocie.</span>`
+  el.innerHTML = it && it.tool ? `<b>${it.name}</b><em style="color:${RAR_COL[it.rar]}">${S.RARITIES[it.rar]}</em><span class="q">×${n}</span><span style="flex:1 1 100%">${TOOL_TEXT}</span>`
+    : it && it.cap ? `<b>${it.name}</b><em style="color:${RAR_COL[it.rar]}">${S.RARITIES[it.rar]}</em><span class="q">vale ${S.itemVal(id)} · ×${n}</span><span style="flex:1 1 100%">${CAP_TEXT}. Compre nos totens, ache nos selvagens ou negocie.</span>`
     : it && it.pot ? `<b>${it.name}</b><em style="color:${RAR_COL[it.rar]}">${S.RARITIES[it.rar]}</em><span class="q">${n} clique${n === 1 ? '' : 's'}</span><span style="flex:1 1 100%">${potText(it)}. Arraste para um slot 5 a 8 da barra.</span>`
     : it ? `<b>${S.itemName(id)}</b><em style="color:${RAR_COL[it.rar]}">${S.RARITIES[it.rar]}</em>` +
     (it.type ? `<span class="tchip${typeInk(it.type)}" style="background:${typeColor(it.type)}">${it.type}</span>` : '<span class="tchip plain">Qualquer tipo</span>') + `<span class="q">nível ${lv}/${S.GEM_MAX_LV} · vale ${S.itemVal(id)} · ×${n}</span><span style="flex:1 1 100%">Joia: <em style="color:#d9ccff">${bonusText(S.itemBonus(id))}</em> · ${it.type ? 'só para o tipo ' + it.type : 'serve a qualquer criatura'}</span>`
     : Object.keys(my.items || {}).length ? 'Arraste uma joia para a janela de Joias (ou toque nela e depois no octógono).' : 'O baú está vazio. Derrote selvagens para encontrar pedras, cristais e gemas.';
 }
 const CAP_TEXT = 'Cada lançamento na mira de captura gasta 1';
-const potText = it => `Cada clique recupera ${Math.round(it.pot.pct * 100)}% da ${it.pot.stat === 'hp' ? 'vida' : 'energia'}`;
+const BUFF_TEXT = { atk: '+50% de força', speed: '+50% de velocidade ao correr, voar e nadar' };
+const potText = it => it.pot.buff ? `Temporária: cada clique dá ${BUFF_TEXT[it.pot.buff]} por ${it.pot.mins} minutos` : `Cada clique recupera ${Math.round(it.pot.pct * 100)}% da ${it.pot.stat === 'hp' ? 'vida' : 'energia'}`;
+// Quem deixa cair uma poção temporária: os selvagens do tipo dela (com alguns nomes de exemplo).
+const dropText = it => { const t = it.pot.from, ex = Object.values(S.SPECIES).filter(s => !s.legend && (s.types || [s.type]).includes(t)).slice(0, 3).map(s => s.name);
+  return `Também cai, raramente, ao abater selvagens do tipo ${t}${ex.length ? ' (como ' + ex.join(', ') + ')' : ''}; os lendários desse tipo sempre deixam 2`; };
+// Efeitos temporários ligados: my.buffs[k] = instante (performance.now) em que acaba.
+function setBuffs(b) { my.buffs = {}; const t = performance.now(); for (const k in b || {}) if (b[k] > 0) my.buffs[k] = t + b[k]; }
+const buffLeft = k => Math.max(0, ((my.buffs || {})[k] || 0) - performance.now());
+const buffTime = ms => ms >= 60e3 ? Math.ceil(ms / 60e3) + 'm' : Math.ceil(ms / 1000) + 's';
+setInterval(() => {                                       // a cada segundo: atualiza o tempo nos slots e avisa quando um efeito acaba
+  if (!my.buffs) return; let any = false;
+  for (const k in my.buffs) { any = true; if (my.buffs[k] <= performance.now()) { delete my.buffs[k]; log(`O efeito de ${BUFF_TEXT[k]} acabou.`); } }
+  if (any) renderBar();
+}, 1000);
 const slotId = e => e.target.closest?.('.slot.has')?.dataset.id || null;
 $('baubtn').addEventListener('click', () => { $('baubtn').blur(); openBau(!bauOpen); });
 $('bauclose').addEventListener('click', () => openBau(false));
@@ -3083,6 +3669,7 @@ function renderGems() {
 function equipGem(id, slot) {
   if (!me || me.dead) return;
   const it = S.itemOf(id);
+  if (it && it.tool) return log('A Bancada de Vendas não é uma joia: escolha-a no Baú e toque em "Montar a lojinha aqui".');
   if (it && it.cap) return log('Cristais de captura não são joias: abra a mira de captura para lançar.');
   if (it && it.pot) return log('Poções não são joias: arraste para um slot 5 a 8 da barra.');
   if (id && !S.canUse(id, me.species)) return log(`Só criaturas do tipo ${it.type} usam ${it.name}. Guarde para outra criatura ou para vender.`);
@@ -3105,29 +3692,32 @@ function renderBar() {
   const bar = my.bar || [], items = my.items || {};
   uslots.forEach((b, i) => {
     const id = bar[i], it = id && S.isPotion(id) ? S.ITEMS[id] : null, n = it ? items[id] | 0 : 0;
-    b.className = 'uslot' + (it ? ' has' : '') + (it && !n ? ' out' : '');
+    const left = it && it.pot.buff ? buffLeft(it.pot.buff) : 0;
+    b.className = 'uslot' + (it ? ' has' : '') + (it && !n && !left ? ' out' : '') + (left ? ' on' : '');
     b.style.setProperty('--c', it ? hex(it.col) : '');
-    b.innerHTML = `<kbd>${i + 5}</kbd>` + (it ? itemIcon(it) + `<i>${n}</i>` : '');
-    b.title = it ? `${it.name} (tecla ${i + 5}): ${potText(it).toLowerCase()}. Restam ${n} cliques. Botão direito tira do slot.` : `Slot ${i + 5}: arraste uma poção do Baú para cá.`;
+    b.innerHTML = `<kbd>${i + 5}</kbd>` + (it ? itemIcon(it) + `<i>${n}</i>` + (left ? `<u>${buffTime(left)}</u>` : '') : '');
+    b.title = it ? `${it.name} (tecla ${i + 5}): ${potText(it).toLowerCase()}. Restam ${n} cliques.${left ? ' Em funcionamento: faltam ' + buffTime(left) + '.' : ''} Botão direito tira do slot.` : `Slot ${i + 5}: arraste uma poção do Baú para cá.`;
     b.setAttribute('aria-label', it ? `${it.name}, ${n} cliques, tecla ${i + 5}` : `Slot ${i + 5} vazio`);
   });
   renderPadPots();
 }
 // No toque há um botão por tipo de poção (vida e energia): usa a que estiver num slot da barra ou, na falta, a mais fraca que houver no Baú.
+const potKind = it => it.pot.buff || it.pot.stat, PAD_POT = { hp: 'pocao-vida', energy: 'pocao-energia', atk: 'pocao-trovao', speed: 'pocao-ventos' }, POT_WORD = { hp: 'de vida', energy: 'de energia', atk: 'do Trovão', speed: 'dos Ventos' };
 function potFor(stat) {
-  const items = my.items || {}, ok = id => S.isPotion(id) && S.ITEMS[id].pot.stat === stat && items[id] > 0;
+  const items = my.items || {}, ok = id => S.isPotion(id) && potKind(S.ITEMS[id]) === stat && items[id] > 0;
   return (my.bar || []).find(ok) || Object.keys(S.POTIONS).filter(ok).sort((a, b) => S.ITEMS[a].pot.pct - S.ITEMS[b].pot.pct)[0] || null;
 }
 function renderPadPots() {
   for (const b of document.querySelectorAll('.pbpot')) {
-    const stat = b.dataset.stat, id = potFor(stat), it = S.ITEMS[id || (stat === 'hp' ? 'pocao-vida' : 'pocao-energia')];
-    const n = Object.keys(S.POTIONS).reduce((a, k) => a + (S.ITEMS[k].pot.stat === stat ? (my.items || {})[k] | 0 : 0), 0);
+    const stat = b.dataset.stat, id = potFor(stat), it = S.ITEMS[id || PAD_POT[stat]], buff = !!it.pot.buff, left = buff ? buffLeft(stat) : 0;
+    const n = Object.keys(S.POTIONS).reduce((a, k) => a + (potKind(S.ITEMS[k]) === stat ? (my.items || {})[k] | 0 : 0), 0);
+    if (buff) { b.style.setProperty('--c', hex(it.col)); b.classList.toggle('none', !n && !left); b.classList.toggle('on', left > 0); }      // as temporárias só aparecem no toque para quem tem (ou está sob o efeito)
     b.classList.toggle('out', !id); b.innerHTML = itemIcon(it) + `<i>${n > 999 ? '999+' : n}</i>`;
   }
 }
 function usePot(i) {
   const stat = typeof i === 'string' ? i : null, id = stat ? potFor(stat) : (my.bar || [])[i];
-  if (stat && !id && me && !me.dead) return log(`Você está sem poção de ${stat === 'hp' ? 'vida' : 'energia'}. Os totens vendem mais.`);
+  if (stat && !id && me && !me.dead) return log(`Você está sem poção ${POT_WORD[stat]}. Os totens vendem mais.`);
   if (!id || !me || me.dead) return;
   if (!((my.items || {})[id] > 0)) return log(`Acabou a ${S.ITEMS[id].name}. Os totens vendem mais.`);
   const t = performance.now(); if (t - potT < S.POT_COOLDOWN) return; potT = t;
@@ -3149,9 +3739,29 @@ function renderShop() {
   const have = my.coins | 0;
   $('shcoins').textContent = '🪙 ' + have;
   $('shlist').innerHTML = S.SHOP.map(([id, n, cost], i) => { const it = S.ITEMS[id];
-    return `<div class="shrow"><span class="ic" style="--rc:${RAR_COL[it.rar]}">${itemIcon(it)}</span><div><b>${it.name} · ${n} ${it.cap ? 'unidades' : 'cliques'}</b><span>${it.cap ? CAP_TEXT : potText(it)} · você tem ${(my.items || {})[id] | 0}</span></div><button data-i="${i}"${have < cost ? ' disabled title="Moedas insuficientes"' : ''}>🪙 ${cost}</button></div>`; }).join('');
+    const own = (my.items || {})[id] | 0, tip = `${it.cap ? CAP_TEXT : potText(it)}. Você tem ${own}.` + (it.pot && it.pot.buff ? `<em>${dropText(it)}.</em>` : '');
+    return `<div class="shrow${shopTip === i ? ' tip' : ''}" data-i="${i}" style="--rc:${RAR_COL[it.rar]}"><span class="ic">${itemIcon(it)}</span><b>${it.name}</b><small>${n} ${it.cap ? 'unidades' : n === 1 ? 'clique' : 'cliques'}</small><button data-i="${i}"${have < cost ? ' disabled title="Moedas insuficientes"' : ''}>🪙 ${cost}</button><p>${tip}</p></div>`; }).join('');
+  shopTipSync();
 }
-$('shlist').addEventListener('click', e => { const b = e.target.closest('button'); if (b && shopFor) sendMsg({ t: 'buy', totem: shopFor, i: +b.dataset.i }); });
+let shopTip = -1;                                         // o cartão com a descrição aberta
+$('shlist').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (b) { if (shopFor && !b.disabled) sendMsg({ t: 'buy', totem: shopFor, i: +b.dataset.i }); return; }
+  const r = e.target.closest('.shrow'), i = r ? +r.dataset.i : -1; shopTip = i === shopTip ? -1 : i; shopTipSync();
+});
+function shopTipSync() {                                  // abre o balão do cartão escolhido; nos cartões das pontas ele se alinha à borda para não sair da janela
+  const box = $('shlist').getBoundingClientRect();
+  for (const r of $('shlist').children) { const on = +r.dataset.i === shopTip, q = r.getBoundingClientRect(); r.classList.toggle('tip', on); r.classList.toggle('tl', q.left - box.left < 70); r.classList.toggle('tr', box.right - q.right < 70); r.classList.toggle('tu', q.top - box.top > 30); }      // da segunda linha em diante o balão abre para cima
+  shopFit($('shlist').querySelector('.shrow.tip'));
+}
+// Garante que o balão aberto caiba inteiro dentro da janela, com folga: se faltar espaço embaixo (ou em cima), a lista ganha margem interna.
+function shopFit(r) {
+  const list = $('shlist'); list.style.paddingBottom = list.style.paddingTop = '';
+  const p = r && r.querySelector('p'); if (!p || getComputedStyle(p).display === 'none') return;
+  const t = p.getBoundingClientRect(), b = list.getBoundingClientRect();
+  if (t.bottom > b.bottom - 10) list.style.paddingBottom = Math.ceil(t.bottom - b.bottom + 22) + 'px';
+  if (t.top < b.top + 2) list.style.paddingTop = Math.ceil(b.top - t.top + 14) + 'px';
+}
+$('shlist').addEventListener('pointerover', e => { if (e.pointerType === 'mouse') shopFit(e.target.closest('.shrow') || $('shlist').querySelector('.shrow.tip')); });
 $('shclose').addEventListener('click', () => openShop(null));
 $('totembtn').addEventListener('click', () => { $('totembtn').blur(); openShop(shopFor ? null : totemNearNow); });
 function totemBtn() {                                      // o botão da loja acompanha o totem ao alcance
@@ -3159,6 +3769,168 @@ function totemBtn() {                                      // o botão da loja a
   b.classList.toggle('show', !!o && !refineAsk);
   if (o) { b.style.setProperty('--c', typeColor(o.T.type)); b.innerHTML = `Totem de ${o.T.type} · Loja de poções<kbd>T</kbd>`; }
   else if (shopFor) openShop(null);                        // afastou-se: a loja fecha
+}
+
+// ---------- lojinhas: bancadas de venda dos jogadores ----------
+// A bancada é um item do Baú (ganho numa missão): "Montar a lojinha aqui" a deixa fixa no chão. O dono põe itens à venda
+// arrastando do Baú para a janela da loja (ou pelo botão "Pôr à venda") e dá um preço a cada um. Qualquer jogador abre a
+// loja clicando na bancada, pelo botão que aparece perto dela (L) ou pela linha do chat, de onde estiver.
+const stalls = new Map(), stallRoot = new THREE.Group();      // dono -> { s, g }
+let stallNear = null, stallV = null, stallSel = -1, stallAdd = null, stallAsk = false;      // loja ao alcance · loja aberta na tela · item escolhido · item do Baú recebendo preço · confirmando recolher
+const TOOL_TEXT = 'Monte a sua loja onde estiver: ela fica fixa no lugar, aparece no chat e vende mesmo com você fora do jogo.';
+function makeStall(s) {
+  const g = new THREE.Group(); g.position.set(s.x, s.y, s.z); g.rotation.y = s.f || 0;
+  const M = (c, o) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9, ...o }), wood = M(0x8a5a2e), dark = M(0x5e3b1c), red = M(0xc8402f), cream = M(0xf1e6cc);
+  const add = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; g.add(m); return m; };
+  add(new THREE.BoxGeometry(2.6, 0.12, 1.25), wood, 0, 0.92, 0);                               // tampo
+  add(new THREE.BoxGeometry(2.4, 0.1, 1.05), dark, 0, 0.32, 0);                                // prateleira de baixo
+  for (const [x, z] of [[-1.2, -0.52], [1.2, -0.52], [-1.2, 0.52], [1.2, 0.52]]) add(new THREE.BoxGeometry(0.12, 0.92, 0.12), dark, x, 0.46, z);
+  add(new THREE.BoxGeometry(2.3, 0.5, 0.03), red, 0, 0.72, 0.64);                              // pano pendurado na frente
+  add(new THREE.BoxGeometry(1.0, 0.36, 0.035), cream, 0, 0.74, 0.65);
+  for (const x of [-1.22, 1.22]) add(new THREE.CylinderGeometry(0.05, 0.05, 2.5, 8), dark, x, 1.25, -0.55);      // mastros do toldo
+  const roof = new THREE.Group(); roof.position.set(0, 2.55, 0.05); roof.rotation.x = 0.3; g.add(roof);
+  for (let i = 0; i < 6; i++) { const m = new THREE.Mesh(new THREE.BoxGeometry(0.47, 0.05, 1.7), i % 2 ? cream : red); m.position.x = -1.175 + i * 0.47; m.castShadow = true; roof.add(m); }
+  for (let i = 0; i < 6; i++) { const m = new THREE.Mesh(new THREE.ConeGeometry(0.235, 0.26, 3).rotateX(Math.PI), i % 2 ? cream : red); m.position.set(-1.175 + i * 0.47, -0.15, 0.85); m.scale.z = 0.2; roof.add(m); }      // franja
+  // mercadorias sobre o tampo: um vidro de poção, cristais, uma gema e uma caixinha
+  add(new THREE.CylinderGeometry(0.13, 0.16, 0.3, 10), M(0xe0483e, { emissive: 0x6a1410, emissiveIntensity: 0.5 }), -0.85, 1.13, 0.1);
+  add(new THREE.CylinderGeometry(0.05, 0.05, 0.12, 8), cream, -0.85, 1.34, 0.1);
+  add(new THREE.CylinderGeometry(0.13, 0.16, 0.3, 10), M(0x3f8fe8, { emissive: 0x10305e, emissiveIntensity: 0.5 }), -0.5, 1.13, -0.2);
+  add(new THREE.OctahedronGeometry(0.2), M(0x2ad4c0, { emissive: 0x0b5a50, emissiveIntensity: 0.6, roughness: 0.3 }), 0, 1.2, 0.05).rotation.y = 0.6;
+  add(new THREE.IcosahedronGeometry(0.17), M(0xb26bff, { emissive: 0x3c1670, emissiveIntensity: 0.6, roughness: 0.3 }), 0.42, 1.15, -0.18);
+  add(new THREE.BoxGeometry(0.42, 0.24, 0.32), dark, 0.9, 1.1, 0.08); add(new THREE.BoxGeometry(0.44, 0.05, 0.34), M(0xe9b93a), 0.9, 1.24, 0.08);
+  const cv = document.createElement('canvas'); cv.width = 384; cv.height = 64; const cx = cv.getContext('2d');
+  cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.lineJoin = 'round'; cx.font = '700 30px system-ui, sans-serif'; cx.lineWidth = 6; cx.strokeStyle = 'rgba(0,0,0,.85)'; cx.fillStyle = '#ffe9a8';
+  const text = 'Loja de ' + s.owner; cx.strokeText(text, 192, 32, 370); cx.fillText(text, 192, 32, 370);
+  const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false })); label.scale.set(4.8, 0.8, 1); label.position.y = 3.5; g.add(label);
+  stallRoot.add(g); return g;
+}
+function dropStall(owner) {
+  const o = stalls.get(owner); if (!o) return;
+  stallRoot.remove(o.g); o.g.traverse(m => { if (m.geometry) m.geometry.dispose(); if (m.material) { if (m.material.map) m.material.map.dispose(); m.material.dispose(); } });
+  stalls.delete(owner);
+}
+function putStall(s) {
+  const o = stalls.get(s.owner);
+  if (o && o.s.x === s.x && o.s.z === s.z) { o.s = s; return; }      // só mudou o estoque: a bancada é a mesma
+  dropStall(s.owner);
+  try { stalls.set(s.owner, { s, g: makeStall(s) }); } catch (e) { console.error('lojinha', s.owner, e); }
+}
+function setStalls(list) { for (const k of [...stalls.keys()]) dropStall(k); for (const s of list || []) putStall(s); stallMine(); }
+const stallMine = () => { const b = $('stmine'); if (b) b.classList.toggle('show', !!me && stalls.has(me.name)); };
+function onStall(m) {                                      // uma loja abriu, mudou ou fechou
+  const owner = m.del || m.s.owner;
+  if (m.del) dropStall(m.del); else putStall(m.s);
+  stallMine(); renderChat();
+  if (stallV && stallV.owner === owner) { if (m.del) { stallV = null; renderStall(); } else if (!stallV.mine) sendMsg({ t: 'stview', owner }); }      // quem está com a loja aberta vê o estoque novo
+}
+function onStallView(m) {
+  if (!m.open && !(stallV && stallV.owner === m.s.owner)) return;
+  const was = stallV && stallV.items[stallSel]; stallV = m.s;
+  if (m.open) { stallSel = -1; stallAdd = null; stallAsk = false; if (m.s.mine && !bauOpen) openBau(true); }
+  else stallSel = was ? stallV.items.findIndex(x => x.key === was.key && x.price === was.price) : -1;
+  renderStall(); if (bauOpen) bauInfo(bauSel);
+}
+function closeStall() { stallV = null; stallAdd = null; renderStall(); if (bauOpen) bauInfo(bauSel); }
+function stallOffer(id) {                                  // um item do Baú vai receber preço para entrar na loja
+  if (!stallV || !stallV.mine) return;
+  const it = S.itemOf(id); if (!it) return;
+  if (it.tool) return log('A bancada não pode ser posta à venda na própria loja.');
+  stallAdd = id; stallSel = -1; stallAsk = false; renderStall();
+  const inp = $('stPrice'); if (inp) inp.focus();
+}
+const stallItemText = key => { const it = S.itemOf(key); return it.cap ? CAP_TEXT : it.pot ? potText(it) : `Joia: ${bonusText(S.itemBonus(key))} · ${it.type ? 'só para o tipo ' + it.type : 'serve a qualquer criatura'}`; };
+function renderStall() {
+  const v = stallV, el = $('stall'); el.classList.toggle('show', !!v); if (!v) return;
+  $('sttitle').textContent = v.mine ? 'Minha lojinha' : `Loja de ${v.owner}`; $('stcoins').textContent = '🪙 ' + (my.coins | 0);
+  let h = '';
+  for (let i = 0; i < v.slots; i++) {
+    const x = v.items[i], it = x && S.itemOf(x.key);
+    h += it ? `<button class="qtile${i === stallSel ? ' sel' : ''}" data-i="${i}" style="--rc:${RAR_COL[it.rar]}" data-tip="${S.itemName(x.key)} · ${x.price} moedas cada" aria-label="${S.itemName(x.key)}, ${x.n}, ${x.price} moedas cada">${itemIcon(it)}<i>×${x.n}</i><em>${x.price}</em></button>` : '<span class="qtile empty"></span>';
+  }
+  $('stgrid').innerHTML = h;
+  const side = $('stside'), sel = v.items[stallSel], pct = Math.round(v.fee * 100);
+  if (v.mine && stallAdd && S.isItem(stallAdd) && (my.items || {})[stallAdd] > 0) {
+    const it = S.itemOf(stallAdd), have = my.items[stallAdd] | 0;
+    side.innerHTML = `<b>Pôr à venda: ${S.itemName(stallAdd)}</b><span class="ic" style="--rc:${RAR_COL[it.rar]}">${itemIcon(it)}</span>
+      <label>Quantidade (você tem ${have})<input id="stQty" type="number" inputmode="numeric" min="1" max="${have}" value="${Math.min(have, 1)}"></label>
+      <label>Preço de cada um, em moedas<input id="stPrice" type="number" inputmode="numeric" min="${v.min}" placeholder="mínimo ${v.min}"></label>
+      <p>O preço mínimo é ${v.min} moedas. A cada venda o jogo fica com ${pct}% de taxa.</p>
+      <div class="btns"><button data-act="cancel">Cancelar</button><button class="go" data-act="add">Pôr à venda</button></div>`;
+  } else if (sel) {
+    const it = S.itemOf(sel.key);
+    side.innerHTML = `<b>${S.itemName(sel.key)}</b><em style="color:${RAR_COL[it.rar]}">${S.RARITIES[it.rar]}</em><p>${stallItemText(sel.key)}.</p><p class="price">🪙 ${sel.price} cada · ${sel.n} à venda</p>` +
+      (v.mine ? `<p>Vendido, você recebe ${sel.price - Math.max(1, Math.ceil(sel.price * v.fee))} por unidade (taxa de ${pct}%).</p><div class="btns"><button data-act="del">Tirar da loja</button></div>`
+        : `<label>Quantidade<input id="stQty" type="number" inputmode="numeric" min="1" max="${sel.n}" value="1"></label><p id="stTotal"></p><div class="btns"><button class="go" data-act="buy">Comprar</button></div>`);
+    stallTotal();
+  } else if (v.mine) {
+    side.innerHTML = stallAsk ? `<b>Recolher a lojinha?</b><p>Os itens que estão à venda voltam para o seu Baú, junto com a bancada.</p><div class="btns"><button data-act="keep">Manter aberta</button><button class="bad" data-act="close">Recolher</button></div>`
+      : `<b>${v.items.length ? `${v.items.length} de ${v.slots} lugares ocupados` : 'A loja está vazia'}</b><p>Arraste um item do Baú para cá, ou escolha-o no Baú e toque em "Pôr à venda". Cada item recebe o seu preço.</p><p>A loja continua vendendo com você fora do jogo; o dinheiro dessas vendas entra na carteira quando você voltar.</p><div class="btns"><button data-act="ask">Recolher lojinha</button></div>`;
+  } else side.innerHTML = v.items.length ? '<b>Escolha um item</b><p>Toque num item para ver o que ele faz e o preço. A compra é direta: o item vai para o seu Baú.</p>' : '<b>A loja está vazia</b><p>O dono ainda não pôs nada à venda.</p>';
+}
+function stallTotal() {
+  const v = stallV, sel = v && v.items[stallSel], q = $('stQty'), t = $('stTotal'); if (!sel || !q || !t) return;
+  const n = Math.min(sel.n, Math.max(1, Math.floor(+q.value) || 1)), total = n * sel.price;
+  t.textContent = `Total: ${total} moedas` + (total > (my.coins | 0) ? ' (saldo insuficiente)' : ''); t.classList.toggle('bad', total > (my.coins | 0));
+}
+$('stgrid').addEventListener('click', e => { const b = e.target.closest('.qtile[data-i]'); if (!b) return; b.blur(); stallSel = stallSel === +b.dataset.i ? -1 : +b.dataset.i; stallAdd = null; stallAsk = false; renderStall(); });
+$('stside').addEventListener('input', stallTotal);
+$('stside').addEventListener('click', e => {
+  const b = e.target.closest('button[data-act]'), v = stallV; if (!b || !v) return; b.blur();
+  const act = b.dataset.act, sel = v.items[stallSel], qty = Math.floor(+($('stQty') || {}).value) || 1;
+  if (act === 'cancel') stallAdd = null;
+  else if (act === 'add') {
+    const price = Math.floor(+$('stPrice').value);
+    if (!(price >= v.min)) return log(`O preço mínimo de um item na lojinha é ${v.min} moedas.`);
+    sendMsg({ t: 'stadd', key: stallAdd, n: qty, price }); stallAdd = null;
+  } else if (act === 'del' && sel) { sendMsg({ t: 'stdel', i: stallSel, key: sel.key }); stallSel = -1; }
+  else if (act === 'buy' && sel) sendMsg({ t: 'stbuy', owner: v.owner, key: sel.key, price: sel.price, n: qty });
+  else if (act === 'ask') stallAsk = true;
+  else if (act === 'keep') stallAsk = false;
+  else if (act === 'close') { sendMsg({ t: 'stclose' }); stallV = null; }
+  renderStall();
+});
+$('stall').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter' && e.target.tagName === 'INPUT') { const go = $('stside').querySelector('button.go'); if (go) go.click(); } });      // digitar o preço não move a criatura
+$('stclosex').addEventListener('click', closeStall);
+$('stallbtn').addEventListener('click', () => { $('stallbtn').blur(); if (stallNear) sendMsg({ t: 'stview', owner: stallNear.s.owner }); });
+$('stmine').addEventListener('click', () => { $('stmine').blur(); if (me) sendMsg({ t: 'stview', owner: me.name }); });
+$('bauinfo').addEventListener('click', e => {
+  const b = e.target.closest('button[data-act]'); if (!b) return;
+  if (b.dataset.act === 'place') {
+    if (!S.ARENAS[curArena].open) return log('A lojinha só pode ser montada no Mundo Aberto.');
+    sendMsg({ t: 'stplace' });
+  } else if (b.dataset.act === 'sell') stallOffer(b.dataset.id);
+});
+function bauInfo(id) {                                     // a descrição do item do Baú, mais os botões da lojinha
+  bauInfo0(id);
+  const it = id && S.itemOf(id); if (!it) return;
+  if (it.tool) $('bauinfo').insertAdjacentHTML('beforeend', me && stalls.has(me.name) ? '' : '<button class="bibtn" data-act="place">Montar a lojinha aqui</button>');
+  else if (stallV && stallV.mine && (my.items || {})[id] > 0) $('bauinfo').insertAdjacentHTML('beforeend', `<button class="bibtn" data-act="sell" data-id="${id}">Pôr à venda na lojinha</button>`);
+}
+function pickStall(x, y) {                                  // bancada sob o cursor
+  if (!S.ARENAS[curArena].open) return null;
+  ndc.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1); ray.setFromCamera(ndc, camera);
+  const o = ray.ray.origin, d = ray.ray.direction; let best = null, bestT = 90;
+  for (const st of stalls.values()) {
+    tmpV.set(st.s.x - o.x, st.s.y + 1.3 - o.y, st.s.z - o.z);
+    const t = tmpV.dot(d); if (t < 0 || t > bestT) continue;
+    if (tmpV.lengthSq() - t * t < 1.7 * 1.7) { best = st; bestT = t; }
+  }
+  return best;
+}
+function updateStalls() {
+  const open = !!S.ARENAS[curArena].open;
+  if (stallRoot.parent !== scene) scene.add(stallRoot);
+  stallRoot.visible = open;
+  let near = null, bd = 7;
+  if (open && me) for (const st of stalls.values()) {
+    const d = Math.hypot(st.s.x - state.x, st.s.z - state.z);
+    st.g.visible = d < 420;
+    if (d < bd && Math.abs(st.s.y - state.y) < 6) { bd = d; near = st; }
+  }
+  if (near !== stallNear) {
+    stallNear = near; const b = $('stallbtn'); b.classList.toggle('show', !!near);
+    if (near) b.innerHTML = `${me && near.s.owner === me.name ? 'Minha lojinha' : 'Loja de ' + near.s.owner}<kbd>L</kbd>`;
+  }
 }
 
 // ---------- negociação: joias por moedas entre dois jogadores ----------
@@ -3244,29 +4016,31 @@ function setMarket(m) {
 function renderChat() {
   const el = $('chatlog'), live = new Set(mk.sales.map(s => s.id)); el.textContent = '';
   for (const l of mk.log.slice(-40)) {
-    const on = l.sale && live.has(l.sale), d = document.createElement(on ? 'button' : 'div');
-    d.className = 'cl' + (on ? ' on' + (l.sale === mk.mine ? ' mine' : '') : l.sale ? ' off' : ''); d.textContent = l.text;
-    if (on) { d.dataset.sale = l.sale; d.title = 'Ver o anúncio'; }
+    const st = !!l.stall && stalls.has(l.stall), on = st || (l.sale && live.has(l.sale)), d = document.createElement(on ? 'button' : 'div');      // linha de lojinha: abre a loja enquanto ela existir
+    d.className = 'cl' + (on ? ' on' + (l.sale && l.sale === mk.mine ? ' mine' : '') : l.sale || l.stall ? ' off' : ''); d.textContent = l.text;
+    if (st) { d.dataset.stall = l.stall; d.title = 'Abrir a loja'; } else if (on) { d.dataset.sale = l.sale; d.title = 'Ver o anúncio'; }
     el.appendChild(d);
   }
   el.scrollTop = el.scrollHeight;
   $('chatbtn').textContent = mk.mine ? 'Meu anúncio no mercado' : '＋ Abrir negociação'; $('chatbtn').title = mk.mine ? 'Meu anúncio no mercado' : 'Abrir negociação'; $('chatbtn').classList.toggle('mine', !!mk.mine);
 }
 // O que está à venda, com os detalhes: item (raridade, tipo, nível, bônus) ou criatura (nível, atributos já com as joias, joias encaixadas).
+const saleThumbs = root => { for (const img of root.querySelectorAll('img[data-thumb]')) paintThumb(img, img.dataset.thumb); };      // retrato da criatura anunciada
 function saleHtml(s) {
   if (s.kind === 'mon') {
     const mo = s.mon, sp = S.resolve(mo.id, mo.level), P = S.SPECIES[sp], g = S.gemBonus(mo.gems, sp), gems = S.cleanGems(mo.gems).filter(Boolean), lv = mo.level;
     const hp = Math.round(S.maxHp(sp, lv) * (1 + g.hp)), atk = Math.round(P.atk * (1 + 0.12 * (lv - 1)) * (1 + g.atk)), def = Math.round(P.def * (1 + 0.10 * (lv - 1)) * (1 + g.def));
-    return `<div class="mksale"><div class="badge" style="background:${typeColor(P.types[0])}">Nv ${lv}</div><div><h4>${escH(P.name)}</h4>` + P.types.map(t => `<span class="tchip${typeInk(t)}" style="background:${typeColor(t)}">${t}</span>`).join('') +
-      `<dl><dt>Nível</dt><dd>${lv}${P.legend ? ' · lendário' : ''}</dd><dt>Força (ataque)</dt><dd>${atk}</dd><dt>Defesa</dt><dd>${def}</dd><dt>Vida</dt><dd>${hp}</dd>` +
+    return `<div class="mksale"><div class="mkpic" style="--tc:${typeColor(P.types[0])}"><img alt="" draggable="false" data-thumb="${sp}"><span>Nv ${lv}</span>${P.legend ? '<em>Lendário</em>' : ''}</div><div><h4>${escH(P.name)}</h4>` + P.types.map(t => `<span class="tchip${typeInk(t)}" style="background:${typeColor(t)}">${t}</span>`).join('') +
+      `<p class="desc">Criatura de nível ${lv}${P.legend ? ', lendária' : ''}. Vai para o seu acervo com o nível, a experiência e as joias que tem.</p>` +
+      `<dl><dt>Força (ataque)</dt><dd>${atk}</dd><dt>Defesa</dt><dd>${def}</dd><dt>Vida</dt><dd>${hp}</dd>` +
       `<dt>Joias</dt><dd>${gems.length ? gems.map(k => escH(S.itemName(k))).join(', ') : 'nenhuma'}</dd>` + (gems.length && bonusText(g) ? `<dt>Bônus das joias</dt><dd style="color:#d9ccff">${bonusText(g)}</dd>` : '') +
       (P.evolves ? `<dt>Evolução</dt><dd>${escH(S.SPECIES[P.evolves].name)} no nível ${P.evolveAt}</dd>` : '') + `</dl></div></div>`;
   }
   const it = S.itemOf(s.key), lv = S.parseKey(s.key).lv;
-  return `<div class="mksale"><div class="slot has" style="--rc:${RAR_COL[it.rar]}">${itemIcon(it)}${lv ? `<u>+${lv}</u>` : ''}<i>${s.n}</i></div><div><h4>${escH(S.itemName(s.key))}</h4>` +
-    (it.pot || it.cap ? '' : it.type ? `<span class="tchip${typeInk(it.type)}" style="background:${typeColor(it.type)}">${it.type}</span>` : '<span class="tchip plain">Qualquer tipo</span>') +
-    `<dl><dt>Raridade</dt><dd style="color:${RAR_COL[it.rar]}">${S.RARITIES[it.rar]}</dd>` + (it.cap ? `<dt>Quantidade</dt><dd>${s.n}</dd><dt>Uso</dt><dd>${CAP_TEXT}</dd>` : it.pot ? `<dt>Cliques</dt><dd>${s.n}</dd><dt>Efeito</dt><dd>${potText(it)}</dd>`
-      : `<dt>Quantidade</dt><dd>${s.n}</dd><dt>Nível</dt><dd>${lv} de ${S.GEM_MAX_LV}</dd><dt>Bônus</dt><dd style="color:#d9ccff">${bonusText(S.itemBonus(s.key))}</dd>`) + `</dl></div></div>`;
+  return `<div class="mksale"><div class="qtile" style="--rc:${RAR_COL[it.rar]}">${itemIcon(it)}${lv ? `<u>+${lv}</u>` : ''}<i>×${s.n}</i></div><div><h4>${escH(S.itemName(s.key))}</h4>` +
+    (it.pot || it.cap || it.tool ? '' : it.type ? `<span class="tchip${typeInk(it.type)}" style="background:${typeColor(it.type)}">${it.type}</span>` : '<span class="tchip plain">Qualquer tipo</span>') +
+    `<p class="desc">${it.tool ? TOOL_TEXT : stallItemText(s.key) + '.'}</p><dl><dt>Raridade</dt><dd style="color:${RAR_COL[it.rar]}">${S.RARITIES[it.rar]}</dd>` + (it.pot ? `<dt>Cliques</dt><dd>${s.n}</dd>`
+      : it.cap || it.tool ? `<dt>Quantidade</dt><dd>${s.n}</dd>` : `<dt>Quantidade</dt><dd>${s.n}</dd><dt>Nível</dt><dd>${lv} de ${S.GEM_MAX_LV}</dd>`) + `</dl></div></div>`;
 }
 const saleLabel = s => s.kind === 'mon' ? `${S.SPECIES[S.resolve(s.mon.id, s.mon.level)].name} nível ${s.mon.level}` : (s.n > 1 ? s.n + '× ' : '') + S.itemName(s.key);
 function openMkt(on) { mk.open = on; if (on) { mk.card = null; renderCard(); } renderMkt(); }
@@ -3274,7 +4048,7 @@ function renderMkt() {
   $('mkt').classList.toggle('show', mk.open); if (!mk.open) return;
   const mine = mk.sales.find(s => s.id === mk.mine);
   $('mktmine').hidden = !mine; $('mktnew').hidden = !!mine;
-  if (mine) { $('mktminebox').innerHTML = saleHtml(mine) + `<div class="mkprice"><span>Anunciado por</span><b>${mine.price} 🪙</b></div>`; return; }
+  if (mine) { $('mktminebox').innerHTML = saleHtml(mine) + `<div class="mkprice"><span>Anunciado por</span><b>${mine.price} 🪙</b></div>`; saleThumbs($('mktminebox')); return; }
   for (const b of $('mkttabs').children) b.classList.toggle('on', b.dataset.tab === mk.tab);
   const grid = $('mktgrid'), items = my.items || {}; grid.classList.toggle('mons', mk.tab === 'mon');
   let h = '';
@@ -3310,14 +4084,14 @@ function renderCard() {
   if (!s) { $('mcardt').textContent = 'Anúncio'; $('mcardbox').innerHTML = ''; msg.className = 'warn'; msg.textContent = 'Esse anúncio não está mais disponível.'; $('mcardbtns').innerHTML = btn('mcno', '', 'Fechar'); return; }
   const mine = s.id === mk.mine, coins = my.coins | 0;
   $('mcardt').textContent = mine ? 'Meu anúncio' : `${s.seller} vende`;
-  $('mcardbox').innerHTML = saleHtml(s) + `<div class="mkprice"><span>Preço</span><b>${s.price} 🪙</b></div>`;
+  $('mcardbox').innerHTML = saleHtml(s) + `<div class="mkprice"><span>Preço</span><b>${s.price} 🪙</b></div>`; saleThumbs($('mcardbox'));
   if (mine) { msg.className = 'dim'; msg.textContent = `Vendido, você recebe ${s.price - mkFee(s.price)} moedas (taxa do jogo de ${Math.round(mk.fee * 100)}%).`; $('mcardbtns').innerHTML = btn('mccancel', 'bad', 'Cancelar anúncio') + btn('mcno', '', 'Fechar'); }
   else if (!mk.confirm) { msg.className = 'dim'; msg.textContent = `Sua carteira: ${coins} moedas.`; $('mcardbtns').innerHTML = btn('mcbuy', 'go', 'Comprar') + btn('mcno', '', 'Fechar'); }
   else if (coins < s.price) { msg.className = 'warn'; msg.textContent = `Saldo insuficiente: você tem ${coins} moedas e o anúncio pede ${s.price}.`; $('mcardbtns').innerHTML = btn('mcback', '', 'Voltar'); }
   else { msg.className = 'ask'; msg.textContent = `Seu saldo é de ${coins} moedas; depois da compra ficam ${coins - s.price}. Confirma a compra de ${saleLabel(s)} por ${s.price} moedas?`; $('mcardbtns').innerHTML = btn('mcyes', 'go', 'Sim, comprar') + btn('mcback', '', 'Não'); }
 }
 $('chatbtn').addEventListener('click', () => { $('chatbtn').blur(); openMkt(!mk.open); });
-$('chatlog').addEventListener('click', e => { const b = e.target.closest('.cl.on'); if (!b) return; b.blur(); mk.open = false; renderMkt(); mk.card = b.dataset.sale; mk.confirm = false; renderCard(); });
+$('chatlog').addEventListener('click', e => { const b = e.target.closest('.cl.on'); if (!b) return; b.blur(); if (b.dataset.stall) { sendMsg({ t: 'stview', owner: b.dataset.stall }); return; } mk.open = false; renderMkt(); mk.card = b.dataset.sale; mk.confirm = false; renderCard(); });
 $('mkttabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { mk.tab = b.dataset.tab; mk.pick = null; renderMkt(); } });
 $('mktgrid').addEventListener('click', e => { const b = e.target.closest('[data-id]'); if (b) { mk.pick = b.dataset.id; renderMkt(); } });
 for (const id of ['mktprice', 'mktqty']) { $(id).addEventListener('input', mktSum); $(id).addEventListener('focus', e => e.target.select()); }
@@ -3341,7 +4115,7 @@ function rfSlot(key) {                                     // o slot do totem: c
 }
 function askRefine(key, o) {
   const k = S.parseKey(key); if (!k || !o || !me || me.dead) return;
-  if (k.it.pot || k.it.cap) return log(k.it.cap ? 'Cristais de captura não podem ser refinados.' : 'Poções não podem ser refinadas.');
+  if (k.it.pot || k.it.cap || k.it.tool) return log(k.it.tool ? 'A bancada não pode ser refinada.' : k.it.cap ? 'Cristais de captura não podem ser refinados.' : 'Poções não podem ser refinadas.');
   if (!S.totemTakes(o.T, key)) return log(`O Totem de ${o.T.type} refina joias do tipo ${o.T.type} e joias de qualquer tipo. ${k.it.name} é do tipo ${k.it.type}: procure o totem dela.`);
   if (k.lv >= S.GEM_MAX_LV) return log(`${S.itemName(key)} já está no nível máximo.`);
   const to = S.keyOf(k.id, k.lv + 1), cost = S.refineCost(k.lv), have = my.coins | 0, short = have < cost;
@@ -3390,7 +4164,7 @@ addEventListener('pointermove', e => {
   if (!drag.ghost) {
     if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 7) return;
     drag.ghost = document.createElement('div'); drag.ghost.id = 'gghost'; drag.ghost.innerHTML = itemIcon(S.itemOf(drag.id)); document.body.appendChild(drag.ghost);
-    drag.from.classList.add('drag'); bauInfo(drag.id); if (!gemsOpen && !tr && !totemNearNow && !playerNear()) openGems(true); else renderGems();      // a janela de Joias abre sozinha para receber a joia, a não ser que haja um totem ou outro jogador por perto (ela os cobriria)
+    drag.from.classList.add('drag'); bauInfo(drag.id); if (!gemsOpen && !tr && !totemNearNow && !playerNear() && !stallV && S.gemKind(drag.id)) openGems(true); else renderGems();      // a janela de Joias abre sozinha para receber a joia, a não ser que haja um totem ou outro jogador por perto (ela os cobriria)
   }
   drag.ghost.style.transform = `translate(${e.clientX - 23}px, ${e.clientY - 23}px)`;
   if (S.isPotion(drag.id)) { const over = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.uslot'); for (const b of uslots) b.classList.toggle('drop', b === over); }
@@ -3405,11 +4179,13 @@ function endDrag(e, drop) {
   const us = el?.closest?.('.uslot');
   for (const b of uslots) b.classList.remove('drop');
   if (us) { if (S.isPotion(d.id)) sendMsg({ t: 'bar', slot: +us.dataset.i, id: d.id }); else log('Os slots 5 a 8 da barra são para poções.'); }
+  else if (el?.closest?.('#stall')) stallOffer(d.id);              // solta na janela da minha lojinha: o item recebe preço
   else if (el?.closest?.('#trade')) trAdd(d.id);                  // solta na janela de negociação: a joia vai para o meu lado da mesa
   else if (el?.closest?.('#gemwin')) equipGem(d.id);         // solta em qualquer ponto da janela de Joias: a joia vai para o lugar dela
   else if (el === renderer.domElement) {                     // solta no mundo: sobre outro jogador abre negociação; com um totem ao alcance, é um pedido de refino
     const pe = pickEnt(e.clientX, e.clientY);
-    if (pe && pe.kind === 'player') askTrade(pe, d.id);
+    if (S.itemOf(d.id)?.tool) { if (!S.ARENAS[curArena].open) log('A lojinha só pode ser montada no Mundo Aberto.'); else sendMsg({ t: 'stplace' }); }      // a bancada solta no mundo: monta a lojinha onde a criatura está
+    else if (pe && pe.kind === 'player') askTrade(pe, d.id);
     else if (totemNearNow) askRefine(d.id, totemNearNow); else if (totems.length) log('Para refinar uma joia, leve-a até um totem (veja as marcas no mapa) e solte-a nele.');
   }
   bauInfo(bauSel); renderGems();
@@ -3546,6 +4322,8 @@ addEventListener('keydown', e => {
   if (!joined) return;
   if (e.target.tagName === 'INPUT' && e.target.closest('#trade, #mkt')) { if (e.code === 'Escape' || e.code === 'Enter') e.target.blur(); return; }      // digitando um valor na negociação
   if ($('onb').classList.contains('show')) { if (e.code === 'Escape') endOnb(); else if (e.code === 'Enter' || e.code === 'Space') $('onbNext').click(); return; }
+  if (QS.doneOpen) { if (e.code === 'Escape' || e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); closeQuestDone(); } return; }      // prêmio na tela: só fechar
+  if (QS.open) { if (e.code === 'Escape' || (e.code === 'KeyN' && !e.repeat)) closeQuest(); return; }      // carta aberta: o jogo não recebe teclas
   if (refineAsk) { if (e.code === 'Escape') closeRefine(false); return; }      // tela de refino aberta: só sim, não ou Esc
   if (menuOpen) { if (e.code === 'Escape') closeHome(); return; }
   if (dexOpen) { if (e.code === 'Escape' || (e.code === 'KeyB' && !e.repeat && e.target.tagName !== 'INPUT')) openDex(false); return; }      // Bestiário aberto: o jogo não recebe teclas
@@ -3557,6 +4335,8 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyK' && !e.repeat) toggleDef();
   if (e.code === 'KeyB' && !e.repeat) openDex(!dexOpen);
   if (e.code === 'KeyG' && !e.repeat) openGems(!gemsOpen);
+  if (e.code === 'KeyL' && !e.repeat) { if (stallV) closeStall(); else if (stallNear) sendMsg({ t: 'stview', owner: stallNear.s.owner }); }
+  if (e.code === 'KeyN' && !e.repeat) questKey();
   if (/^(Digit|Numpad)[5-8]$/.test(e.code) && !e.repeat) usePot(+e.code.slice(-1) - 5);      // slots de uso: poções
   if (e.code === 'KeyT' && !e.repeat && (totemNearNow || shopFor)) openShop(shopFor ? null : totemNearNow);
   if (e.code === 'KeyI' && !e.repeat) openBau(!bauOpen);                 // o Baú é uma janela: o jogo continua com ela aberta
@@ -3582,7 +4362,7 @@ el.addEventListener('pointerup', e => {
   endTouch(e);
   // clique curto, sem arrastar: trava no monstro clicado; fora dele, destrava e caminha até o ponto do chão clicado
   if (press && joined && !aiming && Math.hypot(e.clientX - press.x, e.clientY - press.y) < (TOUCH ? 18 : 6) && performance.now() - press.t < (TOUCH ? 550 : 400))
-  { const pe = pickEnt(e.clientX, e.clientY); setLock(pe); if (!pe) walkTo(groundAt(e.clientX, e.clientY)); }      // no chão: caminha até o ponto clicado
+  { const pe = pickEnt(e.clientX, e.clientY), ps = pe ? null : pickStall(e.clientX, e.clientY); if (ps) sendMsg({ t: 'stview', owner: ps.s.owner }); else { setLock(pe); if (!pe) walkTo(groundAt(e.clientX, e.clientY)); } }      // no chão: caminha até o ponto clicado
   press = null;
 });
 el.addEventListener('pointercancel', endTouch); el.addEventListener('lostpointercapture', endTouch);
@@ -3640,7 +4420,8 @@ function updateMe(dt) {
   const up = alive && (keys.has('Space') || keys.has('KeyE')), down = alive && keys.has('KeyQ');
   let mode = state.mode || 'walk';
   const inWater = state.y < WATER_Y - 0.15 && mode !== 'dig' && mode !== 'sub';
-  const speed = (keys.has('ShiftLeft') || keys.has('ShiftRight') || Math.hypot(joy.x, joy.y) > 0.92 ? 8.5 : 4.5) * (sp0.spe || 1) * (1 + S.battlePerks(my.mons[myBase]?.bx).speed) * (me.def ? 0.35 : 1)
+  const wind = buffLeft('speed') && mode !== 'dig' && mode !== 'sub' ? 1.5 : 1;      // Poção dos Ventos: andar, correr, voar e nadar 50% mais rápido
+  const speed = (keys.has('ShiftLeft') || keys.has('ShiftRight') || Math.hypot(joy.x, joy.y) > 0.92 ? 8.5 : 4.5) * (sp0.spe || 1) * (1 + S.battlePerks(my.mons[myBase]?.bx).speed) * (me.def ? 0.35 : 1) * wind
     * (mode === 'dig' ? (hab === 'burrow' ? 0.9 : 0.5) : mode === 'sub' ? 0.9 : mode === 'fly' ? (hab === 'sky' ? 1.8 : 1.35) : inWater ? (swimmer ? 1.2 : 0.55) : 1);
   const k = 1 - Math.exp(-dt * (state.onIce ? 1.4 : 10)), px = state.x, pz = state.z;      // no gelo a criatura desliza
   state.vx = lerp(state.vx, mx * speed, k); state.vz = lerp(state.vz, mz * speed, k);
@@ -3685,12 +4466,12 @@ function updateMe(dt) {
     else if (flier && up) { mode = 'fly'; state.vy = 4; state.grounded = false; }
   }
   if (mode === 'swim') {                                   // nadadores ficam na profundidade que escolherem; os outros boiam de volta
-    state.vy = lerp(state.vy, v ? v * (swimmer ? 5 : 3.5) : aimV && (swimmer || aimV < 0) ? aimV : swimmer ? 0 : 2.2, k8);
+    state.vy = lerp(state.vy, v ? v * (swimmer ? 5 : 3.5) * wind : aimV && (swimmer || aimV < 0) ? aimV : swimmer ? 0 : 2.2, k8);
     state.y = state.y > top ? Math.max(top, state.y - 4 * dt) : Math.max(g + 0.05, Math.min(Math.max(top, g + 0.05), state.y + state.vy * dt));
     state.grounded = true;
     if (!swimmer && !down && !(aimV < 0) && state.y >= top - 0.05) mode = 'walk';
   } else if (mode === 'fly') {
-    { const V = hab === 'sky' ? 11 : 6.5; state.vy = lerp(state.vy, Math.max(-V * 1.8, Math.min(V, v * V + aimV)), k8); }      // no mergulho a descida passa da velocidade normal
+    { const V = (hab === 'sky' ? 11 : 6.5) * wind; state.vy = lerp(state.vy, Math.max(-V * 1.8, Math.min(V, v * V + aimV)), k8); }      // no mergulho a descida passa da velocidade normal
     state.y = Math.min(state.y + state.vy * dt, gy + S.ceilOf(curArena, hab));
     state.grounded = false;
     if (state.y <= gy + 0.02) { state.y = gy; state.vy = 0; state.grounded = true; mode = 'walk'; state.qFree = false; }     // pousou
@@ -3770,6 +4551,7 @@ function update(dt, t) {
   if (aiming) updateAim();
   updateDex(dt);
   updateTotems(dt, t);
+  updateNpcs(dt, t); updateStalls();
   refreshRound();
   defMat.opacity = 0.42 + Math.sin(t * 6) * 0.2;
   for (let i = fxList.length - 1; i >= 0; i--) {
