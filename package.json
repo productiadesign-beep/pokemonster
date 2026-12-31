@@ -5,7 +5,12 @@
   "main": "server.js",
   "scripts": {
     "test": "node --test",
-    "start": "node server.js"
+    "start": "node server.js",
+    "lint": "eslint . --max-warnings 40",
+    "check:syntax": "node tools/check-syntax.js",
+    "check:secrets": "node tools/check-secrets.js",
+    "coverage": "node --test --disable-warning=ExperimentalWarning --experimental-test-coverage --test-coverage-exclude=library.imported.js --test-coverage-exclude=evolutions.js --test-coverage-lines=85",
+    "check": "npm run check:syntax && npm run lint && npm run check:secrets && npm test"
   },
   "keywords": [],
   "author": "",
@@ -19,6 +24,9 @@
     "ws": "^8.23.4"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.1",
     "three": "^0.160.0"
   }
 }
