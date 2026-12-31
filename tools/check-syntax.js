@@ -52,12 +52,16 @@ for (const rel of files) {
   }
   if (!rel.endsWith('.html')) continue;
   const text = fs.readFileSync(full, 'utf8');
-  // O bloco vai até o primeiro </script>: é o que o navegador faz, então é o que vale aqui também.
-  for (const m of text.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
-    const attrs = m[1], type = (attrs.match(/\btype\s*=\s*["']?([\w/-]+)/i) || [])[1] || '';
+  // Como no navegador: o bloco começa na tag de abertura e acaba no primeiro </script> (com ou sem espaço antes do >);
+  // sem tag de fechamento, vai até o fim do arquivo.
+  const closeTag = /<\/script\s*>/gi;
+  for (const open of text.matchAll(/<script\b([^>]*)>/gi)) {
+    const attrs = open[1], type = (attrs.match(/\btype\s*=\s*["']?([\w/-]+)/i) || [])[1] || '';
     if (/\bsrc\s*=/i.test(attrs) || (type && !/^(module|(text|application)\/javascript)$/.test(type))) continue;   // arquivo externo, importmap, JSON...
     nHtml++;
-    const line = lineAt(text, m.index), code = semShebang(m[2]);
+    const start = open.index + open[0].length;
+    closeTag.lastIndex = start;
+    const close = closeTag.exec(text), line = lineAt(text, open.index), code = semShebang(text.slice(start, close ? close.index : undefined));
     if (type === 'module') { const err = moduleError(code, rel, line); if (err) errors.push(err); }
     else { const e = scriptError(code, rel, line); if (e) errors.push(texto(e)); }
   }
