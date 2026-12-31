@@ -152,18 +152,18 @@ function save() {
 // Os túneis cavados no Mundo Aberto ficam para sempre: cada um é uma fila de nós [x, y, z] (o centro do furo), gravada em disco.
 const TUN_SAVE = path.join(ROOT, 'data', 'tunnels.json'), TUN_MAX = 20000;
 let tunnels = [];
-try { const t = JSON.parse(fs.readFileSync(TUN_SAVE, 'utf8')); if (Array.isArray(t)) tunnels = t.filter(n => Array.isArray(n) && n.length === 3 && n.every(Number.isFinite)); } catch { /* ainda não há túneis */ }
+try { const t = JSON.parse(fs.readFileSync(TUN_SAVE, 'utf8')); if (Array.isArray(t)) tunnels = t.filter(n => Array.isArray(n) && n.length === 3 && n.every(Number.isFinite) && !S.villageSolid(n[0], n[2])); } catch { /* ainda não há túneis */ }
 const tunHash = new Set(tunnels.map(n => Math.round(n[0]) + ',' + Math.round(n[1]) + ',' + Math.round(n[2])));
 if (DB) (async () => {                                          // túneis vêm do banco, em páginas; na primeira vez, os do arquivo local sobem para lá
   try {
-    const local = tunnels.slice(); tunnels.length = 0; tunHash.clear();
+    const local = tunnels.slice(); tunnels.length = 0; tunHash.clear(); let skipped = 0;      // skipped: nós antigos sob a vila, que é maciça (ficam no banco, mas não entram no jogo)
     for (let off = 0; ; off += 1000) {
       const rows = await db(`tunnels?select=x,y,z&order=id&limit=1000&offset=${off}`);
-      for (const r of rows) { tunnels.push([r.x, r.y, r.z]); tunHash.add(Math.round(r.x) + ',' + Math.round(r.y) + ',' + Math.round(r.z)); }
+      for (const r of rows) { if (S.villageSolid(r.x, r.z)) { skipped++; continue; } tunnels.push([r.x, r.y, r.z]); tunHash.add(Math.round(r.x) + ',' + Math.round(r.y) + ',' + Math.round(r.z)); }
       if (rows.length < 1000) break;
     }
     if (!tunnels.length && local.length) { for (const n of local) { tunnels.push(n); tunHash.add(Math.round(n[0]) + ',' + Math.round(n[1]) + ',' + Math.round(n[2])); tunQueue.push(n); } console.log(`Túneis: ${local.length} nós do arquivo local enviados ao banco`); }
-    console.log(`Túneis carregados do banco: ${tunnels.length} nós`);
+    console.log(`Túneis carregados do banco: ${tunnels.length} nós` + (skipped ? ` (${skipped} sob a vila ignorados)` : ''));
   } catch (e) { console.error('Túneis: não consegui ler o banco -', e.message); }
 })();
 let tunTimer = null;
@@ -1649,7 +1649,7 @@ wss.on('connection', ws => {
     } else if (m.t === 'dig') {                               // um escavador abriu mais um trecho de túnel: fica para sempre
       const t = now();
       if (p.arena !== OPEN || p.dead || S.habitatOf(p.sp) !== 'burrow' || !num(m.x) || !num(m.y) || !num(m.z)) return;
-      if (Math.hypot(m.x - p.x, m.z - p.z) > 8 || Math.abs(m.y - p.y) > 8 || m.y > S.heightA(OPEN, m.x, m.z) - 1.5 || m.y < -90 || S.villageMask(m.x, m.z) >= 1) return;      // sob o pátio pavimentado da vila não se cava
+      if (Math.hypot(m.x - p.x, m.z - p.z) > 8 || Math.abs(m.y - p.y) > 8 || m.y > S.heightA(OPEN, m.x, m.z) - 1.5 || m.y < -90 || S.villageSolid(m.x, m.z)) return;      // sob o pátio pavimentado da vila não se cava
       if (t - (p.lastDig || 0) < 60) return; p.lastDig = t;
       const n = [r1(m.x), r1(m.y), r1(m.z)], key = Math.round(n[0]) + ',' + Math.round(n[1]) + ',' + Math.round(n[2]);
       if (tunHash.has(key)) return;

@@ -18,6 +18,11 @@ test('o piso é plano: fora do prédio, das pontes e da água, a altura é uma s
   }
 });
 
+test('a vila é maciça: pátio, lagos e prédio ficam dentro da área onde não se cava', () => {
+  for (let d = 0; d < 360; d += 15) for (const r of [0, 30, 70, V.R]) assert.ok(S.villageSolid(...at(r, d)));
+  assert.ok(!S.villageSolid(...at(V.R + 10, 0)));
+});
+
 test('os espelhos d\'água são fundos o bastante para as criaturas grandes', () => {
   assert.ok(V.bottom <= wy - 8);
   for (const [r, deg] of [[66, 36], [70, 180], [64, 324]]) { const [x, z] = at(r, deg); assert.equal(S.villageZone(x, z), 'water'); assert.ok(H(x, z) <= wy - 8, `raso em ${deg}°`); }
