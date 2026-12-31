@@ -106,7 +106,7 @@
   // três estradas pavimentadas e duas pontes em arco. Tudo aqui é chão para o jogo (dá para subir no telhado), e é o mesmo no
   // navegador e no servidor. Os ângulos são medidos a partir do sul (+z, onde fica o ponto de chegada).
   //   R: raio do pátio · blend: faixa em que o relevo natural se acomoda ao pátio · y: nível do piso · bottom: fundo dos espelhos d'água
-  const VILLAGE = { x: 0, z: -96, R: 128, blend: 40, y: ARENAS[OPEN].waterY + 0.45, bottom: ARENAS[OPEN].waterY - 9, rise: 1.8, hallR: 49,
+  const VILLAGE = { name: 'Vila Feralis', hall: 'Centro de Combate', x: 0, z: -96, R: 128, blend: 40, y: ARENAS[OPEN].waterY + 0.45, bottom: ARENAS[OPEN].waterY - 9, rise: 1.8, hallR: 49,
     // cascas do prédio, de baixo para cima: raio médio, recorte da estrela, giro, altura da base, da parede de vidro e da cúpula;
     // droop é quanto a beirada desce nas pontas (a de baixo encosta no chão: é por ali que se sobe)
     layers: [{ R: 35, e: 0.30, ph: 0, base: 0, wall: 3.4, droop: 0.9, rise: 5.5 }, { R: 22, e: 0.30, ph: 0.314, base: 6.5, wall: 2.8, droop: 0.6, rise: 6 }, { R: 13, e: 0.26, ph: 0.733, base: 12.5, wall: 2.5, droop: 0.8, rise: 7 }],

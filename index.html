@@ -2109,6 +2109,11 @@ function drawBig() {
     totemMark(bctx, tx, ty, 8, typeColor(T.type));
     bctx.font = '700 11px system-ui, sans-serif'; bctx.fillStyle = '#fff'; bctx.strokeStyle = 'rgba(0,0,0,.8)'; bctx.lineWidth = 3; bctx.strokeText('Totem ' + T.type, tx, ty + 21); bctx.fillText('Totem ' + T.type, tx, ty + 21);
   }
+  if (open) {                                              // vila principal: o nome dela e o do prédio, cada um com o seu ícone
+    const V = S.VILLAGE, tag = (x, z, s, f) => { const [px, py] = at(x, z); if (px < -80 || py < -30 || px > W + 80 || py > W + 30) return; bctx.font = f; bctx.fillStyle = '#fff'; bctx.strokeStyle = 'rgba(0,0,0,.8)'; bctx.lineWidth = 3; bctx.strokeText(s, px, py); bctx.fillText(s, px, py); };
+    tag(V.x, V.z + 4 / k, '🏟️ ' + V.hall, '700 12px system-ui, sans-serif');
+    tag(V.x, V.z - V.hallR - 16 / k, '🏘️ ' + V.name, '800 14px system-ui, sans-serif');
+  }
   bigQuest(bctx, at, W);                                   // NPCs e plantas da missão
   for (const e of ents.values()) { if ((e.kind !== 'player' && e.kind !== 'rival') || e.dead) continue; if (e.kind === 'rival' && open && !seen(e.x, e.z)) continue; dot(e.x, e.z, 4, e.kind === 'player' ? '#bfe6ff' : '#ffb36b', '#000'); }
   if (lock && !lock.gone) dot(lock.x, lock.z, 4, '#ff5a5a', '#000');
@@ -2169,9 +2174,22 @@ function drawMini(dt) {
     mctx.save(); mctx.translate(W / 2 + dx / d * (W / 2 - 7), W / 2 + dz / d * (W / 2 - 7)); mctx.rotate(Math.atan2(dz, dx)); mctx.scale(k, k);
     mctx.beginPath(); mctx.moveTo(6, 0); mctx.lineTo(-4, -5); mctx.lineTo(-4, 5); mctx.closePath(); mctx.lineWidth = 2; mctx.strokeStyle = '#000'; mctx.stroke(); mctx.fillStyle = c; mctx.fill(); mctx.restore();
   }
+  if (S.ARENAS[curArena].endless) {                        // Centro de Combate: um ícone no minimapa; fora dele, uma seta branca na borda aponta o rumo da vila
+    const V = S.VILLAGE, dx = V.x - miniCx, dz = V.z - miniCz, d = Math.hypot(dx, dz);
+    mctx.save(); mctx.textAlign = 'center'; mctx.textBaseline = 'middle';
+    if (d < miniL - 9) { mctx.font = '13px system-ui, sans-serif'; mctx.fillText('🏟️', atX(V.x), atZ(V.z)); }
+    else { mctx.translate(W / 2 + dx / d * (W / 2 - 7), W / 2 + dz / d * (W / 2 - 7)); mctx.rotate(Math.atan2(dz, dx)); mctx.beginPath(); mctx.moveTo(6, 0); mctx.lineTo(-4, -5); mctx.lineTo(-4, 5); mctx.closePath(); mctx.lineWidth = 2; mctx.strokeStyle = '#000'; mctx.stroke(); mctx.fillStyle = '#fff'; mctx.fill(); }
+    mctx.restore();
+  }
+  {                                                        // bússola: o norte fica sempre para cima
+    mctx.save(); mctx.textAlign = 'center'; mctx.textBaseline = 'middle'; mctx.lineWidth = 3; mctx.strokeStyle = 'rgba(0,0,0,.75)';
+    for (const [s, x, y, c, f] of [['N', W / 2, 17, '#ff6b5e', '800 12px system-ui, sans-serif'], ['S', W / 2, W - 8, '#fff', '700 10px system-ui, sans-serif'], ['L', W - 8, W / 2, '#fff', '700 10px system-ui, sans-serif'], ['O', 8, W / 2, '#fff', '700 10px system-ui, sans-serif']]) { mctx.font = f; mctx.strokeText(s, x, y); mctx.fillStyle = c; mctx.fillText(s, x, y); }
+    mctx.beginPath(); mctx.moveTo(W / 2, 2); mctx.lineTo(W / 2 - 4.5, 9); mctx.lineTo(W / 2 + 4.5, 9); mctx.closePath(); mctx.lineWidth = 1.5; mctx.stroke(); mctx.fillStyle = '#ff6b5e'; mctx.fill();
+    mctx.restore();
+  }
   miniQuest(mctx, atX, atZ, W);
   if (lock && !lock.gone) { mctx.fillStyle = '#ff5a5a'; mctx.beginPath(); mctx.arc(atX(lock.x), atZ(lock.z), 3, 0, 6.283); mctx.fill(); }
-  { const a = Math.atan2(WIND.x, -WIND.z); mctx.save(); mctx.translate(W / 2, W - 17); mctx.rotate(a); mctx.strokeStyle = 'rgba(255,255,255,.9)'; mctx.lineWidth = 2;      // biruta: para onde o vento sopra
+  { const a = Math.atan2(WIND.x, -WIND.z); mctx.save(); mctx.translate(W / 2, W - 26); mctx.rotate(a); mctx.strokeStyle = 'rgba(255,255,255,.9)'; mctx.lineWidth = 2;      // biruta: para onde o vento sopra
     mctx.beginPath(); mctx.moveTo(0, 8); mctx.lineTo(0, -8); mctx.moveTo(-4, -3); mctx.lineTo(0, -8); mctx.lineTo(4, -3); mctx.stroke(); mctx.restore(); }
   mctx.save();                                           // você: seta apontando para onde a criatura olha
   mctx.translate(atX(state.x), atZ(state.z)); mctx.rotate(Math.PI - state.facing);
@@ -3802,13 +3820,14 @@ function renderBau() {
   if (!own.includes(bauSel)) bauSel = null;
   $('baucount').textContent = `${own.length} / ${BAU_SLOTS}`;
   let h = '';
-  for (let i = 0; i < Math.max(BAU_SLOTS, own.length); i++) {
-    const id = own[i], it = id && S.itemOf(id), lv = it && S.parseKey(id).lv;
+  // Poção temporária em uso cujo último clique já foi gasto: continua à mostra no Baú enquanto houver tempo (ligado ou em pausa),
+  // para ligar e desligar, nos primeiros espaços livres (logo depois dos itens). Não é um item: não se arrasta, não se vende nem se troca.
+  const ghosts = buffGhosts();
+  for (let i = 0; i < Math.max(BAU_SLOTS, own.length + ghosts.length); i++) {
+    const id = own[i], it = id && S.itemOf(id), lv = it && S.parseKey(id).lv, gid = !id && ghosts[i - own.length], g = gid && S.ITEMS[gid];
+    if (g) { h += `<button class="slot has ghost${gid === bauSel ? ' sel' : ''}" data-id="${gid}" data-ghost="1" style="--rc:${RAR_COL[g.rar]}" aria-label="${g.name}, em uso">${itemIcon(g)}<i>em uso</i></button>`; continue; }
     h += it ? `<button class="slot has${id === bauSel ? ' sel' : ''}${bauFresh.has(id) ? ' fresh' : ''}" data-id="${id}" style="--rc:${RAR_COL[it.rar]}" aria-label="${S.itemName(id)}, ${items[id]}">${itemIcon(it)}${lv ? `<u>+${lv}</u>` : ''}<i>${items[id]}</i></button>` : '<div class="slot"></div>';
   }
-  // Poção temporária em uso cujo último clique já foi gasto: continua à mostra no Baú enquanto houver tempo (ligado ou em pausa),
-  // para ligar e desligar. Não é um item: não se arrasta, não se vende nem se troca.
-  for (const id of buffGhosts()) { const it = S.ITEMS[id]; h += `<button class="slot has ghost${id === bauSel ? ' sel' : ''}" data-id="${id}" data-ghost="1" style="--rc:${RAR_COL[it.rar]}" aria-label="${it.name}, em uso">${itemIcon(it)}<i>em uso</i></button>`; }
   $('baugrid').innerHTML = h;
   $('baufoot').textContent = '🪙 ' + (my.coins | 0); renderBar();
   bauInfo(bauSel); renderGems();
