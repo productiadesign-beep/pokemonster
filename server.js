@@ -4,6 +4,7 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const os = require('os');
+const zlib = require('zlib');
 const { WebSocketServer } = require('ws');
 const S = require('./shared.js');
 const importApi = require('./import-api.js')(S);
@@ -40,7 +41,7 @@ const ASSETS_BASE = process.env.ASSETS_BASE || (SUPA_URL && !fs.existsSync(path.
 const PORT = Number(process.env.PORT) || 3000;
 const ROOT = __dirname;
 const SAVE = path.join(ROOT, 'data', 'players.json');
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.glb': 'model/gltf-binary', '.gltf': 'model/gltf+json', '.bin': 'application/octet-stream', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.ktx2': 'image/ktx2', '.txt': 'text/plain; charset=utf-8' };
+const MIME = { '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.glb': 'model/gltf-binary', '.gltf': 'model/gltf+json', '.bin': 'application/octet-stream', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.ktx2': 'image/ktx2', '.txt': 'text/plain; charset=utf-8' };
 const N_ZONES = S.ARENAS.length, N_ARENAS = S.BATTLE, OPEN = S.OPEN;   // zonas = 5 arenas de batalha + Mundo Aberto
 const battleOf = p => p.arena < N_ARENAS ? p.arena : (p.battleArena || 0);
 
@@ -57,13 +58,45 @@ const server = http.createServer((req, res) => {
   const ok = ['/index.html', '/cadastro.html', '/importar.html', '/shared.js', '/library.js', '/library.imported.js', '/evolutions.js', '/creature-loader.js'].includes(p) || (/^\/assets\/[\w.\/-]+$/.test(p) && !p.includes('..'));
   const file = path.join(ROOT, p);
   if (!ok || !file.startsWith(ROOT)) { res.writeHead(404); return res.end('não encontrado'); }
-  fs.readFile(file, (err, buf) => {
-    if (err) { res.writeHead(404); return res.end('não encontrado'); }
-    if (p === '/index.html' && ASSETS_BASE) buf = Buffer.from(buf.toString('utf8').replace('</head>', `<script>window.FERALIS_ASSETS=${JSON.stringify(ASSETS_BASE)}</script></head>`));   // de onde baixar os modelos importados
-    res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
-    res.end(buf);
+  // O navegador sempre pergunta se o arquivo mudou (no-cache), mas a resposta é "304, use o que você já tem" enquanto o arquivo
+  // for o mesmo (ETag = data e tamanho no disco). Texto (página e scripts) vai comprimido, e a versão comprimida fica na memória
+  // até o arquivo mudar: editar um arquivo continua valendo na hora, sem reiniciar o servidor.
+  fs.stat(file, (e0, st) => {
+    if (e0 || !st.isFile()) { res.writeHead(404); return res.end('não encontrado'); }
+    const ext = path.extname(file), text = ZIP_EXT.has(ext), inject = p === '/index.html' && !!ASSETS_BASE;
+    const ae = String(req.headers['accept-encoding'] || ''), enc = !text ? '' : /\bbr\b/.test(ae) ? 'br' : /\bgzip\b/.test(ae) ? 'gzip' : '';
+    const etag = `"${Math.round(st.mtimeMs).toString(36)}-${st.size.toString(36)}${inject ? '-a' : ''}${enc && '-' + enc}"`;
+    const head = { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': 'no-cache', ETag: etag };
+    if (text) head.Vary = 'Accept-Encoding'; else head['Accept-Ranges'] = 'bytes';
+    if (req.headers['if-none-match'] === etag) { res.writeHead(304, head); return res.end(); }
+    const rg = !text && /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || '');      // pedaço do arquivo: é como o navegador toca música sem baixar tudo antes
+    if (rg && (rg[1] || rg[2])) {
+      let a = rg[1] ? +rg[1] : Math.max(0, st.size - +rg[2]), b = rg[1] && rg[2] ? Math.min(+rg[2], st.size - 1) : st.size - 1;
+      if (a > b || a >= st.size) { res.writeHead(416, { 'Content-Range': `bytes */${st.size}` }); return res.end(); }
+      head['Content-Range'] = `bytes ${a}-${b}/${st.size}`; head['Content-Length'] = b - a + 1;
+      res.writeHead(206, head);
+      return req.method === 'HEAD' ? res.end() : fs.createReadStream(file, { start: a, end: b }).on('error', () => res.destroy()).pipe(res);
+    }
+    const done = (err, buf) => {
+      if (err) { res.writeHead(404); return res.end('não encontrado'); }
+      if (enc) head['Content-Encoding'] = enc;
+      head['Content-Length'] = buf.length;
+      res.writeHead(200, head); res.end(req.method === 'HEAD' ? undefined : buf);
+    };
+    const key = p + '|' + enc, hit = zipCache.get(key);
+    if (enc && hit && hit.etag === etag) return hit.wait ? hit.wait.push(done) : done(null, hit.buf);
+    const slot = enc ? { etag, wait: [done] } : null; if (slot) zipCache.set(key, slot);      // pedidos simultâneos esperam a mesma compressão
+    const out = (err, buf) => { if (!slot) return done(err, buf); if (err) zipCache.delete(key); else slot.buf = buf; const w = slot.wait; slot.wait = null; for (const f of w) f(err, buf); };
+    fs.readFile(file, (err, buf) => {
+      if (err) return out(err);
+      if (inject) buf = Buffer.from(buf.toString('utf8').replace('</head>', `<script>window.FERALIS_ASSETS=${JSON.stringify(ASSETS_BASE)}</script></head>`));   // de onde baixar os modelos importados
+      if (enc === 'br') zlib.brotliCompress(buf, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 9, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: buf.length } }, out);
+      else if (enc === 'gzip') zlib.gzip(buf, { level: 9 }, out);
+      else out(null, buf);
+    });
   });
 });
+const ZIP_EXT = new Set(['.html', '.js', '.json', '.txt', '.gltf', '.svg', '.css']), zipCache = new Map();
 
 // ---------- persistência simples (JSON; vira banco de dados depois) ----------
 // Com banco: "saved" guarda só as contas carregadas nesta execução (cada uma entra no login) e um laço grava no Postgres o que mudou.
@@ -473,11 +506,25 @@ function persist(p) {
   else if (p.arena === OPEN && p.dead) p.openPos = null;
   saved[p.name] = { base: p.base, mons: p.mons, dex: p.dex, arena: battleOf(p), lives: p.lives, titles: p.titles || 0, coins: p.coins | 0, items: p.items || {}, cap0: 1, sale: p.sale ? { ...p.sale, sid: undefined } : undefined, saleAt: p.saleAt || undefined, bar: p.bar && p.bar.some(Boolean) ? p.bar : undefined, buffs: (b => Object.keys(b).length ? b : undefined)(buffsLeft(p)), buffsOff: p.buffsOff && Object.keys(p.buffsOff).length ? p.buffsOff : undefined, heat: p.heat && Object.keys(p.heat).length ? p.heat : undefined, st: p.st, avatar: p.avatar, created: p.created, pos: p.openPos || null, uid: p.uid || undefined, q: Q.save(p), stall: stalls.get(p.name) || undefined, kit: p.kit || undefined }; save();
 }
+// Bestiário: 1 = avistada, 2 = registrada. Ao jogador vai só a espécie que mudou (o Bestiário inteiro ele recebe ao entrar).
+// O registro completo (captura, evolução) é gravado na hora; o avistamento só entra na conta na próxima gravação periódica
+// (SAVE_EVERY) ou quando o jogador sai: perder um avistamento numa queda do servidor não custa nada, ele é visto de novo.
+const SAVE_EVERY = 600;                                      // segundos entre as gravações periódicas de quem está jogando
 function markDex(p, sp, st) {
   if ((p.dex[sp] || 0) >= st) return;
   p.dex[sp] = st;
-  send(p.ws, { t: 'dex', dex: p.dex, sp, st });
-  persist(p);
+  send(p.ws, { t: 'dex', sp, st });
+  if (st > 1) persist(p);
+}
+// Quem percebe uma espécie nova por perto é o navegador (ele já tem a lista do que está em volta); o servidor só confere, quando o
+// aviso chega, se há mesmo uma criatura dessa espécie perto do jogador. Antes ele varria todos os selvagens a cada segundo, por jogador.
+function seenSpecies(p, m) {
+  const sp = String(m.sp), t = now();
+  if (!S.SPECIES[sp] || p.dex[sp] || t - (p.lastSeen || 0) < 150) return;
+  p.lastSeen = t;
+  const near = o => o.sp === sp && !o.dead && Math.hypot(o.x - p.x, o.z - p.z) < 45;
+  for (const w of wilds[p.arena].values()) if (near(w)) return markDex(p, sp, 1);
+  for (const q of players.values()) if (q !== p && q.arena === p.arena && near(q)) return markDex(p, sp, 1);
 }
 
 // ---------- conta: estatísticas e perfil mostrado na tela inicial ----------
@@ -1441,9 +1488,7 @@ setInterval(() => {
       if (second) {                                            // 1x por segundo
         p.st.playS++; p.st.use[p.base] = (p.st.use[p.base] || 0) + 1;       // tempo de jogo e tempo em campo de cada criatura
         Q.tick(p);
-        if (tickN % 300 === 0) persist(p);
-        for (const w of wilds[a].values()) if (!w.dead && Math.hypot(w.x - p.x, w.z - p.z) < 22) markDex(p, w.sp, 1);
-        for (const q of here) if (q !== p && Math.hypot(q.x - p.x, q.z - p.z) < 22) markDex(p, q.sp, 1);
+        if (tickN % (SAVE_EVERY * 10) === 0) persist(p);
         // lava queima quem pisa nela (criaturas de Fogo são imunes)
         const pg = S.heightA(a, p.x, p.z), crust = a === OPEN && S.lastSheet() === 'lava' && p.y < pg + 0.5 && p.y > pg - 0.6;   // crosta de lava do Mundo Aberto
         if ((A.lava || crust) && !p.dead && t >= p.safeUntil && !S.SPECIES[p.sp].types.includes('Fogo') && phab !== 'aquatic'
@@ -1459,13 +1504,48 @@ setInterval(() => {
         broadcastA(a, { t: 'hp', id: p.id, hp: p.hp });
       }
     }
-    broadcastA(a, {
-      t: 'state',
-      p: here.map(p => [p.id, r2(p.x), r2(p.z), r2(p.y), r2(p.f), p.def ? 1 : 0, t < p.safeUntil ? 1 : 0, Math.round(p.energy), Math.round(p.air)]),
-      w: [...wilds[a].values()].filter(w => !w.dead).map(w => [w.id, r2(w.x), r2(w.z), r2(w.f), r2(w.y)]),
-    });
+    sendState(a, here, t);
   }
 }, DT * 1000);
+
+// Estado da arena (posições), 10 vezes por segundo. Cada jogador recebe só o que mudou desde a última vez que recebeu: criatura
+// parada não é reenviada. O ritmo de cada selvagem depende da distância até o jogador: a menos de STATE.near metros, ou em
+// combate (perseguindo alguém, rival de arena), todo tick; até STATE.mid metros, a cada STATE.midN ticks; além disso (mais longe
+// do que as criaturas aparecem na tela), a cada STATE.farN ticks. A cada STATE.key ticks o jogador recebe tudo de novo, o que
+// conserta qualquer mensagem perdida. O navegador só aproxima cada criatura do último ponto recebido, então o protocolo não mudou
+// para ele; se não há nada novo, nenhuma mensagem é enviada.
+const STATE = { near: 60, mid: 140, midN: 3, farN: 10, key: 100 };
+let stateSeq = 0;
+function sendState(a, here, t) {
+  const ws = [];
+  for (const w of wilds[a].values()) {
+    if (w.dead) continue;
+    const s = JSON.stringify([w.id, r2(w.x), r2(w.z), r2(w.f), r2(w.y)]);
+    if (s !== w.pubS) { w.pubS = s; w.pubN = ++stateSeq; }
+    ws.push(w);
+  }
+  for (const p of here) {
+    const s = JSON.stringify([p.id, r2(p.x), r2(p.z), r2(p.y), r2(p.f), p.def ? 1 : 0, t < p.safeUntil ? 1 : 0, Math.round(p.energy), Math.round(p.air)]);
+    if (s !== p.pubS) { p.pubS = s; p.pubN = ++stateSeq; }
+  }
+  for (const p of here) {
+    if (p.ws.readyState !== 1) continue;
+    const n = p.stN = (p.stN || 0) + 1;
+    if (p.stA !== a || n % STATE.key === 0 || !p.stSeen) { p.stA = a; p.stSeen = new Map(); }
+    const seen = p.stSeen, ps = [], out = [];
+    for (const q of here) if (seen.get(q.id) !== q.pubN) { seen.set(q.id, q.pubN); ps.push(q.pubS); }
+    for (let i = 0; i < ws.length; i++) {
+      const w = ws[i];
+      if (seen.get(w.id) === w.pubN) continue;
+      if (!w.aggro && w.kind !== 'rival') {                    // os selvagens de cada faixa se revezam entre os ticks (i), para as mensagens terem tamanho parecido
+        const d = Math.hypot(w.x - p.x, w.z - p.z), every = d < STATE.near ? 1 : d < STATE.mid ? STATE.midN : STATE.farN;
+        if (every > 1 && (n + i) % every) continue;
+      }
+      seen.set(w.id, w.pubN); out.push(w.pubS);
+    }
+    if (ps.length || out.length) p.ws.send(`{"t":"state","p":[${ps.join(',')}],"w":[${out.join(',')}]}`);
+  }
+}
 
 // ---------- conexões ----------
 const wss = new WebSocketServer({ server, maxPayload: 4096 });
@@ -1588,6 +1668,7 @@ wss.on('connection', ws => {
       p.lastCap = t; p.capUntil = t + 6000;
       if (--p.items[S.CAP_ITEM] <= 0) delete p.items[S.CAP_ITEM];
       persist(p); send(ws, { t: 'capused', ok: true, items: p.items });
+    } else if (m.t === 'seen') { seenSpecies(p, m);
     } else if (m.t === 'capture') {                           // o cristal lançado (e já pago em capthrow) acertou um selvagem
       const arena = p.arena, w = wilds[arena].get(m.id), t = now();
       if (!w || w.kind !== 'wild' || w.dead || w.held || p.dead || !(p.capUntil > t)) return;

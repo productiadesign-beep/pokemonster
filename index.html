@@ -780,6 +780,7 @@
   <button class="pb pbpot" id="pbHp" data-stat="hp" title="Poção de vida" aria-label="Poção de vida"></button><button class="pb pbpot" id="pbEn" data-stat="energy" title="Poção de energia" aria-label="Poção de energia"></button><button class="pb pbpot pbbuff none" id="pbAtk" data-stat="atk" title="Poção do Trovão" aria-label="Poção do Trovão"></button><button class="pb pbpot pbbuff none" id="pbSpd" data-stat="speed" title="Poção dos Ventos" aria-label="Poção dos Ventos"></button></div>
 <button id="quickbtn" title="Som, zoom e controles">🔊</button>
 <div id="quick"><label>Volume <input type="range" id="qVol" min="0" max="1" step="0.05"></label>
+  <label>Música <input type="range" id="qMus" min="0" max="1" step="0.05"></label>
   <label>Transparência dos controles <input type="range" id="qPad" min="0.2" max="1" step="0.05"></label>
   <div class="zm"><span>Zoom</span><span><button id="qZoomOut">−</button> <button id="qZoomIn">+</button></span></div></div>
 <div id="dex">
@@ -842,7 +843,12 @@
           <small id="cfgQInfo"></small>
           <details id="cfgAttrs"><summary>Ajustar cada atributo</summary><div id="cfgAttrList"></div><button id="cfgAttrReset" type="button">Voltar ao padrão do perfil</button></details>
           <label>Minimapa <input type="checkbox" id="cfgMini"></label>
-          <label>Volume <input type="range" id="cfgVol" min="0" max="1" step="0.05"></label>
+          <label>Volume geral <input type="range" id="cfgVol" min="0" max="1" step="0.05"></label>
+          <label>Música <input type="range" id="cfgMus" min="0" max="1" step="0.05"></label>
+          <label>Sons dos monstros <input type="range" id="cfgMon" min="0" max="1" step="0.05"></label>
+          <label>Sons de batalha <input type="range" id="cfgBat" min="0" max="1" step="0.05"></label>
+          <label>Sons da natureza <input type="range" id="cfgNat" min="0" max="1" step="0.05"></label>
+          <label>Notificações <input type="range" id="cfgUi" min="0" max="1" step="0.05"></label>
           <label id="cfgPadRow">Transparência dos controles de toque <input type="range" id="cfgPad" min="0.2" max="1" step="0.05"></label>
           <button id="cfgTutorial" type="button">Ver tutorial dos controles</button>
           <hr>
@@ -899,7 +905,7 @@ const cfg = (() => {                                    // configurações guard
   }
   if (!saved.attr) saved.attr = saved.shadow === false ? { shadow: false } : {};      // formato antigo: só as sombras tinham escolha própria
   delete saved.res; delete saved.shadow;
-  return Object.assign({ quality: 'auto', mini: true, vol: 0.5, padA: 0.6 }, saved);   // attr: só o que o jogador mexeu; o resto segue o perfil
+  return Object.assign({ quality: 'auto', mini: true, vol: 0.5, mus: 0.6, mon: 0.8, bat: 0.8, nat: 0.7, ui: 0.8, padA: 0.6 }, saved);   // attr: só o que o jogador mexeu; o resto segue o perfil
 })();
 const PROFILES = {
   // ratio: teto da resolução · aa: suavização de bordas · soft: sombra suave · far: até onde criaturas aparecem · anim: até onde animam a cada quadro
@@ -2884,8 +2890,8 @@ const handlers = {
     const n = S.SPECIES[m.got].name;
     log(m.isNew ? `${n} foi para o seu acervo! Clique no nome da criatura para usá-lo.` : m.better ? `Você já tinha um ${n}; ficou com este, de nível maior.` : `Você já tinha um ${n} igual ou melhor.`);
   },
-  dex(m) {
-    my.dex = m.dex || {};
+  dex(m) {                                                // o Bestiário inteiro (ao entrar) ou só a espécie que mudou
+    if (m.dex) my.dex = m.dex; else if (m.sp) (my.dex = my.dex || {})[m.sp] = m.st;
     if (m.sp) log(`Bestiário: ${S.SPECIES[m.sp].name} ${m.st === 2 ? 'registrado por completo' : 'avistado pela primeira vez'}`);
     if (dexOpen) renderDex();
   },
@@ -3230,7 +3236,7 @@ const TOUCH = new URLSearchParams(location.search).has('touch') || (matchMedia('
 function applyCfg() {
   $('mini').style.display = cfg.mini ? '' : 'none';
   document.body.style.setProperty('--pad-a', cfg.padA); $('cfgPadRow').style.display = TOUCH ? '' : 'none';
-  for (const id of ['qVol', 'cfgVol']) $(id).value = cfg.vol; for (const id of ['qPad', 'cfgPad']) $(id).value = cfg.padA;
+  for (const id of ['qVol', 'cfgVol']) $(id).value = cfg.vol; for (const id of ['qMus', 'cfgMus']) $(id).value = cfg.mus; for (const k of ['mon', 'bat', 'nat', 'ui']) $('cfg' + k[0].toUpperCase() + k.slice(1)).value = cfg[k]; for (const id of ['qPad', 'cfgPad']) $(id).value = cfg.padA;
   $('quickbtn').textContent = cfg.vol > 0 ? '🔊' : '🔇';
   $('cfgQuality').value = cfg.quality; $('cfgMini').checked = cfg.mini;
   const mine = ATTRS.filter(a => typeof cfg.attr[a.k] === 'boolean');
@@ -3634,6 +3640,21 @@ setInterval(() => {                                       // a cada segundo: atu
   for (const k in my.buffs) { any = true; if (my.buffs[k] <= performance.now()) { delete my.buffs[k]; log(`O efeito de ${BUFF_TEXT[k]} acabou.`); } }
   if (any) renderBar();
 }, 1000);
+// Avistamentos: quem percebe uma espécie nova por perto é o navegador, que já tem a lista do que está em volta. Ele avisa o servidor
+// (uma espécie por vez, no máximo um aviso a cada 350 ms), que confere e registra. Sem resposta, tenta de novo depois de 8 s, e a
+// cada falha espera o dobro (até 5 min): uma espécie que o servidor nunca confirma não fica gerando tráfego.
+const SEEN = { r: 22, gap: 350, retry: 8000, max: 300e3, last: 0, sent: new Map() };
+setInterval(() => {
+  if (!joined || !me || me.dead || !my.dex) return;
+  const t = performance.now(); if (t - SEEN.last < SEEN.gap) return;
+  for (const e of ents.values()) {
+    const sp = e.species;
+    if (e === me || e.dead || !sp || my.dex[sp] || !e.group.visible || Math.hypot(e.x - state.x, e.z - state.z) >= SEEN.r) continue;
+    const was = SEEN.sent.get(sp);
+    if (was && t - was.t < Math.min(SEEN.max, SEEN.retry * 2 ** (was.n - 1))) continue;
+    SEEN.sent.set(sp, { t, n: was ? was.n + 1 : 1 }); SEEN.last = t; sendMsg({ t: 'seen', sp }); return;
+  }
+}, 400);
 const slotId = e => e.target.closest?.('.slot.has')?.dataset.id || null;
 $('baubtn').addEventListener('click', () => { $('baubtn').blur(); openBau(!bauOpen); });
 $('bauclose').addEventListener('click', () => openBau(false));
@@ -4700,6 +4721,9 @@ if (new URLSearchParams(location.search).has('debug')) window.feralisDebug = {
   probe: () => { const i = me.inst, r = i.root, g = r.children[0]; let leg = null, wing = null; g.traverse(o => { if (o.isBone && !leg && /thigh/i.test(o.name)) leg = o; if (o.isBone && !wing && /feeler|wing/i.test(o.name)) wing = o; });
     const f = v => +v.toFixed(3); return { x: f(state.x), z: f(state.z), y: f(state.y), mx: f(me.x), mz: f(me.z), ry: f(r.position.y), rx: f(r.rotation.x), gy: f(g.position.y), grx: f(g.rotation.x), leg: leg ? f(leg.quaternion.x) : null, wing: wing ? f(wing.quaternion.z) : null, loco: i.proc.loco, cur: i.cur?.getClip().name || null, mode: state.mode, sp: me.species }; },
   lockOf: () => lock ? lock.id : null,
+  music: () => ({ want: musicWanted(), cur: MUSIC.cur, ctx: actx && actx.state, bus: buses.mus && +buses.mus.gain.value.toFixed(3), tracks: Object.entries(MUSIC.live).map(([k, T]) => [k, +T.gain.gain.value.toFixed(2), 'vez:' + T.act, ...T.parts.map(P => [+P.g.gain.value.toFixed(2), P.el.paused ? 'pausado' : 'tocando', +P.el.currentTime.toFixed(1)])]) }),      // estado da música de fundo
+  musicEnd: sec => { const T = MUSIC.live[MUSIC.cur], el = T && T.parts[T.act].el; if (el && el.duration) el.currentTime = el.duration - sec; return el ? el.duration : null; },
+  around: () => [...ents.values()].filter(e => e !== me && !e.dead && e.species).map(e => [e.id, e.species, Math.round(e.x), Math.round(e.z), (my.dex || {})[e.species] || 0, e.group.visible ? 1 : 0]),      // criaturas carregadas em volta e o que o Bestiário já sabe delas
   thumb: (id, size) => renderThumb(id, thumbGen, size),
   release: () => { releaseModels(); thumbs.clear(); },
   dex: (on, f) => { openDex(on, f); return dexItems.length; },
@@ -4850,20 +4874,107 @@ function endPromo() {
 }
 
 // ---------- som: efeitos curtos sintetizados (sem arquivos), com volume geral ----------
-let actx = null, master = null;
+// Canais de som, cada um com o seu volume nas Configurações (o "Volume geral" multiplica todos). Todo som do jogo sai por um deles.
+const SOUND = { mus: ['Música', 0.55], mon: ['Sons dos monstros', 0.5], bat: ['Sons de batalha', 0.5], nat: ['Sons da natureza', 0.5], ui: ['Notificações', 0.5] };      // canal: [nome, ganho de base]
+const SFX = {                                              // efeito: [de (Hz), até (Hz), duração (s), onda, canal]
+  atk: [420, 160, 0.14, 'sawtooth', 'bat'], hit: [150, 60, 0.16, 'square', 'bat'], cap: [300, 900, 0.3, 'triangle', 'bat'],
+  eat: [520, 880, 0.12, 'sine', 'ui'], up: [440, 1320, 0.45, 'triangle', 'ui'],
+};
+let actx = null; const buses = {};
+function audioOn() {                                       // o navegador só deixa o som começar depois de um toque ou clique do jogador
+  if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+  return actx;
+}
+const busLevel = k => cfg.vol * (cfg[k] ?? 1) * SOUND[k][1];
+function bus(k) {                                          // a saída do canal; quem toca um som liga nele
+  audioOn();
+  if (!buses[k]) { buses[k] = actx.createGain(); buses[k].gain.value = busLevel(k); buses[k].connect(actx.destination); }
+  return buses[k];
+}
+function busesSync() { if (actx) for (const k in buses) buses[k].gain.setTargetAtTime(busLevel(k), actx.currentTime, 0.08); }
 function sfx(kind) {
-  if (!(cfg.vol > 0)) return;
+  const [f0, f1, dur, type, ch] = SFX[kind] || [440, 440, 0.1, 'sine', 'ui'];
+  if (!(cfg.vol > 0) || !(cfg[ch] > 0)) return;
   try {
-    if (!actx) { actx = new (window.AudioContext || window.webkitAudioContext)(); master = actx.createGain(); master.connect(actx.destination); }
+    const out = bus(ch);
     if (actx.state === 'suspended') actx.resume();
-    master.gain.value = cfg.vol * 0.5;
-    const [f0, f1, dur, type] = { atk: [420, 160, 0.14, 'sawtooth'], hit: [150, 60, 0.16, 'square'], eat: [520, 880, 0.12, 'sine'], cap: [300, 900, 0.3, 'triangle'], up: [440, 1320, 0.45, 'triangle'] }[kind] || [440, 440, 0.1, 'sine'];
+    out.gain.value = busLevel(ch);
     const o = actx.createOscillator(), g = actx.createGain(), t = actx.currentTime;
     o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
     g.gain.setValueAtTime(0.5, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
-    o.connect(g); g.connect(master); o.start(t); o.stop(t + dur + 0.02);
+    o.connect(g); g.connect(out); o.start(t); o.stop(t + dur + 0.02);
   } catch {}
 }
+// ---------- música de fundo: uma faixa por bioma, com passagem suave de uma para a outra ----------
+// É a camada de baixo do som: os outros canais (monstros, batalha, natureza, notificações) tocam por cima. Trocar de bioma só muda
+// para onde vai o ganho de cada faixa (MUSIC.fade segundos de passagem). Faixa calada há um tempo é pausada e, ao voltar, continua
+// de onde parou. Bioma sem faixa em MUSIC.tracks fica em silêncio.
+// A faixa nunca para para recomeçar: cada uma tem dois tocadores, e MUSIC.loop segundos antes do fim o segundo entra do começo
+// enquanto o primeiro sai (o fim da música se mistura com o início). Os tocadores baixam o arquivo aos poucos, sem pôr a faixa
+// inteira na memória.
+const MUSIC = {
+  dir: 'assets/music/', fade: 2.5, loop: 4,
+  tracks: { 0: 'campina-verde.mp3', 1: 'deserto.mp3', 2: 'pantano.mp3', 3: 'pico-gelado.mp3', 4: 'cratera-de-magma.mp3' },      // índice do bioma (S.ARENAS) -> arquivo
+  live: {}, cur: null, gesture: false, up: null, down: null,
+};
+function musicWanted() {                                   // qual faixa deveria estar tocando agora
+  if (!joined || document.hidden || !(cfg.vol > 0) || !(cfg.mus > 0)) return null;
+  const b = S.ARENAS[curArena].open ? S.biomeAt(state.x, state.z) : curArena;
+  return MUSIC.tracks[b] ? b : null;
+}
+function musicTrack(b) {
+  let T = MUSIC.live[b]; if (T) return T;
+  const gain = actx.createGain(); gain.gain.value = 0; gain.connect(bus('mus'));
+  T = MUSIC.live[b] = { gain, parts: [], act: 0, on: false, quiet: 0, idle: true };
+  for (let i = 0; i < 2; i++) {
+    const el = new Audio(); el.crossOrigin = 'anonymous'; el.preload = 'none'; el.src = (window.FERALIS_MUSIC || MUSIC.dir) + MUSIC.tracks[b];
+    const g = actx.createGain(); g.gain.value = i ? 0 : 1;
+    actx.createMediaElementSource(el).connect(g); g.connect(gain);
+    el.addEventListener('ended', () => { if (T.parts[T.act].el === el && !T.idle) { el.currentTime = 0; el.play().catch(() => {}); } });      // reserva: sem a emenda (duração desconhecida), recomeça
+    T.parts.push({ el, g });
+  }
+  return T;
+}
+function musicLoop(T, t) {                                 // perto do fim, o outro tocador entra do começo e os dois se cruzam
+  const A = T.parts[T.act], B = T.parts[1 - T.act], d = A.el.duration;
+  if (!(d > MUSIC.loop * 3) || A.el.paused) return;
+  const left = d - A.el.currentTime;
+  if (left < MUSIC.loop + 25 && B.el.preload !== 'auto') { B.el.preload = 'auto'; B.el.load(); }      // deixa o começo da faixa pronto antes da hora
+  if (left > MUSIC.loop + 0.25 || B.el.readyState < 2) return;
+  const dur = Math.max(0.3, left - 0.05);
+  if (!MUSIC.up) { MUSIC.up = new Float32Array(33); MUSIC.down = new Float32Array(33); for (let i = 0; i < 33; i++) { MUSIC.up[i] = Math.sin(i / 32 * Math.PI / 2); MUSIC.down[i] = Math.cos(i / 32 * Math.PI / 2); } }      // curvas de mesma potência: o volume somado não afunda no meio
+  try { B.el.currentTime = 0; } catch {}
+  B.el.play().catch(() => {});
+  B.g.gain.cancelScheduledValues(t); B.g.gain.setValueCurveAtTime(MUSIC.up, t, dur);
+  A.g.gain.cancelScheduledValues(t); A.g.gain.setValueCurveAtTime(MUSIC.down, t, dur);
+  T.act = 1 - T.act;
+}
+function musicTick() {
+  try {
+    const want = musicWanted();
+    if (want === null && !actx) return;
+    if (!MUSIC.gesture) return;                            // ainda sem toque do jogador: o navegador recusaria
+    audioOn(); if (actx.state === 'suspended' && want !== null) actx.resume();
+    busesSync();
+    const t = actx.currentTime;
+    if (want !== null) musicTrack(want);
+    for (const k in MUSIC.live) {
+      const T = MUSIC.live[k], want1 = Number(k) === want, A = T.parts[T.act];
+      if (want1) {
+        if (T.idle) { T.idle = false; for (const P of T.parts) { P.g.gain.cancelScheduledValues(t); P.g.gain.setValueAtTime(P === A ? 1 : 0, t); } }      // voltou de uma pausa: só o tocador da vez
+        if (A.el.paused) A.el.play().catch(() => {});
+        musicLoop(T, t);
+      }
+      const on = want1 && !A.el.paused && A.el.readyState >= 3;      // só começa a subir quando já há som para tocar (na primeira vez o arquivo ainda está baixando)
+      if (on !== T.on) { T.on = on; T.gain.gain.cancelScheduledValues(t); T.gain.gain.setTargetAtTime(on ? 1 : 0, t, MUSIC.fade / 3); T.quiet = on ? 0 : performance.now(); }      // em "fade" segundos a passagem está 95% feita
+      if (!want1 && !T.idle && performance.now() - T.quiet > MUSIC.fade * 2000) { T.idle = true; for (const P of T.parts) P.el.pause(); }
+    }
+    MUSIC.cur = want;
+  } catch {}
+}
+setInterval(musicTick, 400);
+document.addEventListener('visibilitychange', musicTick);
+for (const ev of ['pointerdown', 'keydown', 'touchend']) addEventListener(ev, () => { MUSIC.gesture = true; musicTick(); }, { capture: true, passive: true });
 // ---------- onboarding: o tutorial aparece uma vez, depois do primeiro acesso (e pode ser revisto nas Configurações) ----------
 const ONB = TOUCH ? [
   ['🕹️', 'Mover', 'Arraste o <b>direcional</b> da esquerda para andar. Empurre até a borda para <b>correr</b>.'],
@@ -4932,7 +5043,7 @@ if (TOUCH) {
   addEventListener('click', goFull); addEventListener('touchend', goFull, { passive: true });
   document.addEventListener('gesturestart', e => e.preventDefault());           // sem zoom da página no iOS
 }
-for (const [id, k] of [['qVol', 'vol'], ['cfgVol', 'vol'], ['qPad', 'padA'], ['cfgPad', 'padA']]) $(id).addEventListener('input', e => { cfg[k] = Number(e.target.value); applyCfg(); if (k === 'vol') sfx('eat'); });
+for (const [id, k] of [['qVol', 'vol'], ['cfgVol', 'vol'], ['qMus', 'mus'], ['cfgMus', 'mus'], ['cfgMon', 'mon'], ['cfgBat', 'bat'], ['cfgNat', 'nat'], ['cfgUi', 'ui'], ['qPad', 'padA'], ['cfgPad', 'padA']]) $(id).addEventListener('input', e => { cfg[k] = Number(e.target.value); applyCfg(); busesSync(); const ex = { vol: 'eat', ui: 'eat', bat: 'hit' }[k]; if (ex) sfx(ex); });      // o som de exemplo deixa ouvir o volume escolhido
 
 renderer.setAnimationLoop(() => {
   const raw = clock.getDelta(), dt = Math.min(raw, 0.05);
