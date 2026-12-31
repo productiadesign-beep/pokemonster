@@ -120,6 +120,8 @@ A chance de um cristal segurar um selvagem comum sai de `catchChance` (`shared.j
 
 As tabelas de referência estão em `test/catch.test.js` (`npm test`).
 
+**Cristais nos totens.** Todo totem vende pacotes de 100, 200 e 400 cristais (`SHOP`, `shared.js`). O preço é por unidade (`CAP_PRICE`, cobrado por `shopCost`): 1 moeda no totem de um dos tipos da criatura em campo, 6 moedas nos demais.
+
 ## Lendários e míticos
 
 Registros com `rarity: 'legendary'` ou `'mythical'` (coluna `raridade` da planilha: Lendário, Mítico ou vazio) ficam fora do jogo comum: não entram nos pools das arenas, não são criaturas iniciais e não nascem como selvagens comuns.

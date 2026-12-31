@@ -166,7 +166,6 @@
   /* lojinha do jogador: botão perto da bancada, atalho "minha lojinha" e a janela (grade de itens à esquerda, detalhe à direita) */
   #stallbtn { all: unset; position: fixed; left: 50%; bottom: 128px; transform: translateX(-50%); z-index: 6; display: none; cursor: pointer; padding: 8px 14px; border-radius: 10px; font-weight: 700; font-size: 13px; color: #fff; background: rgba(18,22,30,.92); border: 1px solid #e0a04a; box-shadow: 0 6px 18px rgba(0,0,0,.5); }
   #stallbtn.show { display: block; } #stallbtn:hover { background: rgba(40,48,62,.96); } #stallbtn kbd { margin-left: 8px; padding: 1px 6px; border-radius: 5px; background: rgba(255,255,255,.16); font: 700 11px system-ui, sans-serif; }
-  #stmine { all: unset; display: none; margin: 4px 0 0 8px; padding: 3px 9px; border-radius: 8px; cursor: pointer; pointer-events: auto; font-weight: 700; font-size: 12px; color: #ffe9a0; background: rgba(90,74,28,.85); border: 1px solid #e0a04a; } #stmine.show { display: inline-block; }
   #stall { position: fixed; top: 62px; right: 500px; z-index: 9; display: none; width: min(660px, calc(100vw - 516px)); max-height: calc(100vh - 140px); overflow-y: auto; box-sizing: border-box; color: #eef2f5; font-size: 12.5px; background: rgba(18,22,30,.96); border: 1px solid #e0a04a; border-radius: 12px; box-shadow: 0 14px 40px rgba(0,0,0,.6); }
   #stall.show { display: block; }
   #stbar { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-bottom: 1px solid rgba(255,255,255,.12); } #stbar b { flex: 1; font-size: 14px; color: #ffe9a8; } #stbar button { all: unset; cursor: pointer; padding: 2px 8px; border-radius: 6px; } #stbar button:hover { background: rgba(255,255,255,.14); }
@@ -373,6 +372,15 @@
   .gsock u { left: auto; right: -4px; top: -5px; background: #141b25; border-radius: 8px; padding: 0 4px; font-size: 10px; }
   #refine { position: fixed; inset: 0; z-index: 45; display: none; place-items: center; background: rgba(8,10,18,.72); color: #fff; }
   #refine.show { display: grid; }
+  /* confirmação de compra na loja do totem */
+  #buyask { position: fixed; inset: 0; z-index: 45; display: none; place-items: center; background: rgba(8,10,18,.72); color: #fff; } #buyask.show { display: grid; }
+  #buyask .box { width: min(380px, calc(100vw - 32px)); box-sizing: border-box; padding: 18px 20px 16px; border-radius: 14px; background: #161b26; border: 1px solid #ffd84d; box-shadow: 0 18px 50px rgba(0,0,0,.6); }
+  #buyask h2 { margin: 0 0 12px; font-size: 17px; } #buyask p { margin: 12px 0 0; font-size: 14px; line-height: 1.45; } #buyask p b { color: #ffe9a0; }
+  #byItem { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 10px; background: rgba(255,255,255,.06); } #byItem .ic { flex: none; width: 54px; height: 54px; border-radius: 10px; border: 1px solid var(--rc, #555); background: #0c1017; display: grid; place-items: center; } #byItem .ic svg { width: 38px; height: 38px; }
+  #byItem b { display: block; font-size: 14.5px; } #byItem span { font-size: 12.5px; opacity: .8; }
+  #buyask .btns { display: flex; gap: 10px; margin-top: 14px; } #buyask .btns button { all: unset; flex: 1; box-sizing: border-box; text-align: center; padding: 10px 8px; border-radius: 9px; font-weight: 700; font-size: 14px; cursor: pointer; background: #2a3242; border: 1px solid rgba(255,255,255,.25); }
+  #buyask .btns button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; } #buyask #byYes { background: #5a4a1c; border-color: #ffd84d; color: #ffe9a0; }
+  #buyask.wait .btns button { opacity: .45; cursor: wait; pointer-events: none; }
   #refine .box { width: min(400px, calc(100vw - 32px)); box-sizing: border-box; padding: 18px 20px 16px; border-radius: 14px; background: #161b26; border: 1px solid #a48cff; box-shadow: 0 18px 50px rgba(0,0,0,.6); }
   #refine h2 { margin: 0 0 12px; font-size: 17px; }
   #rfGem { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 10px; background: rgba(255,255,255,.06); }
@@ -416,12 +424,18 @@
   #chatlog .cl { all: unset; display: block; text-shadow: 0 1px 2px #000, 0 0 3px rgba(0,0,0,.8); color: #dfe6ee; overflow-wrap: anywhere; }
   #chatlog .cl.on { color: #ffe08a; font-weight: 700; cursor: pointer; text-decoration: underline dotted rgba(255,224,138,.6); text-underline-offset: 3px; } #chatlog .cl.on:hover, #chatlog .cl.on:focus-visible { color: #fff; }
   #chatlog .cl.on.mine { color: #9fe6ff; } #chatlog .cl.off { opacity: .55; text-decoration: line-through; }
-  #chatbtn { all: unset; align-self: flex-start; box-sizing: border-box; cursor: pointer; padding: 6px 10px; border-radius: 7px; background: rgba(10,14,20,.82); border: 1px solid rgba(201,164,74,.85); color: #ffe08a; font-weight: 700; font-size: 12.5px; }
-  #chatbtn:hover, #chatbtn:focus-visible { background: rgba(40,48,62,.95); border-color: #ffd84d; color: #fff; }
+  /* abrir negociação e minha lojinha: lado a lado, com a mesma largura e a mesma altura */
+  #chatrow { align-self: flex-start; display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 6px; }
+  #chatbtn, #stmine { all: unset; box-sizing: border-box; cursor: pointer; pointer-events: auto; text-align: center; white-space: nowrap; padding: 6px 10px; border-radius: 7px; background: rgba(10,14,20,.82); border: 1px solid rgba(201,164,74,.85); color: #ffe08a; font-weight: 700; font-size: 12.5px; }
+  #stmine:not(.show) { display: none; }
+  #chatbtn:hover, #chatbtn:focus-visible, #stmine:hover, #stmine:focus-visible { background: rgba(40,48,62,.95); border-color: #ffd84d; color: #fff; }
   body.touch #chat { left: 8px; bottom: auto; top: 172px; width: 44vw; font-size: 11px; } body.touch #chatlog { max-height: 74px; }
   /* no toque o botão de abrir negociação vai para a linha do menu, redondo e só com o cifrão (azul quando há anúncio meu no mercado) */
   body.touch #chatbtn { position: fixed; top: 8px; right: 238px; width: 38px; height: 38px; padding: 0; border-radius: 50%; text-align: center; line-height: 34px; font-size: 0; pointer-events: auto; background: rgba(20,30,40,.62); border: 2px solid rgba(201,164,74,.85); }
   body.touch #chatbtn::before { content: '$'; font-size: 20px; font-weight: 700; } body.touch #chatbtn.mine { border-color: #9fe6ff; color: #9fe6ff; }
+  /* no toque a minha lojinha também é um botão redondo na linha do menu, ao lado do cifrão; só aparece com a loja aberta */
+  body.touch #stmine { position: fixed; top: 8px; right: 284px; width: 38px; height: 38px; padding: 0; border-radius: 50%; text-align: center; line-height: 34px; font-size: 0; background: rgba(20,30,40,.62); border: 2px solid #e0a04a; }
+  body.touch #stmine::before { content: '🛒'; font-size: 18px; }
   #mkt, #mcard { position: fixed; top: 62px; left: 50%; transform: translateX(-50%); display: none; box-sizing: border-box; color: #eef2f5; font-size: 12.5px; background: rgba(18,22,30,.97); border: 1px solid #c9a44a; border-radius: 12px; box-shadow: 0 14px 40px rgba(0,0,0,.6); }
   #mkt { z-index: 9; width: min(430px, calc(100vw - 16px)); max-height: calc(100vh - 140px); overflow-y: auto; } #mcard { z-index: 10; width: min(600px, calc(100vw - 16px)); max-height: calc(100vh - 140px); overflow-y: auto; }
   #mkt.show, #mcard.show { display: block; } body.touch #mkt, body.touch #mcard { top: 50px; max-height: calc(100vh - 60px); }
@@ -687,7 +701,7 @@
 </div>
 <div id="fallen" role="dialog" aria-label="Você foi derrotado"><div><h3>Você foi derrotado</h3><p>Escolha onde retornar. Em <b id="fallSecs">8</b> s você volta para a base.</p>
   <div class="opts"><button id="fallHere">Retornar aqui<small id="fallCost"></small></button><button id="fallBase">Retornar na base<small>Não gasta XP · perto de onde sua criatura nasceu</small></button></div></div></div>
-<div id="chat" aria-label="Mercado"><div id="chatlog" role="log" aria-live="polite"></div><button id="chatbtn" title="Abrir negociação">＋ Abrir negociação</button><button id="stmine" title="Abrir a minha lojinha">🛒 Minha lojinha</button></div>
+<div id="chat" aria-label="Mercado"><div id="chatlog" role="log" aria-live="polite"></div><div id="chatrow"><button id="chatbtn" title="Abrir negociação">＋ Abrir negociação</button><button id="stmine" title="Abrir a minha lojinha" aria-label="Minha lojinha">🛒 Minha lojinha</button></div></div>
 <div id="mkt" role="dialog" aria-label="Abrir negociação">
   <div class="mkbar"><b>Abrir negociação</b><button id="mktclose" title="Fechar">✕</button></div>
   <div class="mkbody">
@@ -729,6 +743,12 @@
   <p class="warn ask">O refinamento é uma arte incerta: pode elevar a joia de nível ou <b>destruí-la para sempre</b>. Insistir várias vezes seguidas na mesma joia torna a perda cada vez mais provável, até ser certa.</p>
   <p class="ask" id="rfQ"></p>
   <div class="btns"><button id="rfNo" class="ask">Não, cancelar</button><button id="rfYes" class="ask">Sim, refinar</button><button id="rfClose">Fechar</button></div>
+</div></div>
+<div id="buyask" role="alertdialog" aria-modal="true" aria-labelledby="byTitle"><div class="box">
+  <h2 id="byTitle"></h2>
+  <div id="byItem"></div>
+  <p id="byQ" role="status"></p>
+  <div class="btns"><button id="byNo">Não, cancelar</button><button id="byYes"></button></div>
 </div></div>
 <canvas id="mini" width="150" height="150"></canvas>
 <button id="qmail" title="Nova missão (N)" aria-label="Nova missão: abrir a carta"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="5" y="14" width="54" height="38" rx="4" fill="#f6e8c6" stroke="#6b4a22" stroke-width="2.5"/><path d="M6 17 32 38 58 17" fill="#ecd9ac" stroke="#6b4a22" stroke-width="2.5" stroke-linejoin="round"/><path d="M6 50 25 33M58 50 39 33" stroke="#b89a5e" stroke-width="2" stroke-linecap="round"/><circle cx="32" cy="38" r="8" fill="#c9372c" stroke="#7d1c15" stroke-width="2"/><path d="M32 33.5 33.4 36.6 36.7 36.9 34.2 39.1 35 42.4 32 40.6 29 42.4 29.8 39.1 27.3 36.9 30.6 36.6Z" fill="#ffd9a8"/></svg><i>!</i></button>
@@ -2895,7 +2915,7 @@ const handlers = {
     }
   },
   food(m) { addFood(m.f); },
-  note(m) { log(m.text); },
+  note(m) { endBuy(); log(m.text); },
   authfail(m) { startMsg.textContent = m.text; if (joined) banner(m.text); setTimeout(() => location.replace('/cadastro.html?m=' + (m.nick ? 'nome' : 'sessao')), 1800); },
   invite(m) { showInvite(m); },
   group(m) { my.group = m.members.filter(q => q.id !== me?.id); renderGroup(); log(my.group.length ? 'Grupo: ' + my.group.map(q => q.name).join(', ') + ' — o XP das batalhas é dividido.' : 'Você está sem grupo.'); },
@@ -3007,6 +3027,7 @@ const handlers = {
     if (bauOpen) renderBau(); else renderGems();
   },
   bought(m) {                                             // compra de poção num totem
+    endBuy();
     my.items = m.items || {}; my.coins = m.coins | 0; my.bar = m.bar || my.bar; $('baufoot').textContent = '🪙 ' + my.coins;
     sfx('cap'); log(`Comprado por ${m.cost} moedas: ${S.itemName(m.id)}, ${m.n} ${S.itemOf(m.id).cap ? 'unidades' : 'cliques'}.`); bauFresh.add(m.id); setTimeout(() => bauFresh.clear(), 600);
     renderBar(); renderShop(); if (bauOpen) renderBau();
@@ -3292,7 +3313,7 @@ const shots = [];
 const hitR = sp => S.SPECIES[sp].h * 0.6 + 0.4;
 const capHave = () => (my.items || {})[S.CAP_ITEM] | 0;
 function capCount() {                                     // quantos cristais de captura há no Baú, no botão da mira (barra e cristal do celular)
-  const n = joined ? capHave() : 0, txt = n > 999 ? '999+' : String(n);
+  const n = joined ? capHave() : 0, txt = String(n);
   for (const b of document.querySelectorAll('.capn')) { if (b.textContent !== txt) b.textContent = txt; b.classList.toggle('zero', !n); }
 }
 setInterval(capCount, 400);
@@ -3556,7 +3577,10 @@ const ITEM_SVG = {
   gem: '<path d="M12 6H28L37 16 20 36 3 16Z" fill="{c}" stroke="rgba(255,255,255,.5)"/><path d="M12 6H20L15 16H3Z" fill="rgba(255,255,255,.34)"/><path d="M25 16H37L20 36Z" fill="rgba(0,0,0,.2)"/><path d="M3 16H37M12 6 15 16 20 36 25 16 28 6M20 6 15 16M20 6 25 16" fill="none" stroke="rgba(255,255,255,.5)"/>',
   nugget: '<path d="M10 29C3 25 5 14 12 12 15 4 27 4 29 11 37 13 37 26 29 29 24 36 13 35 10 29Z" fill="{c}" stroke="rgba(255,255,255,.4)"/><path d="M13 14C16 8 24 8 26 12 20 12 16 15 13 14Z" fill="rgba(255,255,255,.4)"/><path d="M29 29C24 36 13 35 10 29 17 32 25 31 33 22 33 26 31 28 29 29Z" fill="rgba(0,0,0,.2)"/>',
   cut: '<path d="M13 5H27L35 13V27L27 35H13L5 27V13Z" fill="{c}" stroke="rgba(255,255,255,.5)"/><path d="M15 11H25L29 15V25L25 29H15L11 25V15Z" fill="rgba(255,255,255,.2)" stroke="rgba(255,255,255,.5)"/><path d="M13 5 15 11M27 5 25 11M35 13 29 15M35 27 29 25M27 35 25 29M13 35 15 29M5 27 11 25M5 13 11 15" stroke="rgba(255,255,255,.45)" fill="none"/><path d="M13 5H27L25 11H15ZM5 13 13 5 15 11 11 15Z" fill="rgba(255,255,255,.28)"/><path d="M35 27 27 35 25 29 29 25ZM27 35H13L15 29H25Z" fill="rgba(0,0,0,.22)"/>',
-  potion: '<path d="M16 4h8v3h-1v7l8 12a6 6 0 0 1-5 9H14a6 6 0 0 1-5-9l8-12V7h-1z" fill="rgba(255,255,255,.16)" stroke="rgba(255,255,255,.6)"/><path d="M12.6 22h14.8l3.4 5a5 5 0 0 1-4.2 7H13.4a5 5 0 0 1-4.2-7z" fill="{c}"/><path d="M12.6 22h14.8" stroke="rgba(255,255,255,.55)"/><rect x="15" y="3" width="10" height="3.4" rx="1.2" fill="#b98a4a"/><circle cx="16.5" cy="28" r="1.6" fill="rgba(255,255,255,.5)"/><circle cx="22" cy="26" r="1" fill="rgba(255,255,255,.4)"/>',
+  // Frascos de poção, do mais fino ao mais largo: tubo de ensaio, garrafa de azeite e jarro (S.POTIONS diz qual é de cada poção).
+  vial: '<path d="M15 5h10v2.4h-1.5V32a3.5 3.5 0 0 1-7 0V7.4H15z" fill="rgba(255,255,255,.16)" stroke="rgba(255,255,255,.6)"/><path d="M16.5 18h7v14a3.5 3.5 0 0 1-7 0z" fill="{c}"/><path d="M16.5 18h7" stroke="rgba(255,255,255,.55)"/><rect x="16.6" y="1.8" width="6.8" height="4.2" rx="1.2" fill="#b98a4a"/><circle cx="19" cy="29" r="1.1" fill="rgba(255,255,255,.5)"/><circle cx="21" cy="24" r=".8" fill="rgba(255,255,255,.4)"/>',
+  bottle: '<path d="M17.5 5h5v8c0 2.5 4.5 3 4.5 7v13a3 3 0 0 1-3 3h-8a3 3 0 0 1-3-3V20c0-4 4.5-4.5 4.5-7z" fill="rgba(255,255,255,.16)" stroke="rgba(255,255,255,.6)"/><path d="M13 22h14v11a3 3 0 0 1-3 3h-8a3 3 0 0 1-3-3z" fill="{c}"/><path d="M13 22h14" stroke="rgba(255,255,255,.55)"/><rect x="16.4" y="2" width="7.2" height="4" rx="1.2" fill="#b98a4a"/><circle cx="17" cy="30" r="1.4" fill="rgba(255,255,255,.5)"/><circle cx="22" cy="27" r="1" fill="rgba(255,255,255,.4)"/>',
+  jar: '<path d="M13 5h14v3.5h-1.5v3c5 1.5 8.5 6 8.5 12a11 11 0 0 1-11 12.5h-6A11 11 0 0 1 6 23.5c0-6 3.5-10.5 8.5-12v-3H13z" fill="rgba(255,255,255,.16)" stroke="rgba(255,255,255,.6)"/><path d="M6.7 20h26.6a14 14 0 0 1 .7 3.5a11 11 0 0 1-11 12.5h-6A11 11 0 0 1 6 23.5a14 14 0 0 1 .7-3.5z" fill="{c}"/><path d="M6.7 20h26.6" stroke="rgba(255,255,255,.55)"/><rect x="12" y="2.4" width="16" height="4" rx="1.2" fill="#b98a4a"/><circle cx="13.5" cy="28" r="1.8" fill="rgba(255,255,255,.5)"/><circle cx="20" cy="25" r="1.2" fill="rgba(255,255,255,.4)"/><circle cx="26.5" cy="30" r="1" fill="rgba(255,255,255,.4)"/>',
   core: '<circle cx="20" cy="20" r="17" fill="{c}" opacity=".28"/><path d="M20 2 24.5 13 36 9 28 18.5 38 24 26.5 25 28 37 20 28.5 12 37 13.5 25 2 24 12 18.5 4 9 15.5 13Z" fill="{c}" stroke="rgba(255,255,255,.55)"/><circle cx="20" cy="20.5" r="5" fill="rgba(255,255,255,.85)"/>',
 };
 const RAR_COL = { common: '#8a96a3', uncommon: '#5fd07a', rare: '#5aa8ff', epic: '#ffb84d' };
@@ -3588,7 +3612,7 @@ function bauInfo0(id) {
   const it = id && S.itemOf(id), el = $('bauinfo'), n = it && (my.items || {})[id], lv = it ? S.parseKey(id).lv : 0;
   el.classList.toggle('none', !it);
   el.innerHTML = it && it.tool ? `<b>${it.name}</b><em style="color:${RAR_COL[it.rar]}">${S.RARITIES[it.rar]}</em><span class="q">×${n}</span><span style="flex:1 1 100%">${TOOL_TEXT}</span>`
-    : it && it.cap ? `<b>${it.name}</b><em style="color:${RAR_COL[it.rar]}">${S.RARITIES[it.rar]}</em><span class="q">vale ${S.itemVal(id)} · ×${n}</span><span style="flex:1 1 100%">${CAP_TEXT}. Compre nos totens, ache nos selvagens ou negocie.</span>`
+    : it && it.cap ? `<b>${it.name}</b><em style="color:${RAR_COL[it.rar]}">${S.RARITIES[it.rar]}</em><span class="q">×${n}</span><span style="flex:1 1 100%">${CAP_TEXT}. Nos totens custa ${S.CAP_PRICE.own} moeda cada no do tipo da sua criatura e ${S.CAP_PRICE.other} nos outros; também cai dos selvagens e pode ser negociado.</span>`
     : it && it.pot ? `<b>${it.name}</b><em style="color:${RAR_COL[it.rar]}">${S.RARITIES[it.rar]}</em><span class="q">${n} clique${n === 1 ? '' : 's'}</span><span style="flex:1 1 100%">${potText(it)}. Arraste para um slot 5 a 8 da barra.</span>`
     : it ? `<b>${S.itemName(id)}</b><em style="color:${RAR_COL[it.rar]}">${S.RARITIES[it.rar]}</em>` +
     (it.type ? `<span class="tchip${typeInk(it.type)}" style="background:${typeColor(it.type)}">${it.type}</span>` : '<span class="tchip plain">Qualquer tipo</span>') + `<span class="q">nível ${lv}/${S.GEM_MAX_LV} · vale ${S.itemVal(id)} · ×${n}</span><span style="flex:1 1 100%">Joia: <em style="color:#d9ccff">${bonusText(S.itemBonus(id))}</em> · ${it.type ? 'só para o tipo ' + it.type : 'serve a qualquer criatura'}</span>`
@@ -3712,7 +3736,7 @@ function renderPadPots() {
     const stat = b.dataset.stat, id = potFor(stat), it = S.ITEMS[id || PAD_POT[stat]], buff = !!it.pot.buff, left = buff ? buffLeft(stat) : 0;
     const n = Object.keys(S.POTIONS).reduce((a, k) => a + (potKind(S.ITEMS[k]) === stat ? (my.items || {})[k] | 0 : 0), 0);
     if (buff) { b.style.setProperty('--c', hex(it.col)); b.classList.toggle('none', !n && !left); b.classList.toggle('on', left > 0); }      // as temporárias só aparecem no toque para quem tem (ou está sob o efeito)
-    b.classList.toggle('out', !id); b.innerHTML = itemIcon(it) + `<i>${n > 999 ? '999+' : n}</i>`;
+    b.classList.toggle('out', !id); b.innerHTML = itemIcon(it) + `<i>${n}</i>`;
   }
 }
 function usePot(i) {
@@ -3728,8 +3752,10 @@ $('useslots').addEventListener('click', e => { const b = e.target.closest('.uslo
 $('useslots').addEventListener('contextmenu', e => { const b = e.target.closest('.uslot'); if (!b) return; e.preventDefault(); if ((my.bar || [])[+b.dataset.i]) sendMsg({ t: 'bar', slot: +b.dataset.i, id: null }); });
 renderBar();
 let shopFor = null;                                        // tipo do totem cuja loja está aberta
+let buyAsk = null;                                         // confirmação de compra aberta: { i, totem, st: 'ask' | 'wait' }
 function openShop(o) {
   shopFor = o ? o.T.type : null;
+  if (!shopFor && buyAsk && buyAsk.st === 'ask') closeBuy(false);      // afastou-se do totem com a pergunta aberta
   $('shop').classList.toggle('show', !!shopFor); if (!shopFor) return;
   $('shop').style.setProperty('--c', typeColor(shopFor)); $('shtitle').textContent = `Totem de ${shopFor} · Loja`;
   renderShop();
@@ -3738,16 +3764,46 @@ function renderShop() {
   if (!shopFor) return;
   const have = my.coins | 0;
   $('shcoins').textContent = '🪙 ' + have;
-  $('shlist').innerHTML = S.SHOP.map(([id, n, cost], i) => { const it = S.ITEMS[id];
-    const own = (my.items || {})[id] | 0, tip = `${it.cap ? CAP_TEXT : potText(it)}. Você tem ${own}.` + (it.pot && it.pot.buff ? `<em>${dropText(it)}.</em>` : '');
+  const mine = S.ownTotem(shopFor, me && me.species);
+  $('shlist').innerHTML = S.SHOP.map((offer, i) => { const [id, n] = offer, it = S.ITEMS[id], cost = S.shopCost(offer, shopFor, me && me.species);
+    const own = (my.items || {})[id] | 0, tip = `${it.cap ? CAP_TEXT + (mine ? `. Este totem é do tipo da sua criatura: ${S.CAP_PRICE.own} moeda cada` : `. Aqui sai por ${S.CAP_PRICE.other} moedas cada; no totem do tipo da sua criatura, ${S.CAP_PRICE.own}`) : potText(it)}. Você tem ${own}.` + (it.pot && it.pot.buff ? `<em>${dropText(it)}.</em>` : '');
     return `<div class="shrow${shopTip === i ? ' tip' : ''}" data-i="${i}" style="--rc:${RAR_COL[it.rar]}"><span class="ic">${itemIcon(it)}</span><b>${it.name}</b><small>${n} ${it.cap ? 'unidades' : n === 1 ? 'clique' : 'cliques'}</small><button data-i="${i}"${have < cost ? ' disabled title="Moedas insuficientes"' : ''}>🪙 ${cost}</button><p>${tip}</p></div>`; }).join('');
   shopTipSync();
 }
 let shopTip = -1;                                         // o cartão com a descrição aberta
 $('shlist').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (b) { if (shopFor && !b.disabled) sendMsg({ t: 'buy', totem: shopFor, i: +b.dataset.i }); return; }
+  const b = e.target.closest('button'); if (b) { if (shopFor && !b.disabled) askBuy(+b.dataset.i); return; }
   const r = e.target.closest('.shrow'), i = r ? +r.dataset.i : -1; shopTip = i === shopTip ? -1 : i; shopTipSync();
 });
+// Confirmação da compra: nada é cobrado sem um "sim", e enquanto o servidor não responde não dá para comprar de novo.
+const unitsOf = (it, n) => `${n} ${it.cap ? (n === 1 ? 'unidade' : 'unidades') : n === 1 ? 'clique' : 'cliques'}`;
+function askBuy(i) {
+  const offer = S.SHOP[i]; if (!offer || !shopFor || buyAsk || !me || me.dead) return;
+  const [id, n] = offer, it = S.ITEMS[id], cost = S.shopCost(offer, shopFor, me.species);
+  if ((my.coins | 0) < cost) return;
+  buyAsk = { i, totem: shopFor, st: 'ask' };
+  $('byTitle').textContent = `Totem de ${shopFor} · Compra`;
+  $('byItem').style.setProperty('--rc', RAR_COL[it.rar]);
+  $('byItem').innerHTML = `<span class="ic">${itemIcon(it)}</span><div><b>${it.name}</b><span>${unitsOf(it, n)} · Sua carteira: 🪙 ${my.coins | 0}</span></div>`;
+  $('byQ').innerHTML = `Deseja comprar <b>${unitsOf(it, n)}</b> de ${it.name} por <b>${cost} ${cost === 1 ? 'moeda' : 'moedas'}</b>?`;
+  $('byYes').textContent = `Sim, pagar 🪙 ${cost}`;
+  $('buyask').className = 'show'; $('byNo').focus();        // o foco começa no "não": Enter não compra por engano
+}
+function closeBuy(yes) {
+  const a = buyAsk; if (!a) return;
+  if (yes && a.st === 'ask') {                               // aceitou: espera a resposta do servidor (bought, ou um aviso de recusa)
+    a.st = 'wait'; $('buyask').className = 'show wait'; $('byQ').textContent = 'Comprando…';
+    sendMsg({ t: 'buy', totem: a.totem, i: a.i });
+    return setTimeout(() => { if (buyAsk === a) { buyAsk = null; $('buyask').className = ''; } }, 5000);      // sem resposta: fecha
+  }
+  if (yes) return;                                           // já está comprando: outro "sim" não vale
+  if (a.st === 'wait') return;
+  buyAsk = null; $('buyask').className = '';
+}
+const endBuy = () => { if (buyAsk && buyAsk.st === 'wait') { buyAsk = null; $('buyask').className = ''; } };      // o servidor respondeu
+$('byNo').addEventListener('click', () => closeBuy(false));
+$('byYes').addEventListener('click', () => closeBuy(true));
+$('buyask').addEventListener('pointerdown', e => { if (e.target === $('buyask')) closeBuy(false); });
 function shopTipSync() {                                  // abre o balão do cartão escolhido; nos cartões das pontas ele se alinha à borda para não sair da janela
   const box = $('shlist').getBoundingClientRect();
   for (const r of $('shlist').children) { const on = +r.dataset.i === shopTip, q = r.getBoundingClientRect(); r.classList.toggle('tip', on); r.classList.toggle('tl', q.left - box.left < 70); r.classList.toggle('tr', box.right - q.right < 70); r.classList.toggle('tu', q.top - box.top > 30); }      // da segunda linha em diante o balão abre para cima
@@ -4324,6 +4380,7 @@ addEventListener('keydown', e => {
   if ($('onb').classList.contains('show')) { if (e.code === 'Escape') endOnb(); else if (e.code === 'Enter' || e.code === 'Space') $('onbNext').click(); return; }
   if (QS.doneOpen) { if (e.code === 'Escape' || e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); closeQuestDone(); } return; }      // prêmio na tela: só fechar
   if (QS.open) { if (e.code === 'Escape' || (e.code === 'KeyN' && !e.repeat)) closeQuest(); return; }      // carta aberta: o jogo não recebe teclas
+  if (buyAsk) { if (e.code === 'Escape') closeBuy(false); return; }      // confirmação de compra aberta: só sim, não ou Esc
   if (refineAsk) { if (e.code === 'Escape') closeRefine(false); return; }      // tela de refino aberta: só sim, não ou Esc
   if (menuOpen) { if (e.code === 'Escape') closeHome(); return; }
   if (dexOpen) { if (e.code === 'Escape' || (e.code === 'KeyB' && !e.repeat && e.target.tagName !== 'INPUT')) openDex(false); return; }      // Bestiário aberto: o jogo não recebe teclas

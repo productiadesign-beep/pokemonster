@@ -767,9 +767,9 @@ const cleanBar = b => Array.from({ length: S.BAR_SLOTS }, (_, i) => Array.isArra
 const totemFor = (p, type) => { const T = S.TOTEMS().find(o => o.type === type); return T && p.arena === OPEN && !p.dead && Math.hypot(p.x - T.x, p.z - T.z) <= S.TOTEM_RANGE + 2 && Math.abs((p.y || 0) - T.y) <= 9 ? T : null; };
 function buyPotion(p, m) {                                 // compra de um pote num totem (qualquer totem vende todos)
   const offer = S.SHOP[m.i], t = now(); if (!offer || t - (p.lastBuy || 0) < 400) return;
-  const note = text => send(p.ws, { t: 'note', text }), [id, n, cost] = offer;
+  const note = text => send(p.ws, { t: 'note', text }), [id, n] = offer, cost = S.shopCost(offer, m.totem, p.sp);
   if (!totemFor(p, m.totem)) return note('Chegue mais perto do totem para comprar.');
-  if ((p.coins | 0) < cost) return note(`Faltam moedas: este pote custa ${cost} e você tem ${p.coins | 0}.`);
+  if ((p.coins | 0) < cost) return note(`Faltam moedas: ${S.ITEMS[id].cap ? 'este pacote' : 'este pote'} custa ${cost} e você tem ${p.coins | 0}.`);
   if ((p.items[id] | 0) + n > S.ITEM_MAX) return note('Seu Baú não comporta mais desse item.');
   p.lastBuy = t; p.coins -= cost; p.items[id] = (p.items[id] | 0) + n;
   if (S.isPotion(id) && !p.bar.includes(id)) { const free = p.bar.indexOf(null); if (free >= 0) p.bar[free] = id; }      // vai sozinha para um slot livre da barra
