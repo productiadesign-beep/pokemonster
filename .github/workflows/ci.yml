@@ -1,0 +1,86 @@
+# Verificações de todo push na main e de todo pull request, e uma vez por semana sem mudança nenhuma no código
+# (dependências ganham vulnerabilidades novas, e o CodeQL, consultas novas).
+# O mesmo roda localmente com: npm run check
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '0 3 * * 1'      # toda segunda-feira, 03:00 UTC (00:00 em Brasília)
+
+# O mínimo de que os passos precisam; o job do CodeQL pede o extra dele lá embaixo.
+permissions:
+  contents: read
+
+# Um push novo na mesma branch cancela a rodada anterior que ainda não acabou.
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verificacoes:
+    name: Verificações (Node ${{ matrix.node }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false        # mostra o resultado nas duas versões em vez de parar na primeira que falhar
+      matrix:
+        node: [22, 24]        # 22 é a versão fixada no projeto; 24 é a LTS seguinte
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+
+      # Sintaxe de todo JavaScript, inclusive os scripts inline do index.html: o cliente inteiro mora ali e
+      # nenhum teste o carrega. É a única verificação que passa também pelos arquivos gerados.
+      - name: Sintaxe de todo o JavaScript
+        run: npm run check:syntax
+
+      # Regras de defeito (variável indefinida, chave duplicada, eval...) falham na hora. A dívida que já existe
+      # (complexidade, variáveis sem uso...) não falha, mas também não pode crescer: há um orçamento (package.json).
+      - name: Qualidade de código (ESLint)
+        run: npm run lint
+
+      # O repositório é público, e o servidor usa a chave secreta do Supabase e as chaves do R2.
+      - name: Segredos fora do Git
+        run: npm run check:secrets
+
+      - name: Dependências sem vulnerabilidades high ou critical
+        run: npm audit --audit-level=high
+
+      - name: Testes
+        run: npm test
+
+      # Percentual de linhas das regras compartilhadas (shared.js, events.js) que os testes cobrem, com piso.
+      # server.js e o cliente não entram no número: nenhum teste os carrega.
+      - name: Cobertura das regras compartilhadas (piso de linhas)
+        if: matrix.node == 22
+        run: npm run coverage
+
+  codeql:
+    name: CodeQL (vulnerabilidades no código)
+    runs-on: ubuntu-latest
+    # Em pull request de fork o token é só de leitura e a publicação do resultado falha; nesse caso a análise
+    # fica para o push na main, que roda depois do merge.
+    if: github.event_name != 'pull_request' || github.event.pull_request.head.repo.fork == false
+    permissions:
+      contents: read
+      actions: read
+      security-events: write      # é o que publica os alertas na aba Security > Code scanning
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@v4
+        with:
+          languages: javascript-typescript
+          build-mode: none        # JavaScript não tem build: o CodeQL lê os arquivos direto do disco
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: javascript-typescript

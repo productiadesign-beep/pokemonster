@@ -1032,7 +1032,10 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = Q.soft ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
 document.body.appendChild(renderer.domElement);
 
-const scene = new THREE.Scene();
+const scene = new THREE.Scene(); scene.matrixAutoUpdate = false;      // a cena e os grupos-raiz nunca saem do lugar: sem recalcular a matriz deles, as partes congeladas (freeze) são puladas a cada quadro
+// Congela um pedaço parado do cenário: calcula as posições uma vez e tira o pedaço inteiro da atualização de matrizes de cada quadro.
+// Nada pode ser acrescentado nem movido lá dentro depois (ou só com matrixWorldAutoUpdate de volta em true).
+const freeze = o => { o.updateMatrixWorld(true); o.matrixWorldAutoUpdate = false; return o; };
 scene.background = new THREE.Color(0x9fd3f0);
 scene.fog = new THREE.Fog(0x9fd3f0, 45, 120);
 const camera = new THREE.PerspectiveCamera(55, innerWidth / innerHeight, 0.1, 800);
@@ -1172,6 +1175,7 @@ function buildCave(ox, oz, CH) {
   const fm = new THREE.Mesh(floor, caveMat), rm = new THREE.Mesh(roof, caveMat); fm.position.set(ox, 0, oz); rm.position.set(ox, 0, oz); g.add(fm, rm);
   let sd = (((Math.floor(ox) * 73856093) ^ (Math.floor(oz) * 19349663)) >>> 0) % 2147483646 + 1;
   const pr = () => { sd = (sd * 16807) % 2147483647; return (sd - 1) / 2147483646; };
+  const decor = new THREE.Group();                         // enfeites do bloco, fundidos no fim (mergeStatic)
   for (let i = 0; i < 12; i++) {                           // cogumelos luminosos, cristais, poças de lava e estalagmites
     const x = ox + (pr() - 0.5) * CH, z = oz + (pr() - 0.5) * CH, hd = S.caveHead(x, z), sc = 0.7 + pr() * 1.8, k = Math.floor(pr() * 3);
     if (hd < 4) continue;
@@ -1181,8 +1185,9 @@ function buildCave(ox, oz, CH) {
       if (pr() < 0.5) { o.position.y = f + hd + 0.05; o.rotation.x = Math.PI; } }                       // metade pende do teto
     else if (b === 'magma') { const pool = new THREE.Mesh(new THREE.CircleGeometry(1.6, 9).rotateX(-Math.PI / 2), CAVE_DECOR.lava); pool.position.y = 0.12; const sp = new THREE.Mesh(new THREE.ConeGeometry(0.4, 1.8, 5), CAVE_DECOR.rock); sp.position.set(1.7, 0.8, 0.4); o.add(pool, sp); }
     else { const sp = new THREE.Mesh(new THREE.ConeGeometry(0.35, 1.6, 5), CAVE_DECOR.rock); sp.position.y = 0.75; o.add(sp); }
-    g.add(o);
+    decor.add(o);
   }
+  if (decor.children.length) mergeStatic(decor, g);
   return g;
 }
 
@@ -1321,6 +1326,9 @@ function makeTotem(T) {
   const cx = cv.getContext('2d'); cx.font = '700 30px system-ui, sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.lineWidth = 6; cx.strokeStyle = 'rgba(0,0,0,.85)'; cx.fillStyle = '#fff';
   cx.strokeText('Totem de ' + T.type, 128, 32); cx.fillText('Totem de ' + T.type, 128, 32);
   const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false })); label.scale.set(8, 2, 1); label.position.y = gy + 2.2; g.add(label);
+  { const moving = new Set([gem, ring, beam, core, label]), fix = new THREE.Group();      // a plataforma, a coluna e as carrancas não se movem: uma malha por material
+    for (const c of [...g.children]) if (!moving.has(c)) fix.add(c);
+    mergeStatic(fix, g); }
   totemRoot.add(g);
   return { T, g, gem, gy, ring, glow, beam, core, lit: S.beaconOn(T.type, Date.now()) ? 1 : 0, col, flash: 0, ok: true };
 }
@@ -1328,7 +1336,7 @@ function setTotems(list) {
   if (totemRoot) { scene.remove(totemRoot); totemRoot.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); }
   totemRoot = null; totems = []; totemNearNow = null;
   if (!Array.isArray(list) || !list.length) return;
-  totemRoot = new THREE.Group(); scene.add(totemRoot);
+  totemRoot = new THREE.Group(); totemRoot.matrixAutoUpdate = false; scene.add(totemRoot);
   totems = list.map(makeTotem);
 }
 function updateTotems(dt, t) {
@@ -1337,7 +1345,7 @@ function updateTotems(dt, t) {
   for (const o of totems) {
     const T = o.T, d = Math.hypot(T.x - state.x, T.z - state.z);
     if (d <= S.TOTEM_RANGE && Math.abs(T.y - state.y) <= 8) near = o;
-    o.g.visible = d < 780; if (!o.g.visible) continue;
+    o.g.visible = o.g.matrixWorldAutoUpdate = d < 780; if (!o.g.visible) continue;
     o.lit += Math.sign((S.beaconOn(T.type, Date.now()) ? 1 : 0) - o.lit) * Math.min(dt / 4, Math.abs((S.beaconOn(T.type, Date.now()) ? 1 : 0) - o.lit));      // o farol acende e apaga sozinho (S.beaconOn), em 4 s
     o.beam.visible = o.core.visible = o.lit > 0.01;
     o.beam.material.opacity = (0.11 + 0.04 * Math.sin(t * 1.5 + T.x)) * o.lit; o.core.material.opacity = 0.32 * o.lit;      // aceso, o farol respira
@@ -1568,14 +1576,20 @@ function makeNpc(N, idx) {
   mark.scale.set(2.6, 2.6, 1); mark.position.y = 20.2; mark.visible = false; g.add(mark);
   const beam = add(new THREE.CylinderGeometry(2.2, 1.4, 130, 10, 1, true), new THREE.MeshBasicMaterial({ color: 0xffd84d, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide, fog: false }), 0, 78, 0, g);
   beam.visible = false;
-  npcRoot.add(g);
-  return { N, g, limbs, hangs, aura, halo, sparks, fall, drops, gusts, flame, mark, beam, ph: idx * 1.9 };
+  // O santuário, o tronco e as cordas não se movem: viram uma malha por material. Em cada galho, o mesmo com os ramos; em cada fita ou lanterna, com as peças dela.
+  { const moving = new Set([flame, ...limbs.map(L => L.g)]), fix = new THREE.Group();
+    for (const c of [...mon.children]) if (!moving.has(c)) fix.add(c);
+    mergeStatic(fix, mon);
+    for (const L of limbs) { const tmp = new THREE.Group(); for (const c of [...L.g.children]) if (c.isMesh && !c.isInstancedMesh) tmp.add(c); if (tmp.children.length) mergeStatic(tmp, L.g); }
+    for (const h of hangs) if (h.children.length > 1) { const tmp = new THREE.Group(); for (const c of [...h.children]) tmp.add(c); mergeStatic(tmp, h); } }
+  npcRoot.add(g); g.updateMatrix(); g.matrixAutoUpdate = false; g.updateMatrixWorld(true);      // a árvore não sai do lugar: sem isto ela forçaria a atualização de tudo o que tem dentro, a cada quadro
+  return { N, g, mon, limbs, hangs, aura, halo, sparks, fall, drops, gusts, flame, mark, beam, ph: idx * 1.9 };
 }
 function setNpcs(list) {
   if (npcRoot) { scene.remove(npcRoot); npcRoot.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); }
   npcRoot = null; npcs = []; herbs = [];
   if (!Array.isArray(list) || !list.length) return;
-  npcRoot = new THREE.Group(); scene.add(npcRoot);
+  npcRoot = new THREE.Group(); npcRoot.matrixAutoUpdate = false; scene.add(npcRoot);
   npcs = list.map((N, i) => { try { return makeNpc(N, i); } catch (e) { console.error('árvore', N.id, e); return null; } }).filter(Boolean);      // um erro no desenho de uma árvore não pode impedir a entrada no mundo
   setHerbs();
 }
@@ -1602,7 +1616,8 @@ function updateNpcs(dt, t) {
   const tg = questTarget();
   for (const o of npcs) {
     const N = o.N, d = Math.hypot(state.x - N.x, state.z - N.z);
-    o.g.visible = d < 520; if (!o.g.visible) continue;
+    o.g.visible = o.g.matrixWorldAutoUpdate = d < 520; if (!o.g.visible) continue;      // longe demais: nem desenha nem entra na atualização de matrizes
+    o.mon.matrixWorldAutoUpdate = d <= 180;                  // de longe a árvore fica parada (o balanço só existe de perto, logo abaixo)
     const on = o === tg, ph = o.ph, pulse = 0.5 + 0.5 * Math.sin(t * 0.9 + ph);      // a aura respira devagar
     o.mark.visible = on; o.beam.visible = on && QS.st === 'active';
     if (on) { o.mark.position.y = 20.2 + Math.sin(t * 3) * 0.3; o.beam.material.opacity = 0.14 + 0.05 * Math.sin(t * 2); }
@@ -1796,6 +1811,45 @@ function cutMouths(geo, from, slack) {
   }
   geo.setIndex(keep); return geo;
 }
+// Junta as malhas paradas de src em poucas malhas dentro de dst: uma por material (e por jeito de lidar com sombra).
+// Os materiais lisos de uma cor só (troncos, copas, pedras) viram uma malha única, com a cor de cada peça gravada nos vértices.
+// O cenário tem milhares dessas peças; desenhadas uma a uma, o que pesava era percorrê-las a cada quadro, não os triângulos.
+const bakedMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95 });
+const plainMat = m => m.isMeshStandardMaterial && m.flatShading && m.roughness === 0.95 && m.metalness === 0 && !m.map && !m.transparent && m.side === THREE.FrontSide && !m.vertexColors && m.emissive.getHex() === 0 && !m.polygonOffset;
+function mergeStatic(src, dst) {
+  src.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(src.matrixWorld).invert(), buckets = new Map();
+  src.traverse(o => {
+    if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || Array.isArray(o.material)) return;
+    const bake = plainMat(o.material), key = (bake ? 'cor' : o.material.uuid) + (o.castShadow ? 'c' : '') + (o.receiveShadow ? 'r' : '') + o.renderOrder;
+    let b = buckets.get(key); if (!b) buckets.set(key, b = { o, bake, parts: [], n: 0 });
+    const g = o.geometry; b.parts.push(o); b.n += g.index ? g.index.count : g.attributes.position.count;
+  });
+  const v = new THREE.Vector3(), m4 = new THREE.Matrix4(), m3 = new THREE.Matrix3();
+  for (const b of buckets.values()) {
+    const uvs = !b.bake && b.parts.every(p => p.geometry.attributes.uv), own = !b.bake && b.o.material.vertexColors && b.parts.every(p => p.geometry.attributes.color), pos = new Float32Array(b.n * 3), nor = new Float32Array(b.n * 3), col = b.bake || own ? new Float32Array(b.n * 3) : null, uv = uvs ? new Float32Array(b.n * 2) : null;
+    let k = 0;
+    for (const p of b.parts) {
+      const g = p.geometry, P = g.attributes.position, N = g.attributes.normal, U = g.attributes.uv, C = g.attributes.color, I = g.index, n = I ? I.count : P.count, c = p.material.color;
+      m4.multiplyMatrices(inv, p.matrixWorld); m3.getNormalMatrix(m4);
+      for (let i = 0; i < n; i++, k++) {
+        const j = I ? I.getX(i) : i;
+        v.fromBufferAttribute(P, j).applyMatrix4(m4); pos[k * 3] = v.x; pos[k * 3 + 1] = v.y; pos[k * 3 + 2] = v.z;
+        if (N) { v.fromBufferAttribute(N, j).applyMatrix3(m3).normalize(); nor[k * 3] = v.x; nor[k * 3 + 1] = v.y; nor[k * 3 + 2] = v.z; }
+        if (own) { col[k * 3] = C.getX(j); col[k * 3 + 1] = C.getY(j); col[k * 3 + 2] = C.getZ(j); }      // material que já pinta pelos vértices (o tronco das Árvores Supremas): a cor vem da peça
+        else if (col) { col[k * 3] = c.r; col[k * 3 + 1] = c.g; col[k * 3 + 2] = c.b; }
+        if (uv) { uv[k * 2] = U.getX(j); uv[k * 2 + 1] = U.getY(j); }
+      }
+      g.dispose();
+    }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+    if (col) geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); if (uv) geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    const m = new THREE.Mesh(geo, b.bake ? bakedMat : b.o.material); m.castShadow = b.o.castShadow; m.receiveShadow = b.o.receiveShadow; m.renderOrder = b.o.renderOrder;
+    dst.add(m);
+  }
+  return dst;
+}
+
 function makeVillage() {
   const V = S.VILLAGE, g = new THREE.Group(), TAU = Math.PI * 2;
   const add = (geo, mat, shadow) => { const m = new THREE.Mesh(geo, mat); m.castShadow = !!shadow; m.receiveShadow = true; g.add(m); return m; };
@@ -1846,7 +1900,7 @@ function makeVillage() {
       for (let i = 1; i < N; i += 2) { const h = bow[i].y - dy(i), m = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, h, 5), white); m.position.set(x, dy(i) + h / 2, al(i)); b.add(m); }
     }
   }
-  return g;
+  return mergeStatic(g, new THREE.Group());      // as dezenas de tirantes e arcos das pontes viram uma malha por material
 }
 
 function buildWorld(a) {
@@ -1858,7 +1912,7 @@ function buildWorld(a) {
   const biomes = S.ARENAS.slice(0, S.BATTLE);          // no Mundo Aberto, cada ponto usa o visual do seu bioma
   const biomeOf = (x, z) => A.open ? S.biomeAt(x, z) : a;
   seed = 1337 + a * 977;
-  world = new THREE.Group(); scene.add(world); obstacles = []; clouds = []; props = [];
+  world = new THREE.Group(); world.matrixAutoUpdate = false; scene.add(world); obstacles = []; clouds = []; props = [];
   for (const o of holes) scene.remove(o.g); holes.length = 0;
   scene.background = new THREE.Color(A.sky); scene.fog = new THREE.Fog(A.sky, A.fog[0], A.fog[1]);
   hemi.color.set(A.light[0]); hemi.groundColor.set(A.light[1]); sun.color.set(A.sun); sun.intensity = A.sunI;
@@ -1913,7 +1967,7 @@ function buildWorld(a) {
   const wseg = Math.round((endless ? 190 : 110) * Q.water);
   water = new THREE.Mesh(new THREE.PlaneGeometry(size, size, wseg, wseg).rotateX(-Math.PI / 2), waterMaterial(A));
   water.position.y = WATER_Y; world.add(water);
-  if (A.open) world.add(makeVillage());
+  if (A.open) { const v = makeVillage(); world.add(v); freeze(v); }
 
   const freeSpot = minH => {
     for (let k = 0; k < 40; k++) {
@@ -1953,12 +2007,13 @@ function buildWorld(a) {
     spire(g, i, M) { const s = mesh(new THREE.ConeGeometry(0.9, 4.2, 5), M.rock, 0, 2.1); s.rotation.z = rr(-0.12, 0.12); g.add(s); return 0.8; },
     crystal(g) { const s = mesh(new THREE.OctahedronGeometry(0.8, 0), iceM, 0, 1.3); s.scale.y = 2.2; g.add(s); return 0.7; },
   };
+  const still = new THREE.Group();                      // árvores e pedras da arena, fundidas no fim (mergeStatic)
   for (const f of S.flora(a)) {                         // árvores: mesmas posições que o servidor conhece
     const g = new THREE.Group(), r = builders[f.kind](g, f.i, setOf(f.b));
     g.traverse(o => { if (o.isMesh) o.castShadow = true; });
     g.scale.setScalar(f.sc); g.rotation.y = f.rot;
     g.position.set(f.x, height(f.x, f.z) - 0.05, f.z);
-    world.add(g); props.push(g); obstacles.push({ x: f.x, z: f.z, r: r * f.sc });
+    still.add(g); obstacles.push({ x: f.x, z: f.z, r: r * f.sc });
   }
   for (let i = 0, n = endless ? 0 : 32; i < n; i++) {    // pedras
     const s = freeSpot(WATER_Y - 0.2); if (!s) continue;
@@ -1966,8 +2021,9 @@ function buildWorld(a) {
     const r = mesh(new THREE.IcosahedronGeometry(sc, 0), setOf(biomeOf(x, z)).rock, x, height(x, z) + sc * 0.2, z);
     r.scale.y = 0.7; r.rotation.set(rr(0, 3), rr(0, 3), 0);
     r.castShadow = r.receiveShadow = true;
-    world.add(r); props.push(r); obstacles.push({ x, z, r: sc * 0.85 });
+    still.add(r); obstacles.push({ x, z, r: sc * 0.85 });
   }
+  if (still.children.length) mergeStatic(still, world);
   const cloudRoot = new THREE.Group(); world.add(cloudRoot);   // no Mundo Aberto as nuvens acompanham o jogador
   if (A.cloud !== null) {
     // Nuvens: cúmulos de bolhas arredondadas e macias (base achatada, topo cheio), de tamanhos variados, em camadas de altura.
@@ -1976,11 +2032,13 @@ function buildWorld(a) {
     const puffG = new THREE.IcosahedronGeometry(1, Q.cloudDetail), ccx = endless ? state.x : 0, ccz = endless ? state.z : 0;
     for (let i = 0, n = Math.round((A.open ? 30 : 11) * Q.clouds); i < n; i++) {
       const g = new THREE.Group(), big = rr(0.8, 1.9), len = 4 + Math.floor(rr(0, 5));
+      const puffs = new THREE.Group();
       for (let k = 0; k < len; k++) {
         const u = len > 1 ? k / (len - 1) - 0.5 : 0, r = rr(2.2, 3.6) * (1 - Math.abs(u) * 0.9), m = new THREE.Mesh(puffG, cloudM);
-        m.position.set(u * len * 2.3 + rr(-0.6, 0.6), r * 0.3 + rr(-0.2, 0.3), rr(-1.6, 1.6)); m.scale.set(r * rr(1, 1.35), r * rr(0.62, 0.8), r * rr(0.9, 1.25)); g.add(m);
-        if (rand() < 0.6) { const t = new THREE.Mesh(puffG, cloudM), tr = r * rr(0.5, 0.75); t.position.set(m.position.x + rr(-1, 1), m.position.y + r * 0.55, m.position.z + rr(-0.8, 0.8)); t.scale.setScalar(tr); g.add(t); }
+        m.position.set(u * len * 2.3 + rr(-0.6, 0.6), r * 0.3 + rr(-0.2, 0.3), rr(-1.6, 1.6)); m.scale.set(r * rr(1, 1.35), r * rr(0.62, 0.8), r * rr(0.9, 1.25)); puffs.add(m);
+        if (rand() < 0.6) { const t = new THREE.Mesh(puffG, cloudM), tr = r * rr(0.5, 0.75); t.position.set(m.position.x + rr(-1, 1), m.position.y + r * 0.55, m.position.z + rr(-0.8, 0.8)); t.scale.setScalar(tr); puffs.add(t); }
       }
+      mergeStatic(puffs, g);                             // uma malha por nuvem, em vez de uma por bolha
       g.scale.setScalar(big); g.rotation.y = rr(0, 6.283);
       g.position.set(ccx + rr(-span, span), rr(30, 44) + (i % 3) * 9, ccz + rr(-span, span));
       g.userData = { k: rr(0.75, 1.25), span };
@@ -1999,11 +2057,12 @@ function buildWorld(a) {
       paintGround(geo, ox, oz, hash);
       const ground = new THREE.Mesh(geo, groundMat); ground.position.set(ox, 0, oz); ground.receiveShadow = true; g.add(ground);
       const cave = buildCave(ox, oz, CH); if (cave) g.add(cave);
+      const still = new THREE.Group();                     // árvores e pedras do bloco, fundidas no fim (mergeStatic)
       for (const f of S.floraChunk(cx, cz)) {              // árvores: mesmas posições que o servidor conhece
         const t = new THREE.Group(), r = builders[f.kind](t, f.i, setOf(f.b));
         t.traverse(o => { if (o.isMesh) o.castShadow = true; });
         t.scale.setScalar(f.sc); t.rotation.y = f.rot; t.position.set(f.x, height(f.x, f.z) - 0.05, f.z);
-        g.add(t); obs.push({ x: f.x, z: f.z, r: r * f.sc });
+        still.add(t); obs.push({ x: f.x, z: f.z, r: r * f.sc });
       }
       let s = Math.floor(hash(cx * 7.13 + 0.5, cz * 3.71 + 0.5) * 2147483645) + 1;
       const pr = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
@@ -2012,9 +2071,10 @@ function buildWorld(a) {
         if (height(x, z) < WATER_Y - 0.2 || Math.hypot(x - S.SPAWN.x, z - S.SPAWN.z) < 7 || S.villageMask(x, z) > 0.35 || S.canalDist(x, z) < S.CANAL.hw + S.CANAL.path + 2) continue;
         const rock = mesh(new THREE.IcosahedronGeometry(sc, 0), setOf(S.biomeAt(x, z)).rock, x, height(x, z) + sc * 0.2, z);
         rock.scale.y = 0.7; rock.rotation.set(rx, ry, 0); rock.castShadow = rock.receiveShadow = true;
-        g.add(rock); obs.push({ x, z, r: sc * 0.85 });
+        still.add(rock); obs.push({ x, z, r: sc * 0.85 });
       }
-      world.add(g); chunks.set(cx + ',' + cz, { g, obs, cx, cz });
+      if (still.children.length) mergeStatic(still, g);
+      world.add(g); freeze(g); chunks.set(cx + ',' + cz, { g, obs, cx, cz });
     };
     const drop = (key, c) => {
       c.g.traverse(o => { if (o.isInstancedMesh) o.dispose(); else if (o.geometry) o.geometry.dispose(); });
@@ -2972,8 +3032,14 @@ class Ent {
     this.setSpecies(d.sp, false);
   }
   get label() { return this.kind === 'wild' ? S.SPECIES[this.species].name : this.name; }
+  // Raridade de um selvagem: lendário ou mítico pelo registro; nos demais, pela forma da linha evolutiva (o servidor sorteia a forma base em ~70% das vezes, a 1ª evolução em ~21% e a 2ª em ~9%).
+  get rarity() {
+    const sp = S.SPECIES[this.species]; if (sp.legend) return S.RARITY[sp.legend];
+    let st = 0; for (let id = S.rootOf(this.species); id && id !== this.species && st < 9; id = S.SPECIES[id] && S.SPECIES[id].evolves) st++;
+    return st >= 2 ? 'Raro' : st === 1 ? 'Incomum' : 'Comum';
+  }
   refresh() {
-    this.tag.firstChild.textContent = `${this.fierce ? '⚠ ' : ''}${this.label}  Nv.${this.level}`; this.tag.classList.toggle('fierce', !!this.fierce);
+    this.tag.firstChild.textContent = `${this.fierce ? '⚠ ' : ''}${this.label}${this.kind === 'wild' ? ' - ' + this.rarity + ' - Nv.' + this.level : '  Nv.' + this.level}`; this.tag.classList.toggle('fierce', !!this.fierce);
     this.tag.querySelector('i').style.width = Math.max(0, this.hp / this.maxHp * 100) + '%';
     if (this === me) refreshCard();
   }
@@ -4066,7 +4132,8 @@ const BUFF_NAME = { atk: 'Poção do Trovão', speed: 'Poção dos Ventos', def:
 const buffhud = document.createElement('div'); buffhud.id = 'buffhud'; $('useslots').appendChild(buffhud);
 const inBar = k => (my.bar || []).some(id => id && S.isPotion(id) && S.ITEMS[id].pot.buff === k);
 function renderBuffs() {
-  buffhud.innerHTML = S.BUFF_KEYS.map(k => { const left = buffLeft(k), off = left ? 0 : buffOff(k); if ((!left && !off) || inBar(k)) return '';      // com a poção num slot da barra, o brilho do slot já avisa const it = S.ITEMS[PAD_POT[k]];
+  buffhud.innerHTML = S.BUFF_KEYS.map(k => { const left = buffLeft(k), off = left ? 0 : buffOff(k); if ((!left && !off) || inBar(k)) return '';      // com a poção num slot da barra, o brilho do slot já avisa
+    const it = S.ITEMS[PAD_POT[k]];
     return `<button class="bchip${left ? '' : ' paused'}" data-k="${k}" style="--c:${hex(it.col)}" title="${BUFF_NAME[k]} ${left ? 'ativa' : 'em pausa'}: ${BUFF_TEXT[k]}, ${left ? 'faltam ' + buffTime(left) + '. Clique para pausar' : buffTime(off) + ' guardados. Clique para religar'}." aria-label="${BUFF_NAME[k]} ${left ? 'ativa' : 'em pausa'}">${itemIcon(it)}<u>${left ? buffTime(left) : '⏸ ' + buffTime(off)}</u></button>`; }).join('');
   for (const b of $('baugrid').children) { const it = b.dataset.id && S.itemOf(b.dataset.id), k = it && it.pot && it.pot.buff; if (!k) continue;
     b.style.setProperty('--c', hex(it.col)); b.classList.toggle('bon', buffLeft(k) > 0); b.classList.toggle('boff', !buffLeft(k) && buffOff(k) > 0); }
