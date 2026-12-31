@@ -652,6 +652,25 @@
   // Elenco base: as arenas em que a linha aparece como selvagem também contam como região de origem (para todas as formas).
   for (const id of Object.keys(SPECIES)) for (let b = 0; b < BATTLE; b++) if (ARENAS[b].pool.includes(rootOf(id)) && !SPECIES[id].homes.includes(b)) SPECIES[id].homes.push(b);
 
+  // ---------- formas raras (shiny) ----------
+  // Uma chance pequena no nascimento, um visual próprio e uma marca permanente no Bestiário: é o "só mais um encontro" de um jogo de
+  // coleção. Lendário rola a cada aparição, com oito vezes mais chance. Quem sorteia é o servidor (shinyRoll); ao navegador só chega o
+  // resultado: sh: 1 na mensagem do selvagem e sh: true no registro da criatura. Conta antiga não tem o campo: ausente é a forma comum.
+  //   coins  prêmio de consolação de quem fica com a sua criatura em vez de trocar por uma rara repetida de nível menor (ver stays)
+  //   wait   quanto o servidor espera a resposta da carta da repetida, em ms
+  const SHINY = { wild: 1 / 512, legend: 1 / 64, coins: 250, wait: 15000 };
+  const shinyRoll = (legend, r = Math.random) => r() < (legend ? SHINY.legend : SHINY.wild);
+  // O que uma criatura carrega ao trocar de dono (captura, mercado, negociação, gravação): nível, experiência, treino de batalha, a
+  // forma rara e as joias. Todo lugar que move uma criatura do acervo monta o registro por aqui, para nenhum campo ficar para trás.
+  const carried = m => { const o = { level: m.level | 0 || 1, xp: m.xp | 0, bx: m.bx | 0 }, g = cleanGems(m.gems); if (g.some(Boolean)) o.gems = g; if (m.sh) o.sh = true; return o; };
+  // Repetida no acervo, que guarda uma criatura por forma: entre duas comuns ou duas raras fica a de nível maior (empate: a que já estava);
+  // a forma rara nunca sai por uma comum, nem por uma de nível maior. Devolve o registro que fica.
+  function stays(have, next) {
+    if (!have) return next;
+    if (!!have.sh !== !!next.sh) return have.sh ? have : next;
+    return next.level > have.level ? next : have;
+  }
+
   // ---------- itens: o que um selvagem derrotado deixa cair, além das moedas ----------
   // Há itens universais (caem de qualquer selvagem) e, para cada tipo, um material bruto (comum) e uma gema (rara).
   // Tudo vai para o Baú da conta. shape é o desenho do ícone; os universais trazem a própria cor, os de tipo usam a cor do tipo.
@@ -920,7 +939,7 @@
   // A vila é maciça: sob o pátio, os lagos e o Centro de Combate (e numa folga de 4 m em volta) não existe túnel nem se cava.
   const villageSolid = (x, z) => Math.hypot(x - VILLAGE.x, z - VILLAGE.z) < VILLAGE.R + 4;
   const F = { villageSolid, CANAL, canalDist, canalZone, VILLAGE, villageMask, villageH, villageZone, villagePools, SEA, seaDist, inSea, BEACON, beaconOn, POTIONS, CAP_ITEM, CAP_START, CAP_DROP, crystalRoll, SHOP, CAP_PRICE, ownTotem, shopCost, POT_DROP, POT_START, BAR_SLOTS, POT_COOLDOWN, potionRoll, BUFF_MAX, BUFF_DROP, BUFF_KEYS, BUFF_SIZES, buffClick, buffRoll, isPotion, GEM_MAX_LV, LV_BONUS, refineCost, keyOf, parseKey, isItem, itemOf, itemName, itemBonus, itemVal, TOTEMS, TOTEM_RANGE, totemNear, totemTakes, ITEMS, TYPE_ITEMS, RARITIES, ITEM_MAX, LOOT, lootRoll, STATS, GEM_SLOTS, GEM_PLACES, GEM_PLACE_NAMES, GEM_SET, gemKind, gemFits, gemPlace, canUse, cleanGems, gemBonus, WORLD, LIMIT, SPAWN, MAX_LIVES, ARENAS, BATTLE, OPEN, limitOf, biomeW, biomeAt, setArena, waterY, heightA, groundYA, arenaMult, flora, floraChunk, CHUNK, FOOD, FRUIT_TREES, lerp, smooth, height, groundY,
-              BASIC, battleBonus, battlePerks, SPECIES, STARTERS, FIRST, LIBRARY, RECORDS, PENDING, register, HABITATS, RARITY, LAIR, lairOf, LEGENDS, ZONES, RELIEFS, reliefAt, homesOf, heightOfSize, envOf, zoneFit, typeMultSp, fbm, habitatOf, swims, flies, ceilOf, mediumAt, needsAir, airUse, AIR, sheetAt, lastSheet: () => lastSheet, ashBand, VOLCANO, volcanoNear, RIVER, LAKES, CAVE, CAVE_BIOMES, caveFloor, caveHead, caveBiome, caveSpace, caveMouth, MOUTH_CELL, AQ_DEPTH, findWater, SLOTS, MOVES, typeMult, maxHp, xpNeed, resolve, CATCH, catchChance, rootOf, minLevel };
+              BASIC, battleBonus, battlePerks, SPECIES, STARTERS, FIRST, LIBRARY, RECORDS, PENDING, register, HABITATS, RARITY, LAIR, lairOf, LEGENDS, ZONES, RELIEFS, reliefAt, homesOf, heightOfSize, envOf, zoneFit, typeMultSp, fbm, habitatOf, swims, flies, ceilOf, mediumAt, needsAir, airUse, AIR, sheetAt, lastSheet: () => lastSheet, ashBand, VOLCANO, volcanoNear, RIVER, LAKES, CAVE, CAVE_BIOMES, caveFloor, caveHead, caveBiome, caveSpace, caveMouth, MOUTH_CELL, AQ_DEPTH, findWater, SLOTS, MOVES, typeMult, maxHp, xpNeed, resolve, CATCH, catchChance, rootOf, minLevel, SHINY, shinyRoll, carried, stays };
   root.FERALIS = F;
   if (typeof module !== 'undefined' && module.exports) module.exports = F;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
