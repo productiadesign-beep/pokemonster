@@ -137,7 +137,7 @@
   /* ---------- barra do rodapé: vitalidade (vida, energia, ar) · esferas de XP · slots de uso · Bestiário, Baú e Menu ---------- */
   #hudbar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 4; height: 64px; box-sizing: border-box; display: flex; align-items: center; gap: 14px; padding: 0 12px; color: #fff; user-select: none; -webkit-user-select: none;
             background: linear-gradient(180deg, rgba(24,33,44,.9), rgba(9,13,18,.96)); border-top: 2px solid rgba(232,196,120,.55); box-shadow: 0 -6px 18px rgba(0,0,0,.35); }
-  #hbvit { width: 200px; flex: none; display: grid; gap: 4px; }
+  #hbvit { position: relative; width: 200px; flex: none; display: grid; gap: 4px; }
   .hb { position: relative; height: 16px; box-sizing: border-box; border-radius: 4px; background: rgba(0,0,0,.6); border: 1px solid rgba(255,255,255,.2); overflow: hidden; }
   .hb i { display: block; height: 100%; width: 100%; transition: width .2s; }
   .hb span { position: absolute; inset: 0; text-align: center; font-size: 10.5px; line-height: 14px; font-weight: 700; text-shadow: 0 1px 2px #000, 0 0 3px #000; }
@@ -166,6 +166,39 @@
   .bchip { all: unset; position: relative; box-sizing: border-box; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; border: 1.5px solid #fff; background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--c) 40%, transparent), rgba(0,0,0,.6) 78%); animation: bglow 1.8s ease-in-out infinite; }
   .bchip svg { width: 22px; height: 22px; pointer-events: none; } .bchip u { position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%); padding: 0 4px; border-radius: 6px; font: 700 9.5px/13px system-ui, sans-serif; text-decoration: none; white-space: nowrap; color: #1a1300; background: var(--c); }
   .bchip.paused { animation: none; border-style: dashed; border-color: rgba(255,255,255,.55); } .bchip.paused svg { opacity: .5; } .bchip.paused u { background: #2a3242; color: #ffd98a; }
+  /* condições de combate (queimadura, veneno, paralisia, sono, gelo): um selo por status acima da barra de vida, na cor do status, com o anel do
+     tempo que resta e os segundos; na tela, uma vinheta na cor e o aviso grande de quem não pode agir; o selo pequeno na placa de cada criatura e
+     na mira; o aviso que sobe de cima de quem recebeu; e a dica de cada golpe, com o selo de cada efeito */
+  #condhud { position: absolute; left: 0; bottom: calc(100% + 8px); display: flex; gap: 6px; pointer-events: none; }
+  .cchip { position: relative; display: flex; align-items: center; gap: 5px; height: 24px; padding: 0 8px 0 3px; border-radius: 12px; color: #fff; font: 700 11px/1 system-ui, sans-serif;
+           background: rgba(8,11,16,.82); border: 1px solid var(--c); box-shadow: 0 0 8px color-mix(in srgb, var(--c) 40%, transparent); animation: cpulse 1.4s ease-in-out infinite; }
+  .cchip i { position: relative; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(var(--c) var(--p, 100%), rgba(255,255,255,.14) 0); }
+  .cchip i::before { content: ''; position: absolute; inset: 2px; border-radius: 50%; background: #0b0e14; }
+  .cchip svg { position: relative; width: 11px; height: 11px; filter: drop-shadow(0 0 2px #000); }
+  .cchip u { text-decoration: none; opacity: .85; min-width: 12px; text-align: right; }
+  @keyframes cpulse { 50% { box-shadow: 0 0 14px color-mix(in srgb, var(--c) 80%, transparent); } }
+  #condveil { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity .6s; box-shadow: inset 0 0 150px 30px color-mix(in srgb, var(--c, #fff) 60%, transparent); }
+  #condveil.on { opacity: 1; animation: veil 2.4s ease-in-out infinite; }
+  @keyframes veil { 50% { opacity: .5; } }
+  #condcry { position: fixed; left: 0; right: 0; top: 24%; z-index: 5; pointer-events: none; text-align: center; color: var(--c, #fff); font: 800 32px/1 system-ui, sans-serif; letter-spacing: .5px;
+             text-shadow: 0 2px 0 #000, 0 0 26px color-mix(in srgb, var(--c, #fff) 80%, #000); opacity: 0; }
+  #condcry.show { animation: cry 1s ease-out; }
+  @keyframes cry { 0% { opacity: 0; transform: scale(.6); } 22% { opacity: 1; transform: scale(1.12); } 50% { transform: scale(1); } 100% { opacity: 0; transform: translateY(-22px); } }
+  .tag .cx { display: flex; justify-content: center; gap: 3px; height: 13px; margin-top: 2px; } .tag .cx:empty { display: none; }
+  .tag .cx svg { width: 13px; height: 13px; filter: drop-shadow(0 1px 1px #000); }
+  .cxico { display: inline-flex; align-items: center; gap: 3px; margin-right: 6px; vertical-align: -2px; } .cxico svg { width: 14px; height: 14px; filter: drop-shadow(0 1px 1px #000); }
+  .cry { position: fixed; left: 0; top: 0; z-index: 6; pointer-events: none; font-weight: 800; font-size: 18px; color: var(--c, #fff); text-shadow: 0 2px 3px #000, 0 0 14px color-mix(in srgb, var(--c, #fff) 70%, transparent); animation: rise 1.2s ease-out forwards; }
+  .cry.soft { color: #cdd6de; font-size: 15px; }
+  .dmg.burn { color: #ff6b35; font-size: 16px; } .dmg.poison { color: #a3e635; font-size: 16px; }
+  .mv em { position: absolute; right: 3px; top: 3px; display: flex; gap: 1px; line-height: 1; filter: drop-shadow(0 1px 1px #000); } .mv em svg { width: 12px; height: 12px; }
+  .mv em:empty { display: none; } body.touch .mv em { display: none; }
+  #mvtip { position: fixed; z-index: 9; pointer-events: none; display: none; box-sizing: border-box; width: 240px; padding: 10px 12px; border-radius: 12px; color: #eef2f5; font: 12.5px/1.4 system-ui, sans-serif;
+           background: rgba(14,19,27,.96); border: 1px solid color-mix(in srgb, var(--c, #fff) 50%, transparent); box-shadow: 0 10px 26px rgba(0,0,0,.55), 0 0 18px color-mix(in srgb, var(--c, #fff) 20%, transparent); transform: translateX(-50%); }
+  #mvtip b { display: block; font-size: 14px; margin-bottom: 2px; } #mvtip small { display: block; opacity: .7; margin-bottom: 6px; }
+  #mvtip .fx { display: flex; align-items: flex-start; gap: 7px; margin-top: 5px; } #mvtip .fx > svg { flex: none; width: 16px; height: 16px; margin-top: 1px; filter: drop-shadow(0 1px 1px #000); }
+  #mvtip .fx b { display: inline; font-size: 12.5px; margin: 0; } #mvtip .fx i { display: block; opacity: .7; font-style: normal; font-size: 11.5px; }
+  #mvtip .none { opacity: .65; font-style: italic; }
+  #dexmore em { color: #ffd98a; font-style: normal; font-size: 12px; margin-left: 4px; }
   /* no Baú, a poção temporária ligada brilha na cor dela */
   .slot.ghost { border-style: dashed; } .slot.ghost i { color: #ffd98a; }
   .slot.bon { border-color: #fff; animation: bglow 1.8s ease-in-out infinite; } .slot.boff { border-style: dashed; border-color: #ffd98a; }
@@ -669,6 +702,9 @@
 <script src="shared.js"></script>
 </head>
 <body class="home">
+<div id="condveil"></div>
+<div id="condcry"></div>
+<div id="mvtip"></div>
 <div id="card" class="hud">
   <button id="pick" title="Trocar de criatura" aria-label="Trocar de criatura"><img id="cphoto" alt=""><span id="clevel"></span></button>
   <div id="hbvit">
@@ -2376,6 +2412,10 @@ const EL = {
   'Dragão':   { c: [0x6a4ff0, 0xb8a8ff, 0x3a1fb8], shape: 'sphere', g: 1,   area: 'lava' },
   'Fada':     { c: [0xffa8e0, 0xffffff, 0xffd0f0], shape: 'ring',   g: 1,   area: 'swirl' },
 };
+// partículas das condições de combate (mesma forma de EL: cores, formato e gravidade)
+const EMBER = { c: [0xff6b35, 0xffd166, 0xff2a00], shape: 'sphere', g: 2.5 }, VEN = { c: [0xa3e635, 0xd0ff7a, 0x6fe04a], shape: 'sphere', g: 0.8 },
+      SPARK = { c: [0xfacc15, 0xffffff, 0xffb400], shape: 'shard', g: -6 }, DREAM = { c: [0x94a3ff, 0xc9d0ff, 0xffffff], shape: 'sphere', g: 0.3 },
+      FROST = { c: [0x8be9fd, 0xffffff, 0xbff3ff], shape: 'shard', g: -3 };
 const pGeo = {
   sphere: new THREE.IcosahedronGeometry(0.16, 1), rock: new THREE.IcosahedronGeometry(0.2, 0),
   shard: new THREE.OctahedronGeometry(0.2, 0), leaf: new THREE.ConeGeometry(0.13, 0.42, 3).scale(1, 1, 0.25),
@@ -2388,7 +2428,7 @@ const rnd = (a, b) => a + Math.random() * (b - a);
 const parts = [], timed = [];
 {
   const warm = new THREE.Group();
-  for (const el of Object.values(EL)) for (const c of el.c) warm.add(new THREE.Mesh(pGeo.sphere, pMat(c)));
+  for (const el of [...Object.values(EL), EMBER, VEN, SPARK, DREAM, FROST]) for (const c of el.c) warm.add(new THREE.Mesh(pGeo.sphere, pMat(c)));
   warm.add(new THREE.Mesh(pGeo.sphere, new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.5, depthWrite: false })));
   warm.scale.setScalar(0.0001); warm.position.y = -50; scene.add(warm);
   setTimeout(() => scene.remove(warm), 3000);
@@ -2789,18 +2829,146 @@ function updateRunes(e, dt, t) {
   }
   if (!left) e.runes = null;
 }
+// ---------- condições de combate (golpes com efeito) ----------
+// Quem decide é o servidor (shared.js: FX, FX_KINDS, MOVE_FX); o cliente mostra e obedece. Cada criatura carrega a máscara das condições que
+// valem nela (cx, bits de S.FX), que vem em toda mensagem que pode mudá-la: state (último campo, só quando há alguma), hit (cx do alvo, sx de
+// quem bateu), fx (escudo ao usar o golpe), welcome, arena, pjoin, wspawn, prespawn e stats. Da máscara saem os selos, as partículas, a lentidão
+// e o que o jogador pode fazer (S.fxCanAct, S.fxSpeedMul, S.fxCdMul: as mesmas contas do servidor, sem duplicar regra).
+const CX_ORDER = ['sleep', 'freeze', 'stun', 'burn', 'poison', 'para', 'shield'];      // a ordem dos selos: primeiro o que tira da luta
+const pct = v => Math.round(v * 100) + '%';
+const CX_TIP = {                                           // o que cada condição faz, pelas contas de shared.js
+  burn: `Queimadura: perde vida a cada segundo e causa ${pct(1 - S.fxAtkMul(S.FX.burn))} menos dano.`,
+  poison: 'Envenenamento: perde vida a cada segundo.',
+  para: `Paralisia: anda ${pct(1 - S.fxSpeedMul(S.FX.para))} mais devagar e as recargas dos golpes demoram ${pct(S.fxCdMul(S.FX.para) - 1)} mais.`,
+  sleep: `Sono: não anda e não ataca. Cada golpe recebido tem ${pct(S.FX_WAKE)} de acordar.`,
+  freeze: 'Congelamento: não anda e não ataca. Um golpe de Fogo derrete o gelo na hora.',
+  stun: 'Atordoamento: não anda e não ataca por um instante.',
+  shield: `Escudo: recebe ${pct(1 - S.fxDefMul(S.FX.shield))} menos dano enquanto dura.`,
+};
+for (const k in CX_TIP) { const im = S.FX_KINDS[k].immune; if (im.length) CX_TIP[k] += ` Quem é de ${im.join(' ou ')} não pega.`; }
+const CX_STATE = { sleep: 'dormindo', freeze: 'congelado', stun: 'atordoado' };
+const STAR = 'M0 -3l.71 2.03 2.14.04-1.69 1.3.62 2.06L0 1.2l-1.78 1.23.62-2.06-1.69-1.3 2.14-.04z';      // estrela de cinco pontas, centrada em 0,0
+const CX_SVG = {                                          // um selo por condição, na cor de cada uma (FX_KINDS[k].col); push e drain emprestam a cor do tipo
+  burn:   '<path d="M12 1.5c.6 3.8 4.8 6.3 4.8 10.8a4.8 4.8 0 0 1-9.6 0c0-2.3 1.2-3.9 2.4-5.3.1 1.3.6 2.2 1.4 2.8-.3-2.9.3-5.7 1-8.3z" fill="{c}"/><path d="M12 9.5c.9 1.4 2.3 2.5 2.3 4.2a2.3 2.3 0 0 1-4.6 0c0-1.6 1.4-2.6 2.3-4.2z" fill="rgba(255,255,255,.6)"/>',
+  poison: '<path d="M12 2c3.5 5 6.5 8.3 6.5 12a6.5 6.5 0 0 1-13 0C5.5 10.3 8.5 7 12 2z" fill="{c}"/><circle cx="9.6" cy="14.6" r="1.4" fill="rgba(255,255,255,.75)"/><circle cx="13.6" cy="11.6" r=".9" fill="rgba(255,255,255,.6)"/>',
+  para:   '<path d="M13.5 2 5 13.5h5L9.5 22 19 10h-5.5z" fill="{c}" stroke="rgba(0,0,0,.35)" stroke-width=".6" stroke-linejoin="round"/>',
+  sleep:  '<path d="M20.5 14.3A8.5 8.5 0 1 1 9.7 3.5a7 7 0 0 0 10.8 10.8z" fill="{c}"/><path d="M14.5 4H19l-4.5 4.5H19" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
+  freeze: '<g fill="none" stroke="{c}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v20M3.3 7l17.4 10M3.3 17 20.7 7"/><path d="M9.8 4.6 12 6.5l2.2-1.9M9.8 19.4 12 17.5l2.2 1.9M5.9 6.4 6.1 8.6 4.1 9.5M18.1 17.6 17.9 15.4 19.9 14.5M4.1 14.5 6.1 15.4 5.9 17.6M19.9 9.5 17.9 8.6 18.1 6.4"/></g><circle cx="12" cy="12" r="1.6" fill="#fff"/>',
+  stun:   `<g fill="{c}">${[[5, 6], [19, 6], [7, 17.5], [17, 17.5]].map(([x, y]) => `<path d="${STAR}" transform="translate(${x} ${y})"/>`).join('')}</g>`,
+  shield: '<path d="M12 2 4.5 5v6.5c0 4.6 3.2 8.6 7.5 10.5 4.3-1.9 7.5-5.9 7.5-10.5V5z" fill="{c}"/><path d="M12 5 7 7v4.5c0 3.2 2.2 6.2 5 7.7" fill="none" stroke="rgba(255,255,255,.6)" stroke-width="1.4" stroke-linecap="round"/>',
+  push:   '<path d="M4 12h13M12 6l6 6-6 6" fill="none" stroke="{c}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>',
+  drain:  '<path d="M12 20.5s-7.5-4.6-7.5-9.8A4 4 0 0 1 12 8.6a4 4 0 0 1 7.5 2.1c0 5.2-7.5 9.8-7.5 9.8z" fill="{c}"/>',
+};
+const cxHex = n => '#' + n.toString(16).padStart(6, '0');
+const cxIcon = (k, color) => `<svg viewBox="0 0 24 24" aria-hidden="true">${CX_SVG[k].replaceAll('{c}', color)}</svg>`;
+// os selos dos cinco status (os que têm ícone) de uma máscara, em linha; com wrap, dentro de um span
+function cxIcons(cx, wrap) {
+  let s = '';
+  for (const k of CX_ORDER) if (S.FX_KINDS[k].icon && cx & S.FX[k]) s += cxIcon(k, cxHex(S.FX_KINDS[k].col));
+  return s && wrap ? `<span class="cxico">${s}</span>` : s;
+}
+// a cara de cada condição: partículas até 45 m (mais longe, só os selos), o bloco de gelo, a bolha do escudo e as estrelas do atordoamento
+const CX_AUX = S.FX.freeze | S.FX.shield | S.FX.stun, CX_PART = { burn: EMBER, poison: VEN, para: SPARK, sleep: DREAM, freeze: FROST, stun: SPARK };
+const iceGeo = new THREE.IcosahedronGeometry(1, 1);
+const iceMat = new THREE.MeshBasicMaterial({ color: 0x8be9fd, transparent: true, opacity: 0.34, depthWrite: false }),
+      bubbleMat = new THREE.MeshBasicMaterial({ color: 0x9fd8ff, transparent: true, opacity: 0.2, depthWrite: false }),
+      starMat = new THREE.MeshBasicMaterial({ color: 0xffd166 });
+function auxOf(e) {                                       // gelo, bolha e estrelas existem só nas criaturas que precisaram deles
+  const h = S.SPECIES[e.species].h || 1.5, g = new THREE.Group(), ice = new THREE.Mesh(iceGeo, iceMat), bubble = new THREE.Mesh(iceGeo, bubbleMat), dizzy = new THREE.Group();
+  for (let i = 0; i < 3; i++) { const s = new THREE.Mesh(pGeo.shard, starMat); s.scale.setScalar(0.7); dizzy.add(s); }
+  ice.position.y = bubble.position.y = h * 0.5; dizzy.position.y = h + 0.25;
+  g.add(ice, bubble, dizzy); e.group.add(g);
+  return { g, ice, bubble, dizzy, r: 0.55 + 0.42 * h, h };
+}
+function condFx(e, dt, t) {
+  const cx = e.cx, on = !e.dead && e.group.visible;
+  if (cx & CX_AUX) {
+    const a = e.aux || (e.aux = auxOf(e));
+    a.ice.visible = on && !!(cx & S.FX.freeze); a.bubble.visible = on && !!(cx & S.FX.shield); a.dizzy.visible = on && !!(cx & S.FX.stun);
+    if (a.ice.visible) a.ice.scale.set(a.r * 1.15, a.h * 0.62, a.r * 1.15).multiplyScalar(1 + 0.02 * Math.sin(t * 9));
+    if (a.bubble.visible) a.bubble.scale.setScalar(a.r * (1.08 + 0.06 * Math.sin(t * 6)));
+    if (a.dizzy.visible) { a.dizzy.rotation.y = t * 7; a.dizzy.children.forEach((s, i) => { const an = i * 2.094; s.position.set(Math.cos(an) * a.r * 0.6, 0.08 * Math.sin(t * 9 + i), Math.sin(an) * a.r * 0.6); }); }
+  }
+  if (!on || Math.hypot(e.x - state.x, e.z - state.z) > 45) return;
+  const h = S.SPECIES[e.species].h, x = e.x, y = e.y, z = e.z, n = Math.min(dt, 0.05);      // a chance por quadro é a taxa por segundo vezes o quadro
+  if (cx & S.FX.burn && Math.random() < n * 16) part(EMBER, x + rnd(-.4, .4) * h, y + rnd(0, h), z + rnd(-.4, .4) * h, rnd(-.6, .6), rnd(1.5, 3.2), rnd(-.6, .6), rnd(.4, .7), .8);
+  if (cx & S.FX.poison && Math.random() < n * 10) part(VEN, x + rnd(-.5, .5) * h, y + rnd(0, h * .8), z + rnd(-.5, .5) * h, rnd(-.3, .3), rnd(.8, 1.6), rnd(-.3, .3), rnd(.7, 1.2), .6);
+  if (cx & S.FX.para && Math.random() < n * 12) part(SPARK, x + rnd(-.5, .5) * h, y + rnd(0, h), z + rnd(-.5, .5) * h, rnd(-2.5, 2.5), rnd(-1, 2.5), rnd(-2.5, 2.5), rnd(.12, .28), .7);
+  if (cx & S.FX.sleep && Math.random() < n * 2.2) part(DREAM, x, y + h + .2, z, rnd(-.3, .3) + .5, .7, rnd(-.3, .3), 1.3, .55);
+  if (cx & S.FX.freeze && Math.random() < n * 5) part(FROST, x + rnd(-.5, .5) * h, y + rnd(0, h), z + rnd(-.5, .5) * h, rnd(-.5, .5), rnd(.3, 1), rnd(-.5, .5), .5, .6);
+}
+function fxBurst(e, k) {                                  // o status pegou: uma rajada na cor, em volta de quem recebeu
+  if (e.far || !e.group.visible || !CX_PART[k]) return;
+  splash(CX_PART[k], e.x, e.y + S.SPECIES[e.species].h * 0.5, e.z, 18, 3.5, 0.8);
+}
+let cryN = 0;
+function cxText(e, text, col, soft) {                     // aviso que sobe de cima da placa de uma criatura, na cor da condição (no máximo 24 na tela)
+  if (e.gone || e.far || cryN > 24 || !e.group.visible) return;
+  const s = toScreen(e.x, e.y + S.SPECIES[e.species].h + 1.9, e.z); if (!s) return;
+  const d = document.createElement('div'); d.className = 'cry' + (soft ? ' soft' : ''); d.textContent = text; d.style.setProperty('--c', cxHex(col));
+  d.style.transform = `translate(${s[0] + (Math.random() - 0.5) * 24}px, ${s[1]}px) translateX(-50%)`;
+  document.body.appendChild(d); cryN++; setTimeout(() => { d.remove(); cryN--; }, 1250);
+}
+const nearSfx = (e, kind) => { if (Math.hypot(e.x - state.x, e.z - state.z) < 40) sfx(kind); };
+const condCry = $('condcry');
+function cxBegin(e, k) {                                  // a condição acabou de começar: o texto flutua e soa; na criatura em campo, a tela avisa
+  const K = S.FX_KINDS[k];
+  if (e !== me) cxText(e, K.cry, K.col);                   // na criatura em campo, o aviso grande já diz (o texto flutuante cairia em cima dele)
+  nearSfx(e, k);
+  if (e !== me || !K.icon) return;
+  condCry.textContent = K.cry; condCry.style.setProperty('--c', cxHex(K.col));
+  condCry.classList.remove('show'); void condCry.offsetWidth; condCry.classList.add('show');
+}
+// selos das condições da criatura em campo, acima da barra de vida, com a estimativa do tempo que resta (o servidor corrige ao mandar a máscara)
+const condHud = document.createElement('div'); condHud.id = 'condhud'; $('hbvit').appendChild(condHud);
+const condVeil = $('condveil'); let condKey = '';
+function refreshCondHud() {
+  const cx = me ? me.cx || 0 : 0, now = performance.now(), half = S.SPECIES[me?.species]?.legend ? 0.5 : 1;
+  let html = '';
+  for (const k of CX_ORDER) if (cx & S.FX[k] && S.FX_KINDS[k].icon) {
+    const K = S.FX_KINDS[k], dur = K.dur * half, left = Math.max(0, dur - (now - (me.cxAt?.[k] ?? now)) / 1000);
+    html += `<span class="cchip" style="--c:${cxHex(K.col)}" role="status" aria-label="${K.name}" title="${CX_TIP[k]}"><i style="--p:${Math.round(left / dur * 100)}%">${cxIcon(k, cxHex(K.col))}</i><u>${Math.ceil(left)}</u></span>`;
+  }
+  if (html !== condKey) { condKey = html; condHud.innerHTML = html; }
+  const top = CX_ORDER.find(k => cx & S.FX[k] && S.FX_KINDS[k].icon);
+  condVeil.classList.toggle('on', !!top); if (top) condVeil.style.setProperty('--c', cxHex(S.FX_KINDS[top].col));
+}
+setInterval(() => { if (joined && me && !document.hidden) refreshCondHud(); }, 250);
+// golpes: o que cada botão faz além do dano. Paralisado, a recarga é mais longa (cdDur é a recarga real de cada espaço); sem poder agir, não bate.
+const cdDur = [0, 0, 0, 0]; let noActMsg = 0, shove = null;
+function canAct() {
+  if (S.fxCanAct(me.cx || 0)) return true;
+  const t = performance.now();
+  if (t > noActMsg) { noActMsg = t + 1500; log(`Sua criatura está ${CX_STATE[CX_ORDER.find(q => me.cx & S.FX[q])]}.`); }
+  return false;
+}
+const mvtip = $('mvtip');
+function showMoveTip(b, i, type, slot, locked) {           // a dica do golpe: o efeito de cada selo, com o que ele faz
+  const fx = S.moveFx(type, i), r = b.getBoundingClientRect();
+  mvtip.style.setProperty('--c', typeColor(type));
+  mvtip.innerHTML = `<b>${S.MOVES[type][i]}</b><small>tecla ${i + 1}${slot.cost ? ` · ${slot.cost} de energia` : ''}${locked ? ` · libera no nível ${slot.unlock}` : ''}</small>`
+    + (fx ? fx.map(e => { const K = S.FX_KINDS[e[0]], why = K ? CX_TIP[e[0]] : e[0] === 'push' ? 'Afasta quem acertou: abre espaço para investir, capturar ou fugir.' : 'Devolve a quem bateu uma parte do dano, como vida.';
+        return `<div class="fx">${cxIcon(e[0], K ? cxHex(K.col) : typeColor(type))}<div><b>${S.fxText(e)}</b><i>${why}</i></div></div>`; }).join('')
+      : '<div class="none">Só dano: nenhum efeito além do golpe.</div>');
+  mvtip.style.display = 'block';
+  mvtip.style.left = Math.max(125, Math.min(innerWidth - 125, r.left + r.width / 2)) + 'px';
+  mvtip.style.top = Math.max(8, r.top - mvtip.offsetHeight - 10) + 'px';
+}
+function hideMoveTip() { mvtip.style.display = 'none'; }
+
 class Ent {
   constructor(d, kind) {
     Object.assign(this, { id: d.id, kind, name: d.name || '', x: d.x, z: d.z, f: d.f || 0, hp: d.hp, maxHp: d.maxHp,
-      level: d.level, dead: !!d.dead, fierce: !!d.fz, legend: !!d.lg, def: false, speed: 0, air: false, species: null, inst: null, tok: 0, spawnT: 9, deadT: 0, gone: false });
+      level: d.level, dead: !!d.dead, fierce: !!d.fz, legend: !!d.lg, def: false, speed: 0, air: false, species: null, inst: null, tok: 0, spawnT: 9, deadT: 0, gone: false, cx: d.cx || 0 });
     this.y = d.y ?? groundY(d.x, d.z); this.bf = entBuffs(d.bf);
     this.tx = this.x; this.tz = this.z; this.ty = this.y; this.tf = this.f;
     this.group = new THREE.Group(); scene.add(this.group);
     this.shield = new THREE.Mesh(shieldGeo, defMat); this.shield.position.y = 0.14; this.shield.visible = false;
     this.group.add(this.shield);
     this.tag = document.createElement('div'); this.tag.className = 'tag ' + kind;
-    this.tag.innerHTML = '<span></span><div class="bar"><i></i></div>';
+    this.tag.innerHTML = '<span></span><div class="bar"><i></i></div><div class="cx"></div>';
     tagsEl.appendChild(this.tag);
+    this.cxTag();
     this.setSpecies(d.sp, false);
   }
   get label() { return this.kind === 'wild' ? S.SPECIES[this.species].name : this.name; }
@@ -2808,6 +2976,19 @@ class Ent {
     this.tag.firstChild.textContent = `${this.fierce ? '⚠ ' : ''}${this.label}  Nv.${this.level}`; this.tag.classList.toggle('fierce', !!this.fierce);
     this.tag.querySelector('i').style.width = Math.max(0, this.hp / this.maxHp * 100) + '%';
     if (this === me) refreshCard();
+  }
+  setCx(cx) {                                              // a máscara vem pronta do servidor; o que acendeu agora flutua e faz barulho
+    if (cx === this.cx) return;
+    const was = this.cx; this.cx = cx;
+    if (cx & ~was) { this.cxAt || (this.cxAt = {}); for (const k of CX_ORDER) if (cx & ~was & S.FX[k]) { this.cxAt[k] = performance.now(); cxBegin(this, k); } }
+    if (this.aux) this.aux.g.visible = !!(cx & CX_AUX);
+    this.cxTag();
+    if (this === me) refreshCondHud();
+  }
+  cxTag() {                                                // os selos das condições em cima da placa do nome (só refaz quando a máscara muda)
+    if (this.cxTagLast === this.cx) return;
+    this.cxTagLast = this.cx;
+    this.tag.lastChild.innerHTML = cxIcons(this.cx);
   }
   async setSpecies(sp, fx) {
     if (this.species === sp) return;
@@ -2897,6 +3078,7 @@ class Ent {
     const ringOn = (this.def || this.safe) && !this.dead;
     this.shield.visible = ringOn;
     if (ringOn) { this.shield.material = this.def ? defMat : safeMat; this.shield.scale.setScalar(1 + Math.sin(t * 6) * 0.07); }
+    if (this.cx) condFx(this, dt, t);
     if (this.kind !== 'me') {
       const s = this.group.visible && !!this.deepE === meDeep && Math.hypot(this.x - camera.position.x, this.z - camera.position.z) < 45
         ? toScreen(this.x, this.y + S.SPECIES[this.species].h + 0.9, this.z) : null;
@@ -2910,7 +3092,7 @@ class Ent {
     this.dead = false; this.hp = d.hp; if (d.maxHp) this.maxHp = d.maxHp; if (d.level) this.level = d.level;
     this.x = this.tx = d.x; this.z = this.tz = d.z; this.y = this.ty = d.y ?? groundY(d.x, d.z); this.py = undefined;
     if (this.inst) this.inst.lock = 0;
-    this.spawnT = 0; this.refresh();
+    this.spawnT = 0; this.setCx(d.cx || 0); this.refresh();
   }
   dispose() { this.gone = true; creatures.disposeInstance(this.inst); scene.remove(this.group); this.tag.remove(); ents.delete(this.id); }
 }
@@ -2931,6 +3113,7 @@ function refreshAir() {
 }
 function toggleDef() {
   if (!me || me.dead) return;
+  if (!wantDef && !S.fxCanAct(me.cx || 0)) return;
   if (!wantDef && my.energy < 25) return log('Energia insuficiente para defender (mínimo 25). Coma frutinhas ou cogumelos.');
   wantDef = !wantDef;
 }
@@ -3002,7 +3185,7 @@ function paintPhoto(id) {
   else if (got === false) { img.removeAttribute('src'); draw(); }
   else { img.onerror = () => { img.onerror = null; if (img.dataset.id !== id) return; img.removeAttribute('src'); thumbs.set(id, false); draw(); }; img.onload = () => { if (img.dataset.id === id && !thumbs.get(id)) thumbs.set(id, img.src); }; img.src = THUMB_DIR + id + '.webp'; }
 }
-const movesEl = $('moves'), cdEnd = [0, 0, 0, 0];
+const movesEl = $('moves'), cdEnd = [0, 0, 0, 0];     // cdEnd: quando a recarga acaba
 // Ícone de cada golpe, pela posição na barra: 1 investida (garras), 2 disparo, 3 onda em volta, 4 explosão. A cor é a do tipo da criatura.
 const MOVE_SVG = [
   '<path d="M9 6c7 6 10 14 9 28M18 5c7 7 10 15 9 29M27 7c5 6 7 13 6 25" fill="none" stroke="{c}" stroke-width="3.6" stroke-linecap="round"/><path d="M9 6c7 6 10 14 9 28M18 5c7 7 10 15 9 29M27 7c5 6 7 13 6 25" fill="none" stroke="rgba(255,255,255,.75)" stroke-width="1.1" stroke-linecap="round"/>',
@@ -3014,15 +3197,16 @@ let movesKey = '';
 function refreshMoves() {
   const type = S.SPECIES[me.species].type, key = type + me.level;
   if (key === movesKey) return;
-  movesKey = key; movesEl.textContent = '';
+  movesKey = key; movesEl.textContent = ''; hideMoveTip();
   S.SLOTS.forEach((slot, i) => {
-    const b = document.createElement('button'), locked = me.level < slot.unlock;
+    const b = document.createElement('button'), locked = me.level < slot.unlock, fx = S.moveFx(type, i), fxTxt = S.moveFxText(type, i);
     b.className = 'mv' + (locked ? ' locked' : '');
     b.style.setProperty('--c', typeColor(type));
-    b.innerHTML = `<b>${i + 1}</b><svg viewBox="0 0 40 40" aria-hidden="true">${MOVE_SVG[i % MOVE_SVG.length].replaceAll('{c}', typeColor(type))}</svg><span>${S.MOVES[type][i]}</span><small>${locked ? 'Nv. ' + slot.unlock : slot.cost ? '⚡' + slot.cost : ''}</small><i></i>`;
-    b.title = S.MOVES[type][i] + ` (tecla ${i + 1})` + (locked ? ` — libera no nível ${slot.unlock}` : slot.cost ? ` — gasta ${slot.cost} de energia` : '');
-    b.setAttribute('aria-label', b.title);
-    b.addEventListener('click', () => { b.blur(); tryAttack(i); });
+    b.innerHTML = `<b>${i + 1}</b><svg viewBox="0 0 40 40" aria-hidden="true">${MOVE_SVG[i % MOVE_SVG.length].replaceAll('{c}', typeColor(type))}</svg><span>${S.MOVES[type][i]}</span><small>${locked ? 'Nv. ' + slot.unlock : slot.cost ? '⚡' + slot.cost : ''}</small><em>${fx ? fx.map(([k]) => cxIcon(k, S.FX_KINDS[k] ? cxHex(S.FX_KINDS[k].col) : typeColor(type))).join('') : ''}</em><i></i>`;
+    b.setAttribute('aria-label', S.MOVES[type][i] + (fxTxt ? ` — ${fxTxt}` : '') + ` (tecla ${i + 1})` + (locked ? ` — libera no nível ${slot.unlock}` : slot.cost ? ` — gasta ${slot.cost} de energia` : ''));
+    b.addEventListener('mouseenter', () => showMoveTip(b, i, type, slot, locked)); b.addEventListener('focus', () => showMoveTip(b, i, type, slot, locked));
+    b.addEventListener('mouseleave', hideMoveTip); b.addEventListener('blur', hideMoveTip);
+    b.addEventListener('click', () => { b.blur(); hideMoveTip(); tryAttack(i); });
     movesEl.appendChild(b);
   });
 }
@@ -3041,6 +3225,7 @@ let basicCd = 0;
 function tryBasic() {                                      // ataque básico: fraco e barato, sem recarga de habilidade
   const B = S.BASIC, t = performance.now();
   if (!me || me.dead || me.def || wantDef || t < basicCd || t < globalCd) return;
+  if (!canAct()) return;
   if (!meleeReach(-1)) return;
   if (my.energy < B.cost) { if (t > noEnergyMsg) { noEnergyMsg = t + 1500; log('Sem energia até para o ataque básico. Coma frutinhas ou cogumelos.'); } return; }
   my.energy -= B.cost; refreshEnergy();
@@ -3053,10 +3238,11 @@ function tryBasic() {                                      // ataque básico: fr
 function tryAttack(i) {
   const slot = S.SLOTS[i], t = performance.now();
   if (!me || me.dead || me.def || wantDef || me.level < slot.unlock || t < cdEnd[i] || t < globalCd) return;
+  if (!canAct()) return;
   if (slot.kind === 'melee' && !meleeReach(i)) return;
   if (my.energy < slot.cost) { if (t > noEnergyMsg) { noEnergyMsg = t + 1500; log(`Energia insuficiente para ${S.MOVES[S.SPECIES[me.species].type][i]} (custa ${slot.cost}). Coma frutinhas ou cogumelos.`); } return; }
   my.energy -= slot.cost; refreshEnergy();
-  cdEnd[i] = t + slot.cd * 1000; globalCd = t + 320; sfx('atk');
+  cdEnd[i] = t + (cdDur[i] = slot.cd * 1000 * S.fxCdMul(me.cx || 0)); globalCd = t + 320; sfx('atk');
   if (me.inst) playOnce(me.inst, 'attack');
   if (lock && !lock.dead && !lock.gone) {                  // alinha a criatura com o alvo travado antes de disparar
     state.facing = me.f = Math.atan2(lock.x - state.x, lock.z - state.z);
@@ -3074,7 +3260,7 @@ function refreshOnline() {
 // ---------- rede ----------
 let ws = null, joined = false, myBase = S.FIRST[0];
 const sendMsg = m => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m)); };
-const nameOf = id => { if (id === 'lava') return 'A lava'; if (id === 'air') return 'A falta de ar'; const e = ents.get(id); return e ? (e === me ? 'Você' : e.label) : '?'; };
+const nameOf = id => { if (id === 'lava') return 'A lava'; if (id === 'air') return 'A falta de ar'; if (id === 'burn') return 'A queimadura'; if (id === 'poison') return 'O veneno'; const e = ents.get(id); return e ? (e === me ? 'Você' : e.label) : '?'; };
 let fallT = 0;
 const closeFall = () => { clearInterval(fallT); $('fallen').classList.remove('show'); };
 for (const [id, here] of [['fallHere', true], ['fallBase', false]]) $(id).addEventListener('click', () => { sendMsg({ t: 'return', here }); closeFall(); });
@@ -3092,7 +3278,7 @@ const handlers = {
     my.xp = m.xp; my.need = m.need; my.mons = m.mons || {}; myBase = m.base || myBase; rememberLast(myBase); my.dex = m.dex || {};
     state.x = me.x; state.z = me.z; state.y = me.y; state.facing = me.f;
     joined = true; endPromo(); closeHome(); refreshArenaHud(); maybeOnboard(); showEvents(m.events);
-    me.refresh(); refreshOnline(); markRoster(); renderGems();
+    me.refresh(); refreshOnline(); refreshCondHud(); markRoster(); renderGems();
     log('Selvagens só revidam se você atacar ou tentar capturar. Fique entre os últimos da rodada para subir de arena.');
     arenaHint();
   },
@@ -3119,7 +3305,7 @@ const handlers = {
     const n = S.SPECIES[m.sp].name, mine = m.by === me?.id;
     if (m.ok) {
       splash(CAP, e.x, e.y + 1, e.z, 45, 6, 1.3); burst(e.x, e.y, e.z, 0x5ff0e0, 4);
-      e.dead = true; e.deadT = 9; e.hp = 0;
+      e.dead = true; e.deadT = 9; e.hp = 0; e.setCx(0);
       if (mine) banner(`Você capturou ${n}!`); else log(`${nameOf(m.by)} capturou ${n}`);
     } else {
       burst(e.x, e.y, e.z, 0xff5a5a, 2.5); e.spawnT = 0;
@@ -3192,13 +3378,13 @@ const handlers = {
   pjoin(m) { ents.set(m.p.id, new Ent(m.p, 'player')); refreshOnline(); log(`${m.p.name} entrou`); },
   pleave(m) { const e = ents.get(m.id); if (e) { log(`${e.name} saiu`); e.dispose(); refreshOnline(); } },
   state(m) {
-    for (const [id, x, z, y, f, d, sf, en, air] of m.p) {
+    for (const [id, x, z, y, f, d, sf, en, air, cx] of m.p) {
       const e = ents.get(id); if (!e) continue;
-      e.safe = !!sf; e.def = !!d;                          // a defesa vale o que o servidor confirma
+      e.safe = !!sf; e.def = !!d; e.setCx(cx || 0);        // a defesa e as condições valem o que o servidor confirma (sem nenhuma, o campo não vem)
       if (e !== me) { e.tx = x; e.tz = z; e.ty = y; e.tf = f; }
       else { my.air = air ?? 100; refreshAir(); my.energy = en; if (en <= 0 && wantDef) { wantDef = false; log('Sem energia: a defesa quebrou.'); } refreshEnergy(); }
     }
-    for (const [id, x, z, f, y] of m.w) { const e = ents.get(id); if (e) { e.tx = x; e.tz = z; e.tf = f; if (y != null) e.ty = y; } }
+    for (const [id, x, z, f, y, cx] of m.w) { const e = ents.get(id); if (e) { e.tx = x; e.tz = z; e.tf = f; if (y != null) e.ty = y; e.setCx(cx || 0); } }
   },
   atk(m) {
     const e = ents.get(m.src); if (!e) return;
@@ -3212,13 +3398,26 @@ const handlers = {
   hit(m) {
     const e = ents.get(m.tgt); if (!e) return;
     e.hp = m.hp; e.refresh();
-    if (m.dmg > 0 && m.hp > 0 && ents.has(m.src)) monFight(e);      // golpe de outra criatura (lava e falta de ar não contam)
-    dmgText(e, m.dg ? 'esquivou' : m.blk ? (m.dmg ? '🛡 quebrou · ' + m.dmg : '🛡 bloqueado') : m.cr ? 'crítico! ' + m.dmg : m.dmg, (e === me ? 'mine ' : '') + (m.eff > 1 ? 'strong' : m.eff < 1 ? 'weak' : ''));
+    const dot = m.src === 'burn' || m.src === 'poison';     // dano contínuo: o número sai na cor do status e não conta como golpe
+    const env = dot || m.src === 'lava' || m.src === 'air'; // as mensagens do ambiente e do dano contínuo não trazem a máscara: quem a tem fica com ela
+    if (m.dmg > 0 && m.hp > 0 && !env && ents.has(m.src)) monFight(e);      // golpe de outra criatura (lava e falta de ar não contam)
+    dmgText(e, m.dg ? 'esquivou' : m.blk ? (m.dmg ? '🛡 quebrou · ' + m.dmg : '🛡 bloqueado') : m.cr ? 'crítico! ' + m.dmg : m.dmg, dot ? m.src : (e === me ? 'mine ' : '') + (m.eff > 1 ? 'strong' : m.eff < 1 ? 'weak' : ''));
     if (m.src === me?.id && m.eff > 1) log('Super eficaz!');
     if (m.src === me?.id && m.eff < 1) log('Pouco eficaz…');
-    if (e.inst && m.hp > 0 && m.dmg > 0) playOnce(e.inst, 'hit');
+    if (e.inst && m.hp > 0 && m.dmg > 0 && !env) playOnce(e.inst, 'hit');
+    if (env) return;
+    const a = ents.get(m.src);
+    if (m.fx) for (const k of m.fx) fxBurst(e, k);          // o status pegou: a rajada na cor (o texto e o som vêm com a máscara)
+    if (m.woke) cxText(e, 'Acordou!', 0xffe9a0, 1);
+    if (m.thaw) { cxText(e, 'Derreteu!', 0xffb36b, 1); splash(FROST, e.x, e.y + S.SPECIES[e.species].h * 0.5, e.z, 14, 3, 0.8); }
+    if (m.res) cxText(e, `Imune a ${S.FX_KINDS[m.res].name.toLowerCase()}`, S.FX_KINDS[m.res].col, 1);
+    if (m.heal && a && a !== e) { cxText(a, `+${m.heal}`, 0x7fe89a, 1); nearSfx(a, 'drain'); }      // dreno: a vida voltou para quem bateu
+    if (m.push) { nearSfx(e, 'push'); splash(DIRT, e.x, e.y + 0.1, e.z, 8, 2.5, 0.6); }
+    e.setCx(m.cx || 0); if (a && a !== e) a.setCx(m.sx || 0);
   },
   hp(m) { const e = ents.get(m.id); if (e) { e.hp = m.hp; e.refresh(); } },
+  fx(m) { const e = ents.get(m.id); if (e) e.setCx(m.cx || 0); },      // quem usou um golpe com escudo ficou protegido: acende mesmo sem acertar
+  push(m) { if (me && !me.dead) { shove = { x: m.dx * m.d, z: m.dz * m.d, t: 0 }; sfx('push'); } },      // um golpe me empurrou: quem move a criatura é o cliente
   coins(m) {                                              // moedas que o selvagem derrotado deixou cair (teste)
     my.coins = m.total | 0;
     log(`+${m.n} moeda${m.n === 1 ? '' : 's'}`); $('baufoot').textContent = '🪙 ' + my.coins;
@@ -3315,7 +3514,7 @@ const handlers = {
   die(m) {
     const e = ents.get(m.tgt); if (!e) return;
     log(`${nameOf(m.by)} derrotou ${e === me ? 'você' : e.label}`);
-    e.dead = true; e.hp = 0; e.refresh();
+    e.dead = true; e.hp = 0; e.setCx(0); e.refresh();
     if (e.inst) playOnce(e.inst, 'death', true);
     if (e === me) banner('Você foi derrotado…');
   },
@@ -3346,7 +3545,7 @@ const handlers = {
     }
     if (e === me && m.up) S.SLOTS.forEach((s, i) => { if (s.unlock === m.level) log(`Novo ataque: ${S.MOVES[S.SPECIES[m.sp].type][i]} (tecla ${i + 1})`); });
     if (e === me && m.evo) log('Seus ataques mudaram para o tipo ' + S.SPECIES[m.sp].type);
-    if (e === me) { if (m.swap) { cdEnd.fill(0); arenaHint(); log(`${S.SPECIES[m.sp].name} entrou em campo (Nv. ${m.level})`); } markRoster(); }
+    if (e === me) { if (m.swap) { cdEnd.fill(0); cdDur.fill(0); e.setCx(0); arenaHint(); log(`${S.SPECIES[m.sp].name} entrou em campo (Nv. ${m.level})`); } markRoster(); }
   },
 };
 function connect(name) {
@@ -3565,8 +3764,9 @@ function updateAim() {
     aimPoint.copy(d).multiplyScalar(t).add(o);
   }
   reticle.classList.toggle('lock', !!hoverWild);
-  retInfo.textContent = hoverWild
-    ? `${hoverWild.label} Nv.${hoverWild.level} · chance ${Math.round(S.catchChance(hoverWild.hp, hoverWild.maxHp, hoverWild.level, hoverWild.legend, (me || hoverWild).level) * 100)}%${hoverWild.legend ? ' (lendário)' : me && hoverWild.level > me.level ? ' (mais forte que você)' : ''}` : '';
+  const ret = hoverWild
+    ? cxIcons(hoverWild.cx || 0, 1) + `${hoverWild.label} Nv.${hoverWild.level} · chance ${Math.round(S.catchChance(hoverWild.hp, hoverWild.maxHp, hoverWild.level, hoverWild.legend, (me || hoverWild).level, S.fxCatchMul(hoverWild.cx || 0)) * 100)}%${hoverWild.legend ? ' (lendário)' : me && hoverWild.level > me.level ? ' (mais forte que você)' : ''}` : '';
+  if (ret !== updateAim.ret) { updateAim.ret = ret; retInfo.innerHTML = ret; }      // só mexe no DOM quando o texto muda
 }
 function throwCrystal() {
   const t = performance.now();
@@ -3701,7 +3901,7 @@ function showDex(key) {
   dexMore.innerHTML = `<div><h3>Atributos no nível 1</h3>${stat('Vida', sp.hp, 107)}${stat('Ataque', sp.atk, 19)}${stat('Defesa', sp.def, 16)}${stat('Velocidade', Math.round(sp.spe * 100), 130)}
       <h3>Regiões de origem</h3><div>${sp.homes.map(b => S.ARENAS[b].name).join(', ')}</div>
       <h3>Vantagens</h3><div>Forte contra: ${strong.join(', ') || 'nenhum tipo'}</div><div>Fraco contra: ${weak.join(', ') || 'nenhum tipo'}</div></div>
-    <div><h3>Ataques</h3>${S.MOVES[sp.type].map((n, i) => `<div>${n} <small style="opacity:.65">· Nv. ${S.SLOTS[i].unlock}</small></div>`).join('')}
+    <div><h3>Ataques</h3>${S.MOVES[sp.type].map((n, i) => `<div>${n} <small style="opacity:.65">· Nv. ${S.SLOTS[i].unlock}</small>${S.moveFxText(sp.type, i) ? `<em class="fx">${S.moveFxText(sp.type, i)}</em>` : ''}</div>`).join('')}
       <h3>Evolução</h3><div>${evo}</div></div>`;
   det.textContent = dexMore.hidden ? 'Mais detalhes' : 'Menos detalhes';
 }
@@ -4776,11 +4976,16 @@ function updateMe(dt) {
   let mode = state.mode || 'walk';
   const inWater = state.y < WATER_Y - 0.15 && mode !== 'dig' && mode !== 'sub';
   const wind = buffLeft('speed') && mode !== 'dig' && mode !== 'sub' ? 1.5 : 1;      // Poção dos Ventos: andar, correr, voar e nadar 50% mais rápido
-  const speed = (keys.has('ShiftLeft') || keys.has('ShiftRight') || Math.hypot(joy.x, joy.y) > 0.92 ? 8.5 : 4.5) * (sp0.spe || 1) * (1 + S.battlePerks(my.mons[myBase]?.bx).speed) * (me.def ? 0.35 : 1) * wind
+  const cxMul = S.fxSpeedMul(me.cx || 0);                 // paralisado anda mais devagar; dormindo, congelado ou atordoado não anda (o servidor também não aceita)
+  const speed = (keys.has('ShiftLeft') || keys.has('ShiftRight') || Math.hypot(joy.x, joy.y) > 0.92 ? 8.5 : 4.5) * (sp0.spe || 1) * (1 + S.battlePerks(my.mons[myBase]?.bx).speed) * (me.def ? 0.35 : 1) * wind * cxMul
     * (mode === 'dig' ? (hab === 'burrow' ? 0.9 : 0.5) : mode === 'sub' ? 0.9 : mode === 'fly' ? (hab === 'sky' ? 1.8 : 1.35) : inWater ? (swimmer ? 1.2 : 0.55) : 1);
   const k = 1 - Math.exp(-dt * (state.onIce ? 1.4 : 10)), px = state.x, pz = state.z;      // no gelo a criatura desliza
   state.vx = lerp(state.vx, mx * speed, k); state.vz = lerp(state.vz, mz * speed, k);
   state.x += state.vx * dt; state.z += state.vz * dt;
+  if (shove) {                                            // empurrão de um golpe: um deslocamento em linha reta, gasto em 0,3 s, por cima do que o jogador manda
+    const was = shove.t; shove.t = Math.min(0.3, shove.t + dt); const f = (shove.t - was) / 0.3;
+    state.x += shove.x * f; state.z += shove.z * f; if (shove.t >= 0.3) shove = null;
+  }
   if (state.mode === 'fly') {                              // corrente de ar das alturas: começa a pegar a 14 m do chão e é total a 40 m
     const k = S.smooth(14, 40, state.y - height(state.x, state.z));
     state.x += WIND.x * k * 1.2 * dt; state.z += WIND.z * k * 1.2 * dt;
@@ -4893,7 +5098,7 @@ function updateMe(dt) {
   for (let i = 1; i < 4; i++) if (keys.has('Digit' + (i + 1)) || keys.has('Numpad' + (i + 1))) tryAttack(i);
   const tn = performance.now();
   for (let i = 0; i < movesEl.children.length; i++)
-    movesEl.children[i].lastChild.style.height = Math.max(0, (cdEnd[i] - tn) / (S.SLOTS[i].cd * 1000)) * 100 + '%';
+    movesEl.children[i].lastChild.style.height = Math.max(0, (cdEnd[i] - tn) / (cdDur[i] || S.SLOTS[i].cd * 1000)) * 100 + '%';
   Object.assign(me, { x: state.x, y: state.y, z: state.z, f: state.facing, speed: Math.hypot(state.vx, state.vz), air: !state.grounded });
   netT -= dt;
   if (netT <= 0) { netT = 1 / 15; sendMsg({ t: 'pos', x: state.x, z: state.z, y: state.y, f: state.facing, d: wantDef }); }
@@ -5160,6 +5365,9 @@ const SOUND = { mus: ['Música', 0.55], mon: ['Sons dos monstros', 0.5], bat: ['
 const SFX = {                                              // efeito: [de (Hz), até (Hz), duração (s), onda, canal]
   atk: [420, 160, 0.14, 'sawtooth', 'bat'], hit: [150, 60, 0.16, 'square', 'bat'], cap: [300, 900, 0.3, 'triangle', 'bat'],
   eat: [520, 880, 0.12, 'sine', 'ui'], up: [440, 1320, 0.45, 'triangle', 'ui'],
+  burn: [220, 60, 0.22, 'sawtooth', 'bat'], poison: [180, 420, 0.25, 'sine', 'bat'], para: [900, 1800, 0.08, 'square', 'bat'],   // condições de combate: a chave é o nome da condição (shared.js)
+  sleep: [520, 260, 0.6, 'sine', 'bat'], freeze: [1200, 300, 0.35, 'triangle', 'bat'], stun: [700, 480, 0.18, 'triangle', 'bat'], shield: [300, 620, 0.22, 'sine', 'bat'],
+  push: [140, 50, 0.2, 'sawtooth', 'bat'], drain: [400, 820, 0.18, 'sine', 'bat'],
 };
 let actx = null; const buses = {};
 function audioOn() {                                       // o navegador só deixa o som começar depois de um toque ou clique do jogador

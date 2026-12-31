@@ -617,12 +617,132 @@
   // Dela saem força (+metade), chance de crítico, esquiva e velocidade.
   const battleBonus = bx => 0.15 * (1 - Math.exp(-(bx || 0) / 25));
   const battlePerks = bx => { const b = battleBonus(bx); return { atk: b * 0.5, crit: 0.03 + b * 0.6, dodge: b * 0.4, speed: b * 0.3 }; };
+  // Dano de um golpe: ataque × potência × vantagem de tipo × ambiente do atacante ÷ ambiente do defensor, amaciado pela defesa.
+  // As três funções são a conta inteira: o servidor e o simulador (tools/balance.js) fazem a mesma chamada.
+  //   mul reúne o que multiplica o atributo (experiência de batalha, joias, poções, queimadura) · roll = 0,85 a 1,15 · crit = crítico
+  const attackOf = (stat, level, mul) => stat * (1 + 0.12 * (level - 1)) * mul;
+  const defenseOf = (stat, level, mul) => stat * (1 + 0.10 * (level - 1)) * mul;
+  const damageOf = (atk, def, power, eff, am, dm, roll, crit) => Math.max(1, Math.round(atk * power * eff * am / dm * 12 / (12 + def) * roll * (crit ? 1.5 : 1)));
   const SLOTS = [
     { kind: 'melee', power: 1.6, cd: 0.55, unlock: 1, cost: 0 },
     { kind: 'proj',  power: 1.9, cd: 2.5,  unlock: 2, cost: 10, range: 14, speed: 16 },
     { kind: 'area',  power: 1.5, cd: 5,    unlock: 3, cost: 20, radius: 4.5 },
     { kind: 'proj',  power: 3.2, cd: 9,    unlock: 5, cost: 30, range: 16, speed: 13, splash: 3, big: true },
   ];
+
+
+  // ---------- golpes com efeito: status e efeitos imediatos ----------
+  // Cada um dos 68 golpes (17 tipos × 4 espaços) leva, além do dano, um efeito de MOVE_FX. De status (com duração e ícone): queimadura,
+  // envenenamento, paralisia, sono e congelamento. Imediato (sem ícone): empurrão, escudo, dreno e atordoamento. Um golpe pode ter dois.
+  // Toda a regra mora aqui e vale igual no servidor (quem aplica), no navegador (quem mostra) e no simulador (tools/balance.js).
+  // Em cada criatura, cond guarda até quando (ms) vale cada efeito que ela tem, e condBy quem aplicou o dano contínuo (o abate é dele).
+  //   FX_IMM   terminado um status, o alvo fica este tempo imune a ele. Sem isso, um grupo mantém qualquer criatura num sono sem fim.
+  //            Um status nunca se renova: quem já o tem não o recebe de novo, então todo status chega ao fim e abre a janela.
+  //   FX_WAKE  chance de cada golpe recebido acordar quem dorme. Dano de Fogo derrete o congelamento na hora.
+  //   chefe    lendário (legend) ou chefe (boss) recebe cada status por metade do tempo.
+  const FX = { burn: 1, poison: 2, para: 4, sleep: 8, freeze: 16, stun: 32, shield: 64 };
+  const FX_NOACT = FX.sleep | FX.freeze | FX.stun;           // quem está assim não age nem se move
+  const FX_DOTS = ['burn', 'poison'];                        // status que tiram vida a cada segundo
+  const FX_IMM = 6000, FX_WAKE = 0.5;
+  // dot = fração da vida máxima perdida por segundo · immune = tipos que nunca o recebem · icon = aparece na barra de vida (os 5 status)
+  // col = cor no jogo · cry = texto que flutua quando começa · dur = segundos (o atordoamento traz a duração no próprio golpe)
+  const FX_KINDS = {
+    burn:   { bit: FX.burn,   name: 'Queimadura',   cry: 'Queimado!',   dur: 6,  dot: 0.02,  immune: ['Fogo'],           icon: 1, col: 0xff6b35 },
+    poison: { bit: FX.poison, name: 'Envenenamento', cry: 'Envenenado!', dur: 10, dot: 0.015, immune: ['Veneno', 'Metal'], icon: 1, col: 0xa3e635 },
+    para:   { bit: FX.para,   name: 'Paralisia',     cry: 'Paralisado!', dur: 5,  immune: ['Elétrico'],         icon: 1, col: 0xfacc15 },
+    sleep:  { bit: FX.sleep,  name: 'Sono',          cry: 'Dormindo…',  dur: 2,  immune: [],                   icon: 1, col: 0x94a3ff },
+    freeze: { bit: FX.freeze, name: 'Congelamento',  cry: 'Congelado!', dur: 1,  immune: ['Gelo'],             icon: 1, col: 0x8be9fd },
+    stun:   { bit: FX.stun,   name: 'Atordoamento',  cry: 'Atordoado!', dur: 0.5, immune: [],                  icon: 0, col: 0xffd166 },
+    shield: { bit: FX.shield, name: 'Escudo',        cry: 'Escudo!',    dur: 1.5, immune: [],                  icon: 0, col: 0x9fd8ff },
+  };
+  // O que cada condição faz com quem a tem (mask = fxMask): mais lento, recarga maior, dano causado ou recebido menor.
+  const FX_PARA_CD = 1.35, FX_PARA_SPEED = 0.8, FX_BURN_ATK = 0.8, FX_SHIELD_DEF = 0.85;
+  // [efeito, chance, magnitude] de cada golpe, por tipo e espaço: status (chance; a magnitude, se houver, é a duração em segundos) ·
+  // push (metros) · drain (fração do dano, que volta como vida para quem bateu) · shield (segundos) · stun (chance e segundos).
+  // null = só dano. Regra de bolso: o espaço 1, que se repete a cada 0,55 s, só empurra ou traz chance baixa de status; o 2 aplica o
+  // status do tipo; o 3 é o golpe de grupo, com utilidade; o 4 é o golpe caro, com a chance mais alta do kit.
+  // Identidade de cada tipo: Fogo e Veneno castigam com o tempo; Elétrico e Gelo atrasam; Fantasma e Fada tiram o alvo da luta; Terra,
+  // Voador e Água empurram; Luta e Psíquico atordoam; Metal e Neutro protegem.
+  // As chances e magnitudes vêm do simulador (tools/balance.js): num duelo de mesma força, que hoje dura cerca de 3 s, todo status
+  // dura "o resto da luta", então uma chance alta decide o duelo sozinha. Os números abaixo são os que deixam cada tipo entre 35% e
+  // 65% de vitória contra qualquer outro, sem alterar o dano dos golpes.
+  const MOVE_FX = {
+    'Planta':   [[['push', 1, 2]], [['drain', 1, 0.03]], [['para', 0.2]], [['drain', 1, 0.05]]],
+    'Água':     [[['push', 1, 1]], [['push', 1, 1.5]], [['push', 1, 2]], [['push', 1, 3], ['para', 0.2]]],
+    'Terra':    [[['push', 1, 2]], [['stun', 0.05, 0.3]], [['para', 0.2]], [['stun', 0.15, 0.4]]],
+    'Fogo':     [[['burn', 0.02]], [['burn', 0.05]], [['burn', 0.08]], [['burn', 0.15]]],
+    'Gelo':     [[['para', 0.04]], [['para', 0.1]], [['para', 0.2]], [['freeze', 0.2]]],
+    'Voador':   [[['push', 1, 1]], [['para', 0.15]], [['push', 1, 2]], [['push', 1, 3], ['para', 0.2]]],
+    'Veneno':   [[['poison', 0.2]], [['poison', 0.5]], [['poison', 0.85]], [['poison', 1]]],
+    'Fantasma': [[['para', 0.06]], [['burn', 0.06]], [['sleep', 0.15]], [['sleep', 0.25]]],
+    'Sombra':   [[['drain', 1, 0.04]], [['para', 0.2]], [['drain', 1, 0.06]], [['sleep', 0.2]]],
+    'Psíquico': [[['stun', 0.04, 0.4]], [['stun', 0.12, 0.4]], [['stun', 0.25, 0.5]], [['stun', 0.4, 0.6]]],
+    'Neutro':   [[['push', 1, 2]], [['push', 1, 2]], [['shield', 1, 0.8]], [['push', 1, 3], ['stun', 0.2, 0.3]]],
+    'Elétrico': [[['para', 0.04]], [['para', 0.12]], [['para', 0.2]], [['para', 0.45]]],
+    'Inseto':   [[['poison', 0.1]], [['para', 0.2]], [['poison', 0.3]], [['sleep', 0.2]]],
+    'Luta':     [[['push', 1, 2]], [['push', 1, 3]], [['shield', 1, 0.4]], [['stun', 0.08, 0.25]]],
+    'Metal':    [null, [['push', 1, 2]], [['shield', 1, 1.8]], [['push', 1, 3], ['stun', 0.45, 0.55]]],
+    'Dragão':   [[['push', 1, 2]], [['burn', 0.02]], [['para', 0.15]], [['push', 1, 2], ['burn', 0.03]]],
+    'Fada':     [[['para', 0.05]], [['sleep', 0.08]], [['sleep', 0.12]], [['sleep', 0.2], ['drain', 1, 0.03]]],
+  };
+  // Efeitos do golpe de um tipo num espaço (o básico não tem). moveFxText é a legenda: "35% de queimadura · empurrão de 2 m".
+  const moveFx = (type, idx) => idx === BASIC.id ? null : (MOVE_FX[type] || [])[idx] || null;
+  const fxText = ([k, p, mag]) => k === 'push' ? `empurrão de ${mag} m` : k === 'drain' ? `dreno de ${Math.round(mag * 100)}%` : k === 'shield' ? `escudo por ${mag} s`
+    : k === 'stun' ? `${Math.round(p * 100)}% de atordoamento por ${mag} s` : `${Math.round(p * 100)}% de ${FX_KINDS[k].name.toLowerCase()}`;
+  const moveFxText = (type, idx) => { const fx = moveFx(type, idx); return fx ? fx.map(fxText).join(' · ') : ''; };
+  // Quem está com o quê agora: um inteiro de bits (FX), que é o que vai para o navegador. Sem condição nenhuma, não aloca nada.
+  function fxMask(cond, t) {
+    if (!cond) return 0;
+    let m = 0;
+    for (const k in cond) if (cond[k] > t) m |= FX[k];
+    return m;
+  }
+  const fxCanAct = mask => !(mask & FX_NOACT);
+  // Velocidade, recarga, dano causado e dano recebido de quem tem estas condições.
+  const fxSpeedMul = mask => fxCanAct(mask) ? (mask & FX.para ? FX_PARA_SPEED : 1) : 0;
+  const fxCdMul = mask => mask & FX.para ? FX_PARA_CD : 1;
+  const fxAtkMul = mask => mask & FX.burn ? FX_BURN_ATK : 1;
+  const fxDefMul = mask => mask & FX.shield ? FX_SHIELD_DEF : 1;
+  // Dormindo ou congelado conta para a captura (issue #1): o dobro da chance; paralisado, 30% a mais.
+  const fxCatchMul = mask => mask & (FX.sleep | FX.freeze) ? 2 : mask & FX.para ? 1.3 : 1;
+  // Quem usou um golpe com escudo fica protegido por um tempo (vale mesmo que o golpe não acerte ninguém: é o próprio movimento).
+  function fxUse(src, list, t) {
+    for (const [k, , mag] of list || []) if (k === 'shield') { (src.cond || (src.cond = {})).shield = t + mag * 1000; return true; }
+    return false;
+  }
+  // Um golpe com efeito acertou tgt com dano maior que zero (esquiva, defesa fechada e proteção de chegada já ficaram para trás).
+  // Devolve o que aconteceu, para o servidor avisar quem assiste e aplicar o que depende dele (o empurrão depende do terreno):
+  //   got   efeitos que o alvo recebeu agora        woke  o golpe acordou quem dormia      thaw  fogo derreteu o gelo
+  //   heal  vida que o dreno devolveu ao atacante  push  metros do empurrão               res   status ao qual o alvo é imune
+  function fxHit(tgt, src, list, dmg, t, rng) {
+    const out = { got: [], woke: false, thaw: false, heal: 0, push: 0, res: null };
+    const c = tgt.cond, m = fxMask(c, t), sp = SPECIES[tgt.sp], types = sp.types || [sp.type], fs = SPECIES[src.sp];   // sem condição nenhuma, nada é criado
+    if (m & FX.sleep && rng() < FX_WAKE) { c.sleep = t; out.woke = true; }                             // acabou agora: a janela começa agora
+    if (m & FX.freeze && (fs.types || [fs.type]).includes('Fogo')) { c.freeze = t; out.thaw = true; }
+    const half = tgt.legend || tgt.boss ? 0.5 : 1;
+    for (const [k, p, mag] of list || []) {
+      if (k === 'drain') { out.heal += Math.round(dmg * mag); continue; }
+      if (k === 'push') { out.push = Math.max(out.push, mag); continue; }
+      const K = FX_KINDS[k];
+      if (K.immune.some(x => types.includes(x))) { out.res = out.res || k; continue; }          // imune pelo tipo
+      if (c && c[k] > t || c && c[k] + FX_IMM > t || (p < 1 && rng() >= p)) continue;              // já tem, está na janela ou não sorteou
+      ((tgt.cond || (tgt.cond = {})))[k] = t + (mag || K.dur) * 1000 * half;
+      if (K.dot) (tgt.condBy || (tgt.condBy = {}))[k] = src.id;
+      out.got.push(k);
+    }
+    if (out.heal && !src.dead) src.hp = Math.min(src.maxHp, src.hp + out.heal);
+    return out;
+  }
+  // Uma vez por segundo: o dano contínuo de quem queima ou está envenenado (bite recebe a fonte, o dano e quem aplicou; devolve
+  // false quando a criatura caiu) e a limpeza do que já passou, inclusive a janela. Nada fica guardado depois de valer.
+  function fxTick(e, t, bite) {
+    const c = e.cond; if (!c) return;
+    for (const k of FX_DOTS) if (c[k] > t && bite(k, Math.ceil(e.maxHp * FX_KINDS[k].dot), e.condBy && e.condBy[k]) === false) return;
+    let live = false;
+    for (const k in c) if (c[k] + FX_IMM <= t) { delete c[k]; if (e.condBy) delete e.condBy[k]; } else live = true;
+    if (!live) { e.cond = null; e.condBy = null; }
+  }
+  const fxClear = e => { e.cond = null; e.condBy = null; };     // caiu, trocou de arena, de criatura ou acabou o duelo
 
   const maxHp = (sp, level) => Math.round(SPECIES[sp].hp * (1 + 0.15 * (level - 1)));
   // XP para passar do nível L ao L+1. Até o nível 5 sobe devagar (20, 30, 40, 50). Daí em diante o jogo anda em faixas de
@@ -639,10 +759,12 @@
   // Captura: quanto menos vida o selvagem tem, maior a chance. O nível pesa de dois jeitos (CATCH): um desconto pequeno por
   // nível do selvagem e outro, maior, só pelos níveis que ele tem acima da criatura de quem lança (vs). Sem vs, vale o próprio
   // nível do selvagem (nenhum desconto relativo). Lendários têm curva própria, que não olha o nível.
+  // status é o multiplicador das condições do selvagem (fxCatchMul): dormindo ou congelado vale o dobro, paralisado 30% a mais,
+  // sempre dentro do teto. A mira e o servidor fazem a mesma chamada.
   const CATCH = { base: 0.15, hp: 0.75, perLevel: 0.005, perLevelAbove: 0.02, min: 0.05, max: 0.95 };
-  const catchChance = (hp, maxHp, level, legend, vs = level) => legend
-    ? Math.min(0.3, Math.max(0.02, 0.32 * (1 - hp / maxHp) - 0.02))
-    : Math.min(CATCH.max, Math.max(CATCH.min, CATCH.base + CATCH.hp * (1 - hp / maxHp) - CATCH.perLevel * (level - 1) - CATCH.perLevelAbove * Math.max(0, level - vs)));
+  const catchChance = (hp, maxHp, level, legend, vs = level, status = 1) => legend
+    ? Math.min(0.3, Math.max(0.02, 0.32 * (1 - hp / maxHp) - 0.02) * status)
+    : Math.min(CATCH.max, Math.max(CATCH.min, CATCH.base + CATCH.hp * (1 - hp / maxHp) - CATCH.perLevel * (level - 1) - CATCH.perLevelAbove * Math.max(0, level - vs)) * status);
   const ROOT = {};                                   // forma evoluída -> forma básica da mesma linha
   for (const id of Object.keys(SPECIES)) { let sp = id; while (SPECIES[sp].evolves) { sp = SPECIES[sp].evolves; ROOT[sp] = ROOT[id] || id; } }
   const rootOf = sp => ROOT[sp] || sp;
@@ -920,7 +1042,8 @@
   // A vila é maciça: sob o pátio, os lagos e o Centro de Combate (e numa folga de 4 m em volta) não existe túnel nem se cava.
   const villageSolid = (x, z) => Math.hypot(x - VILLAGE.x, z - VILLAGE.z) < VILLAGE.R + 4;
   const F = { villageSolid, CANAL, canalDist, canalZone, VILLAGE, villageMask, villageH, villageZone, villagePools, SEA, seaDist, inSea, BEACON, beaconOn, POTIONS, CAP_ITEM, CAP_START, CAP_DROP, crystalRoll, SHOP, CAP_PRICE, ownTotem, shopCost, POT_DROP, POT_START, BAR_SLOTS, POT_COOLDOWN, potionRoll, BUFF_MAX, BUFF_DROP, BUFF_KEYS, BUFF_SIZES, buffClick, buffRoll, isPotion, GEM_MAX_LV, LV_BONUS, refineCost, keyOf, parseKey, isItem, itemOf, itemName, itemBonus, itemVal, TOTEMS, TOTEM_RANGE, totemNear, totemTakes, ITEMS, TYPE_ITEMS, RARITIES, ITEM_MAX, LOOT, lootRoll, STATS, GEM_SLOTS, GEM_PLACES, GEM_PLACE_NAMES, GEM_SET, gemKind, gemFits, gemPlace, canUse, cleanGems, gemBonus, WORLD, LIMIT, SPAWN, MAX_LIVES, ARENAS, BATTLE, OPEN, limitOf, biomeW, biomeAt, setArena, waterY, heightA, groundYA, arenaMult, flora, floraChunk, CHUNK, FOOD, FRUIT_TREES, lerp, smooth, height, groundY,
-              BASIC, battleBonus, battlePerks, SPECIES, STARTERS, FIRST, LIBRARY, RECORDS, PENDING, register, HABITATS, RARITY, LAIR, lairOf, LEGENDS, ZONES, RELIEFS, reliefAt, homesOf, heightOfSize, envOf, zoneFit, typeMultSp, fbm, habitatOf, swims, flies, ceilOf, mediumAt, needsAir, airUse, AIR, sheetAt, lastSheet: () => lastSheet, ashBand, VOLCANO, volcanoNear, RIVER, LAKES, CAVE, CAVE_BIOMES, caveFloor, caveHead, caveBiome, caveSpace, caveMouth, MOUTH_CELL, AQ_DEPTH, findWater, SLOTS, MOVES, typeMult, maxHp, xpNeed, resolve, CATCH, catchChance, rootOf, minLevel };
+              BASIC, battleBonus, battlePerks, attackOf, defenseOf, damageOf, SPECIES, STARTERS, FIRST, LIBRARY, RECORDS, PENDING, register, HABITATS, RARITY, LAIR, lairOf, LEGENDS, ZONES, RELIEFS, reliefAt, homesOf, heightOfSize, envOf, zoneFit, typeMultSp, fbm, habitatOf, swims, flies, ceilOf, mediumAt, needsAir, airUse, AIR, sheetAt, lastSheet: () => lastSheet, ashBand, VOLCANO, volcanoNear, RIVER, LAKES, CAVE, CAVE_BIOMES, caveFloor, caveHead, caveBiome, caveSpace, caveMouth, MOUTH_CELL, AQ_DEPTH, findWater, SLOTS, MOVES, typeMult, maxHp, xpNeed, resolve, CATCH, catchChance, rootOf, minLevel,
+              FX, FX_NOACT, FX_DOTS, FX_IMM, FX_WAKE, FX_KINDS, MOVE_FX, moveFx, fxText, moveFxText, fxMask, fxCanAct, fxSpeedMul, fxCdMul, fxAtkMul, fxDefMul, fxCatchMul, fxUse, fxHit, fxTick, fxClear };
   root.FERALIS = F;
   if (typeof module !== 'undefined' && module.exports) module.exports = F;
 })(typeof globalThis !== 'undefined' ? globalThis : this);
