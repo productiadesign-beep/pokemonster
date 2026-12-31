@@ -2804,8 +2804,14 @@ class Ent {
     this.setSpecies(d.sp, false);
   }
   get label() { return this.kind === 'wild' ? S.SPECIES[this.species].name : this.name; }
+  // Raridade de um selvagem: lendário ou mítico pelo registro; nos demais, pela forma da linha evolutiva (o servidor sorteia a forma base em ~70% das vezes, a 1ª evolução em ~21% e a 2ª em ~9%).
+  get rarity() {
+    const sp = S.SPECIES[this.species]; if (sp.legend) return S.RARITY[sp.legend];
+    let st = 0; for (let id = S.rootOf(this.species); id && id !== this.species && st < 9; id = S.SPECIES[id] && S.SPECIES[id].evolves) st++;
+    return st >= 2 ? 'Raro' : st === 1 ? 'Incomum' : 'Comum';
+  }
   refresh() {
-    this.tag.firstChild.textContent = `${this.fierce ? '⚠ ' : ''}${this.label}  Nv.${this.level}`; this.tag.classList.toggle('fierce', !!this.fierce);
+    this.tag.firstChild.textContent = `${this.fierce ? '⚠ ' : ''}${this.label}${this.kind === 'wild' ? ' - ' + this.rarity + ' - Nv.' + this.level : '  Nv.' + this.level}`; this.tag.classList.toggle('fierce', !!this.fierce);
     this.tag.querySelector('i').style.width = Math.max(0, this.hp / this.maxHp * 100) + '%';
     if (this === me) refreshCard();
   }
@@ -3866,7 +3872,8 @@ const BUFF_NAME = { atk: 'Poção do Trovão', speed: 'Poção dos Ventos', def:
 const buffhud = document.createElement('div'); buffhud.id = 'buffhud'; $('useslots').appendChild(buffhud);
 const inBar = k => (my.bar || []).some(id => id && S.isPotion(id) && S.ITEMS[id].pot.buff === k);
 function renderBuffs() {
-  buffhud.innerHTML = S.BUFF_KEYS.map(k => { const left = buffLeft(k), off = left ? 0 : buffOff(k); if ((!left && !off) || inBar(k)) return '';      // com a poção num slot da barra, o brilho do slot já avisa const it = S.ITEMS[PAD_POT[k]];
+  buffhud.innerHTML = S.BUFF_KEYS.map(k => { const left = buffLeft(k), off = left ? 0 : buffOff(k); if ((!left && !off) || inBar(k)) return '';      // com a poção num slot da barra, o brilho do slot já avisa
+    const it = S.ITEMS[PAD_POT[k]];
     return `<button class="bchip${left ? '' : ' paused'}" data-k="${k}" style="--c:${hex(it.col)}" title="${BUFF_NAME[k]} ${left ? 'ativa' : 'em pausa'}: ${BUFF_TEXT[k]}, ${left ? 'faltam ' + buffTime(left) + '. Clique para pausar' : buffTime(off) + ' guardados. Clique para religar'}." aria-label="${BUFF_NAME[k]} ${left ? 'ativa' : 'em pausa'}">${itemIcon(it)}<u>${left ? buffTime(left) : '⏸ ' + buffTime(off)}</u></button>`; }).join('');
   for (const b of $('baugrid').children) { const it = b.dataset.id && S.itemOf(b.dataset.id), k = it && it.pot && it.pot.buff; if (!k) continue;
     b.style.setProperty('--c', hex(it.col)); b.classList.toggle('bon', buffLeft(k) > 0); b.classList.toggle('boff', !buffLeft(k) && buffOff(k) > 0); }
