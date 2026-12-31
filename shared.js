@@ -106,7 +106,7 @@
   // três estradas pavimentadas e duas pontes em arco. Tudo aqui é chão para o jogo (dá para subir no telhado), e é o mesmo no
   // navegador e no servidor. Os ângulos são medidos a partir do sul (+z, onde fica o ponto de chegada).
   //   R: raio do pátio · blend: faixa em que o relevo natural se acomoda ao pátio · y: nível do piso · bottom: fundo dos espelhos d'água
-  const VILLAGE = { x: 0, z: -96, R: 128, blend: 40, y: ARENAS[OPEN].waterY + 0.45, bottom: ARENAS[OPEN].waterY - 2.2, rise: 1.8, hallR: 49,
+  const VILLAGE = { x: 0, z: -96, R: 128, blend: 40, y: ARENAS[OPEN].waterY + 0.45, bottom: ARENAS[OPEN].waterY - 9, rise: 1.8, hallR: 49,
     // cascas do prédio, de baixo para cima: raio médio, recorte da estrela, giro, altura da base, da parede de vidro e da cúpula;
     // droop é quanto a beirada desce nas pontas (a de baixo encosta no chão: é por ali que se sobe)
     layers: [{ R: 35, e: 0.30, ph: 0, base: 0, wall: 3.4, droop: 0.9, rise: 5.5 }, { R: 22, e: 0.30, ph: 0.314, base: 6.5, wall: 2.8, droop: 0.6, rise: 6 }, { R: 13, e: 0.26, ph: 0.733, base: 12.5, wall: 2.5, droop: 0.8, rise: 7 }],
@@ -121,6 +121,51 @@
     V.deck = (R, along) => { const t = (along - R.a0) / (R.a1 - R.a0); return t <= 0 || t >= 1 ? 0 : V.rise * Math.sin(Math.PI * t); };      // arco da ponte, acima do piso
     for (const R of V.roads) { R.sx = Math.sin(R.a); R.cz = Math.cos(R.a); R.a0 = V.pin(R.a) - 1.5; R.a1 = V.pout(R.a) + 1.5; }
   }
+  // ---------- Grandes Canais: a estrada de água entre a vila e os mares ----------
+  // De cada espelho d'água da vila sai um canal largo e fundo (cabe uma baleia) que serpenteia até um mar: sul, leste, norte e oeste.
+  // É por eles que as criaturas aquáticas, que nunca saem da água, chegam ao Centro de Combate. Cada canal tem uma calçada de cada
+  // lado, no nível do piso da vila, então serve de estrada para todos. São a céu aberto: o terreno do jogo tem uma altura só por
+  // ponto, e um túnel coberto fecharia a passagem de quem nada ou de quem anda. Fora do pátio vale tudo o que vale no resto do
+  // mundo: selvagens, duelos e capturas. Onde o canal corta um morro, as encostas descem em rampa até a calçada.
+  //   hw: meia largura da água · path: largura de cada calçada · bed: fundo · slope: inclinação do corte nas encostas
+  const CANAL = { hw: 12, path: 5, bed: ARENAS[OPEN].waterY - 9, slope: 0.8, reach: 64, cell: 64, grid: new Map(),
+    gates: [{ name: 'Canal do Sul', a: 25, sea: [0, TILE] }, { name: 'Canal do Leste', a: 50, sea: [2 * TILE, TILE] },
+            { name: 'Canal do Norte', a: 180, sea: [0, -3 * TILE] }, { name: 'Canal do Oeste', a: 310, sea: [-2 * TILE, TILE] }] };
+  {
+    const V = VILLAGE, C = CANAL, key = (cx, cz) => (cx + 2048) * 4096 + (cz + 2048);
+    C.gates.forEach((G, gi) => {
+      G.a *= Math.PI / 180; G.sx = Math.sin(G.a); G.cz = Math.cos(G.a);
+      const at = r => [V.x + G.sx * r, V.z + G.cz * r], P1 = at(V.R + 80);
+      const sdx = V.x - G.sea[0], sdz = V.z - G.sea[1], sd = Math.hypot(sdx, sdz), T = [G.sea[0] + sdx / sd * 110, G.sea[1] + sdz / sd * 110];      // bem dentro do mar (o raio dele é 220)
+      const dx = T[0] - P1[0], dz = T[1] - P1[1], len = Math.hypot(dx, dz), amp = Math.min(70, len * 0.09), waves = Math.max(1, Math.round(len / 420));
+      const ctl = [at(V.R - 30), at(V.R - 8), at(V.R + 30), P1];      // sai reto do pátio e só depois começa a serpentear
+      for (let i = 1, n = Math.max(4, Math.round(len / 110)); i < n; i++) { const t = i / n, o = amp * Math.sin(Math.PI * t) * Math.sin(2 * Math.PI * waves * t + gi * 1.7); ctl.push([P1[0] + dx * t - dz / len * o, P1[1] + dz * t + dx / len * o]); }
+      ctl.push(T, [T[0] + dx / len * 40, T[1] + dz / len * 40]);
+      const pts = G.pts = [];                                           // curva suave pelos pontos de controle, em passos de ~10 m
+      for (let i = 1; i < ctl.length - 2; i++) {
+        const a = ctl[i - 1], b = ctl[i], c = ctl[i + 1], d = ctl[i + 2], n = Math.max(1, Math.round(Math.hypot(c[0] - b[0], c[1] - b[1]) / 10));
+        for (let j = 0; j < n; j++) { const t = j / n, t2 = t * t, t3 = t2 * t; pts.push([0, 1].map(k => 0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t2 + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t3))); }
+      }
+      pts.push(ctl[ctl.length - 2]);
+      for (let i = 0; i < pts.length - 1; i++) {                       // cada trecho entra na grade dos blocos que alcança
+        const a = pts[i], b = pts[i + 1], seg = [a[0], a[1], b[0] - a[0], b[1] - a[1]];
+        for (let cx = Math.floor((Math.min(a[0], b[0]) - C.reach) / C.cell); cx <= Math.floor((Math.max(a[0], b[0]) + C.reach) / C.cell); cx++)
+          for (let cz = Math.floor((Math.min(a[1], b[1]) - C.reach) / C.cell); cz <= Math.floor((Math.max(a[1], b[1]) + C.reach) / C.cell); cz++) { const k = key(cx, cz); if (!C.grid.has(k)) C.grid.set(k, []); C.grid.get(k).push(seg); }
+      }
+    });
+    C.key = key;
+  }
+  // Distância de um ponto ao eixo do canal mais próximo (Infinity longe de todos).
+  function canalDist(x, z) {
+    const C = CANAL, segs = C.grid.get(C.key(Math.floor(x / C.cell), Math.floor(z / C.cell))); if (!segs) return Infinity;
+    let best = Infinity;
+    for (let i = 0; i < segs.length; i++) { const s = segs[i], L = s[2] * s[2] + s[3] * s[3], t = Math.min(1, Math.max(0, ((x - s[0]) * s[2] + (z - s[1]) * s[3]) / L)), ex = x - s[0] - s[2] * t, ez = z - s[1] - s[3] * t, d = ex * ex + ez * ez; if (d < best) best = d; }
+    return Math.sqrt(best);
+  }
+  // Teto que o canal impõe ao terreno a uma distância d do eixo: fundo, barranco, calçada e a rampa do corte.
+  const canalCap = d => { const C = CANAL; return d < C.hw - 2 ? C.bed : d < C.hw ? lerp(C.bed, VILLAGE.y, (d - C.hw + 2) / 2) : d < C.hw + C.path ? VILLAGE.y : VILLAGE.y + (d - C.hw - C.path) * C.slope; };
+  // 'water' na água do canal, 'path' na calçada, null fora (dentro do pátio quem responde é villageZone).
+  function canalZone(x, z) { const d = canalDist(x, z), C = CANAL; return d < C.hw ? 'water' : d < C.hw + C.path && Math.abs(heightA(OPEN, x, z) - VILLAGE.y) < 0.05 ? 'path' : null; }
   // 1 dentro do pátio, 0 longe dele; entre os dois o relevo natural vai se acomodando ao nível do piso.
   function villageMask(x, z) { const V = VILLAGE, r = Math.hypot(x - V.x, z - V.z); return r <= V.R ? 1 : r >= V.R + V.blend ? 0 : smooth(V.R + V.blend, V.R, r); }
   function hallTop(r, th) { const V = VILLAGE; let h = 0; for (let k = 0; k < V.layers.length; k++) { const F = V.foot(k, th); if (r < F) h = Math.max(h, V.roof(k, th, r / F)); } return h; }
@@ -134,6 +179,7 @@
       const along = dx * R.sx + dz * R.cz;
       if (along > 0 && Math.abs(dx * R.cz - dz * R.sx) < R.w / 2) return R.bridge ? V.y + V.deck(R, along) : V.y;
     }
+    for (const G of CANAL.gates) if (dx * G.sx + dz * G.cz > 0 && Math.abs(dx * G.cz - dz * G.sx) < CANAL.hw && r > V.pout(th) - 1) return V.bottom;      // a boca de um canal: corta o piso do espelho d'água até a borda do pátio
     return r > V.pin(th) && r < V.pout(th) ? V.bottom : V.y;
   }
   // O que há num ponto da vila: 'hall' (prédio), 'water', 'bridge', 'plaza' (piso) ou null (fora do pátio).
@@ -151,7 +197,15 @@
       const B = ways[(i + 1) % ways.length], turn = B.a > A.a ? 0 : 2 * Math.PI, pts = [];
       const arc = (f, t0, t1) => { const n = Math.max(2, Math.ceil(Math.abs(t1 - t0) / 0.03)); for (let j = 0; j <= n; j++) { const th = t0 + (t1 - t0) * j / n, r = f(th); pts.push([V.x + Math.sin(th) * r, V.z + Math.cos(th) * r]); } };
       arc(V.pin, edge(A, V.pin, 1), edge(B, V.pin, -1) + turn);
-      arc(V.pout, edge(B, V.pout, -1) + turn, edge(A, V.pout, 1));
+      // margem de fora, de B para A; em cada boca de canal o contorno sai pela beira do canal até a borda do pátio e volta pela outra
+      const t0 = edge(B, V.pout, -1) + turn, t1 = edge(A, V.pout, 1), hw = CANAL.hw; let from = t0;
+      const gs = CANAL.gates.map(G => ({ G, a: G.a > t0 ? G.a - 2 * Math.PI : G.a < t1 ? G.a + 2 * Math.PI : G.a })).filter(g => g.a < t0 && g.a > t1).sort((p, q) => q.a - p.a);
+      for (const { G, a } of gs) {
+        const side = s => { let th = a; for (let i = 0; i < 6; i++) th = a + s * Math.asin(hw / V.pout(th)); return th; };
+        const out = (s, r) => { const al = Math.sqrt(r * r - hw * hw); return [V.x + G.sx * al + s * hw * G.cz, V.z + G.cz * al - s * hw * G.sx]; };
+        arc(V.pout, from, side(1)); pts.push(out(1, V.R - 0.9), out(1, V.R - 0.4), out(-1, V.R - 0.4), out(-1, V.R - 0.9)); from = side(-1);
+      }
+      arc(V.pout, from, t1);
       out.push(pts);
     });
     return out;
@@ -213,6 +267,9 @@
       const vm = villageMask(x, z);
       if (vm >= 1) { lastSheet = null; return villageH(x, z); }
       if (vm > 0) { h = lerp(h, VILLAGE.y, vm); if (vm > 0.5) lastSheet = null; }
+      // Grandes Canais: o terreno nunca passa do perfil do canal (fundo, calçada, rampa do corte); na água não há gelo, lava nem leito seco
+      const cd = canalDist(x, z);
+      if (cd < CANAL.reach) { const cap = canalCap(cd); if (h > cap) h = cap; if (cd < CANAL.hw + CANAL.path) { if (lastSheet && h > cap) h = cap; if (cd < CANAL.hw) { if (lastSheet) h = cap; lastSheet = null; } } }
     } else {
       h = A.amp * (0.9 * Math.sin(x * A.f1 + A.ph) * Math.cos(z * A.f2) + 0.4 * Math.sin(x * 0.23 + z * 0.19 + A.ph * 2));
       const d0 = Math.hypot(x, z), ph = A.ph * 13.7, pd = Math.hypot(x - A.pond.x, z - A.pond.z), dry = smooth(A.pond.r * 1.1, A.pond.r * 1.9, pd) * smooth(12, 32, sd);
@@ -270,7 +327,7 @@
       let sx = tx + Math.cos(an) * len0, sz = tz + Math.sin(an) * len0, hs = heightA(OPEN, sx, sz);
       const len = (hs - fy) / Math.tan(0.6);                                              // rampa de ~34 graus
       sx = tx + Math.cos(an) * len; sz = tz + Math.sin(an) * len; hs = heightA(OPEN, sx, sz);
-      if (hs < wy + 1 || hs > 16 || lastSheet || Math.hypot(sx - SPAWN.x, sz - SPAWN.z) < 30 || villageMask(sx, sz) > 0) continue;
+      if (hs < wy + 1 || hs > 16 || lastSheet || Math.hypot(sx - SPAWN.x, sz - SPAWN.z) < 30 || villageMask(sx, sz) > 0 || canalDist(sx, sz) < CANAL.reach) continue;
       const n = Math.ceil(Math.hypot(len, hs - fy) / 1.3), nodes = []; let ok = true;
       for (let i = 0; i <= n && ok; i++) {
         const t = i / n, x = lerp(sx, tx, t), z = lerp(sz, tz, t), y = lerp(hs - 1.9, fy, t);
@@ -319,7 +376,7 @@
     for (let i = 0; i < 8; i++) {
       const x = (cx + r()) * CHUNK, z = (cz + r()) * CHUNK, pick = r(), sc = 0.8 + r() * 0.8, rot = r() * 6.28;
       const hh = heightA(OPEN, x, z);
-      if (hh < A.waterY + 0.6 || hh > 22 || Math.hypot(x - SPAWN.x, z - SPAWN.z) < 7 || villageMask(x, z) > 0.35) continue;      // nada cresce no pátio da vila · acima da linha das árvores a serra é só pedra e neve
+      if (hh < A.waterY + 0.6 || hh > 22 || Math.hypot(x - SPAWN.x, z - SPAWN.z) < 7 || villageMask(x, z) > 0.35 || canalDist(x, z) < CANAL.hw + CANAL.path + 1.5) continue;      // nada cresce no pátio da vila nem nos canais · acima da linha das árvores a serra é só pedra e neve
       const b = biomeAt(x, z), fl = ARENAS[b].flora, tot = fl[0][1] + fl[1][1];
       out.push({ kind: pick * tot < fl[0][1] ? fl[0][0] : fl[1][0], x, z, sc, rot, i, b });
     }
@@ -860,7 +917,7 @@
   const totemNear = (x, y, z) => TOTEMS().find(t => Math.hypot(t.x - x, t.z - z) <= TOTEM_RANGE && Math.abs(t.y - y) <= 8) || null;
   const totemTakes = (t, key) => { const it = itemOf(key); return !!it && !it.pot && !it.tool && (!it.type || it.type === t.type); };
 
-  const F = { VILLAGE, villageMask, villageH, villageZone, villagePools, SEA, seaDist, inSea, BEACON, beaconOn, POTIONS, CAP_ITEM, CAP_START, CAP_DROP, crystalRoll, SHOP, CAP_PRICE, ownTotem, shopCost, POT_DROP, POT_START, BAR_SLOTS, POT_COOLDOWN, potionRoll, BUFF_MAX, BUFF_DROP, BUFF_KEYS, BUFF_SIZES, buffClick, buffRoll, isPotion, GEM_MAX_LV, LV_BONUS, refineCost, keyOf, parseKey, isItem, itemOf, itemName, itemBonus, itemVal, TOTEMS, TOTEM_RANGE, totemNear, totemTakes, ITEMS, TYPE_ITEMS, RARITIES, ITEM_MAX, LOOT, lootRoll, STATS, GEM_SLOTS, GEM_PLACES, GEM_PLACE_NAMES, GEM_SET, gemKind, gemFits, gemPlace, canUse, cleanGems, gemBonus, WORLD, LIMIT, SPAWN, MAX_LIVES, ARENAS, BATTLE, OPEN, limitOf, biomeW, biomeAt, setArena, waterY, heightA, groundYA, arenaMult, flora, floraChunk, CHUNK, FOOD, FRUIT_TREES, lerp, smooth, height, groundY,
+  const F = { CANAL, canalDist, canalZone, VILLAGE, villageMask, villageH, villageZone, villagePools, SEA, seaDist, inSea, BEACON, beaconOn, POTIONS, CAP_ITEM, CAP_START, CAP_DROP, crystalRoll, SHOP, CAP_PRICE, ownTotem, shopCost, POT_DROP, POT_START, BAR_SLOTS, POT_COOLDOWN, potionRoll, BUFF_MAX, BUFF_DROP, BUFF_KEYS, BUFF_SIZES, buffClick, buffRoll, isPotion, GEM_MAX_LV, LV_BONUS, refineCost, keyOf, parseKey, isItem, itemOf, itemName, itemBonus, itemVal, TOTEMS, TOTEM_RANGE, totemNear, totemTakes, ITEMS, TYPE_ITEMS, RARITIES, ITEM_MAX, LOOT, lootRoll, STATS, GEM_SLOTS, GEM_PLACES, GEM_PLACE_NAMES, GEM_SET, gemKind, gemFits, gemPlace, canUse, cleanGems, gemBonus, WORLD, LIMIT, SPAWN, MAX_LIVES, ARENAS, BATTLE, OPEN, limitOf, biomeW, biomeAt, setArena, waterY, heightA, groundYA, arenaMult, flora, floraChunk, CHUNK, FOOD, FRUIT_TREES, lerp, smooth, height, groundY,
               BASIC, battleBonus, battlePerks, SPECIES, STARTERS, FIRST, LIBRARY, RECORDS, PENDING, register, HABITATS, RARITY, LAIR, lairOf, LEGENDS, ZONES, RELIEFS, reliefAt, homesOf, heightOfSize, envOf, zoneFit, typeMultSp, fbm, habitatOf, swims, flies, ceilOf, mediumAt, needsAir, airUse, AIR, sheetAt, lastSheet: () => lastSheet, ashBand, VOLCANO, volcanoNear, RIVER, LAKES, CAVE, CAVE_BIOMES, caveFloor, caveHead, caveBiome, caveSpace, caveMouth, MOUTH_CELL, AQ_DEPTH, findWater, SLOTS, MOVES, typeMult, maxHp, xpNeed, resolve, CATCH, catchChance, rootOf, minLevel };
   root.FERALIS = F;
   if (typeof module !== 'undefined' && module.exports) module.exports = F;

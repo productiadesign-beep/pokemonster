@@ -226,7 +226,7 @@ function openSpot(minR, maxR, minH) {            // ponto em terra firme em volt
   for (let k = 0; k < 80; k++) {
     const a = rnd(0, Math.PI * 2), r = minR + Math.sqrt(Math.random()) * (maxR - minR);
     x = anchor.x + Math.cos(a) * r; z = anchor.z + Math.sin(a) * r;
-    if (S.heightA(OPEN, x, z) < S.ARENAS[OPEN].waterY + minH || S.villageMask(x, z) >= 1) continue;      // nada nasce no pátio da vila
+    if (S.heightA(OPEN, x, z) < S.ARENAS[OPEN].waterY + minH || S.villageZone(x, z) === 'hall') continue;      // na vila, selvagens nascem no piso em volta do prédio, nunca em cima dele
     if (ps.length && nearestOpen(x, z) < minR) continue;
     break;
   }
@@ -369,7 +369,7 @@ function settleInZone(w) {
   for (let k = 0; k < 40; k++) {
     const an = rnd(0, 6.283), r = Math.sqrt(Math.random()) * (open ? 110 : L);
     const x = open ? w.x + Math.cos(an) * r : Math.cos(an) * r, z = open ? w.z + Math.sin(an) * r : Math.sin(an) * r;
-    if (!S.zoneFit(zone, a, x, z) || (open && S.biomeAt(x, z) !== b) || Math.hypot(x - S.SPAWN.x, z - S.SPAWN.z) < 10 || S.villageMask(x, z) >= 1) continue;
+    if (!S.zoneFit(zone, a, x, z) || (open && S.biomeAt(x, z) !== b) || Math.hypot(x - S.SPAWN.x, z - S.SPAWN.z) < 10 || S.villageZone(x, z) === 'hall') continue;
     w.x = w.hx = x; w.z = w.hz = z; return;
   }
 }
@@ -441,11 +441,19 @@ const openExtras = a => a === OPEN ? { totems: TOTEM_LIST, lairs: lairs.map(L =>
 const FRUITS_PER_ARENA = 10, MUSHROOMS_PER_ARENA = 14;
 const foods = S.ARENAS.map(() => new Map());                   // por arena: id -> comida
 const pubFood = f => ({ id: f.id, k: f.k, x: r2(f.x), z: r2(f.z), h: r2(f.h) });
+// Comida não nasce na parte pavimentada da vila: o ponto sorteado lá dentro é levado, na mesma direção, para logo depois da borda do pátio.
+function offPlaza(s) {
+  const V = S.VILLAGE, dx = s[0] - V.x, dz = s[1] - V.z, d = Math.hypot(dx, dz);
+  if (d > V.R) return s;
+  const an = d > 0.01 ? Math.atan2(dx, dz) : rnd(0, 6.283);
+  for (let k = 0; k < 12; k++) { const r = V.R + 3 + rnd(0, V.blend), x = V.x + Math.sin(an + k * 0.5) * r, z = V.z + Math.cos(an + k * 0.5) * r; if (S.heightA(OPEN, x, z) > S.ARENAS[OPEN].waterY + 0.3) return [x, z]; }
+  return [V.x + Math.sin(an) * (V.R + 3), V.z + Math.cos(an) * (V.R + 3)];
+}
 function placeFood(a, f) {
   const A = S.ARENAS[a];
   let trees = [], spot = null;
   if (A.endless) {                                             // perto de quem explora: árvores dos blocos em volta do ponto sorteado
-    spot = openSpot(openPlayers().length ? 20 : 4, 115, 0.3);
+    spot = offPlaza(openSpot(openPlayers().length ? 20 : 4, 115, 0.3));
     if (f.wantFruit) {
       const cx = Math.floor(spot[0] / S.CHUNK), cz = Math.floor(spot[1] / S.CHUNK);
       for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const t of S.floraChunk(cx + i, cz + j)) if (S.FRUIT_TREES.includes(t.kind)) trees.push(t);
@@ -457,7 +465,7 @@ function placeFood(a, f) {
   } else {                                                     // cogumelo no chão (também onde não há árvore que dê fruta)
     f.k = 'm'; f.h = 0;
     const wet = !A.lava && Math.random() < 0.22 ? S.findWater(a, spot ? spot[0] : 0, spot ? spot[1] : 0, 80, true) : null;   // boiando num lago
-    if (wet) { f.x = wet[0]; f.z = wet[1]; }
+    if (wet && !(a === OPEN && S.villageMask(wet[0], wet[1]) >= 1)) { f.x = wet[0]; f.z = wet[1]; }      // nos espelhos d'água da vila também não
     else if (spot) { f.x = spot[0]; f.z = spot[1]; }
     else for (let k = 0; k < 60; k++) {
       const ang = rnd(0, 6.28), r = 4 + Math.sqrt(Math.random()) * (S.limitOf(a) - 8);
@@ -571,7 +579,7 @@ function homeSpot(sp) {
   const zone = S.SPECIES[sp].zone; if (!zone || zone === 'rare' || zone === 'sea' || zone === 'cave') return null;
   for (let k = 0; k < 260; k++) {
     const an = rnd(0, 6.283), r = 8 + k * 0.55 + rnd(0, 6), x = S.SPAWN.x + Math.cos(an) * r, z = S.SPAWN.z + Math.sin(an) * r;
-    if (S.zoneFit(zone, OPEN, x, z) && S.heightA(OPEN, x, z) > S.ARENAS[OPEN].waterY + 0.4 && !S.ARENAS[S.biomeAt(x, z)].lava) return [x, z];
+    if (S.zoneFit(zone, OPEN, x, z) && S.heightA(OPEN, x, z) > S.ARENAS[OPEN].waterY + 0.4 && !S.ARENAS[S.biomeAt(x, z)].lava && (S.villageZone(x, z) || 'plaza') === 'plaza') return [x, z];      // na vila, só no piso: nunca em cima do prédio nem numa ponte
   }
   return null;
 }
@@ -1417,7 +1425,7 @@ setInterval(() => {
         if (!w.aggro && w.fierce && t >= (w.calmUntil || 0)) {                // agressivo: parte para cima do jogador que chegar perto, sem ser provocado
           let bd = FIERCE.range;
           for (const q of players.values()) {
-            if (q.arena !== a || q.dead || t < q.safeUntil || Math.abs((q.y || 0) - w.y) > 6 || (a === OPEN && (Math.hypot(q.x - S.SPAWN.x, q.z - S.SPAWN.z) < FIERCE.camp || S.villageMask(q.x, q.z) >= 1))) continue;      // no acampamento e no pátio da vila ninguém é atacado de surpresa
+            if (q.arena !== a || q.dead || t < q.safeUntil || Math.abs((q.y || 0) - w.y) > 6 || (a === OPEN && (Math.hypot(q.x - S.SPAWN.x, q.z - S.SPAWN.z) < FIERCE.camp || S.villageMask(q.x, q.z) >= 1))) continue;      // no acampamento, no pátio pavimentado da vila e nos lagos dele, selvagem nenhum ataca; nos Grandes Canais, sim
             const d = Math.hypot(q.x - w.x, q.z - w.z); if (d < bd) { bd = d; provoke(w, q, t); }
           }
         }
@@ -1641,7 +1649,7 @@ wss.on('connection', ws => {
     } else if (m.t === 'dig') {                               // um escavador abriu mais um trecho de túnel: fica para sempre
       const t = now();
       if (p.arena !== OPEN || p.dead || S.habitatOf(p.sp) !== 'burrow' || !num(m.x) || !num(m.y) || !num(m.z)) return;
-      if (Math.hypot(m.x - p.x, m.z - p.z) > 8 || Math.abs(m.y - p.y) > 8 || m.y > S.heightA(OPEN, m.x, m.z) - 1.5 || m.y < -90) return;
+      if (Math.hypot(m.x - p.x, m.z - p.z) > 8 || Math.abs(m.y - p.y) > 8 || m.y > S.heightA(OPEN, m.x, m.z) - 1.5 || m.y < -90 || S.villageMask(m.x, m.z) >= 1) return;      // sob o pátio pavimentado da vila não se cava
       if (t - (p.lastDig || 0) < 60) return; p.lastDig = t;
       const n = [r1(m.x), r1(m.y), r1(m.z)], key = Math.round(n[0]) + ',' + Math.round(n[1]) + ',' + Math.round(n[2]);
       if (tunHash.has(key)) return;
