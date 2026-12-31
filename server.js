@@ -790,7 +790,8 @@ const hpMax = p => Math.round(S.maxHp(p.sp, p.level) * (1 + gemsOf(p).hp));
 
 // ---------- combate ----------
 // Um golpe de src acertou tgt. fx = os efeitos do golpe (S.moveFxOf; null se não tem): só valem quando o dano é maior que zero, isto é,
-// nunca num golpe esquivado, absorvido pela defesa ou barrado pela proteção de chegada. Toda a regra está em shared.js (fxHit).
+// nunca num golpe esquivado, absorvido pela defesa ou barrado pela proteção de chegada. Status ainda por cima não entra em golpe bloqueado,
+// nem quando a defesa quebra e sobra dano: só o dreno e o empurrão acompanham o dano que passou. Toda a regra está em shared.js (fxHit).
 function damage(src, tgt, power, fx) {
   if (tgt.held || tgt.dead) return;                            // preso num cristal de captura
   if (tgt.kind === 'player' && (now() < tgt.safeUntil || !players.has(tgt.id))) return;   // proteção ao chegar na arena
@@ -825,7 +826,8 @@ function damage(src, tgt, power, fx) {
   // Golpes com efeito (shared.js fxHit): acertou com dano, o golpe aplica o que tem — status, dreno, escudo já aceso em useMove — e o
   // empurrão depende do terreno. A mensagem hit leva tudo para quem assiste: fx (o que o alvo recebeu), woke, thaw, heal, res e push,
   // e as condições de cada um (cx do alvo, sx de quem bateu) para os ícones e as partículas.
-  const out = dmg > 0 && fx ? S.fxHit(tgt, src, fx, dmg, t, Math.random) : null;
+  const live = blk && fx ? fx.filter(([k]) => k === 'drain' || k === 'push') : fx;      // bloqueado: ficam só o dreno e o empurrão
+  const out = dmg > 0 && live && live.length ? S.fxHit(tgt, src, live, dmg, t, Math.random) : null;
   if (out && out.push && tgt.hp > 0) pushAway(src, tgt, out.push, t);
   broadcastA(tgt.arena, { t: 'hit', src: src.id, tgt: tgt.id, dmg, hp: tgt.hp, eff, am, dm, blk, cr: cr && !dg ? 1 : 0, dg: dg ? 1 : 0,
                           ...(out ? { fx: out.got, ...(out.woke ? { woke: 1 } : null), ...(out.thaw ? { thaw: 1 } : null), ...(out.heal ? { heal: out.heal } : null), ...(out.res ? { res: out.res } : null), ...(out.push ? { push: out.push } : null) } : null),
