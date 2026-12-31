@@ -57,12 +57,14 @@
   const limitOf = a => ARENAS[a].limit || LIMIT;
   // Biomas do Mundo Aberto: Campina no centro e os outros quatro ao redor. As divisas não são retas nem redondas:
   // as coordenadas são distorcidas por ruído antes de medir a distância, então cada região tem contorno irregular.
-  const TILE = 260;
+  // TILE é a distância entre o centro da Campina e o de cada bioma vizinho. GROW é quanto o desenho cresceu em relação ao tamanho
+  // original (260): biomas, lagos e mar crescem juntos; o relevo e a distorção das divisas seguem na escala de sempre.
+  const TILE = 520, GROW = TILE / 260;
   const BIOME_C = [[0, 0], [TILE, -TILE], [TILE, TILE], [-TILE, TILE], [-TILE, -TILE]];
   const BIOME_OFF = [0, 1.4, -0.28, 0.3, 1.0];        // desnível de cada bioma em relação à água
   // Lagos e mar do Mundo Aberto: [x, z, raio, profundidade]. O último é o mar, na divisa norte do ladrilho (o espelhamento fecha o círculo).
   const LAKES = [[-16, 10, 14, 9], [150, 90, 26, 12], [-210, 180, 24, 13], [-140, -160, 22, 11], [95, -200, 24, 12], [220, -70, 20, 10], [-235, -35, 20, 11],
-                 [60, 170, 16, 9], [-70, 110, 18, 10], [170, -150, 15, 8], [-40, -90, 13, 8], [-170, 225, 19, 11, 1], [-245, 240, 14, 8], [0, TILE, 110, 30]];      // 5º valor = 1: lago que segue líquido mesmo no gelo
+                 [60, 170, 16, 9], [-70, 110, 18, 10], [170, -150, 15, 8], [-40, -90, 13, 8], [-170, 225, 19, 11, 1], [-245, 240, 14, 8]].map((k, i) => i ? [k[0] * GROW, k[1] * GROW, k[2] * GROW, k[3], k[4]] : k).concat([[0, TILE, 110 * GROW, 30]]);      // 5º valor = 1: lago que segue líquido mesmo no gelo · o primeiro é o lago do acampamento, que não muda de lugar nem de tamanho
   // Bacia de um corpo d'água: fundo plano no miolo e margem em rampa; fora do raio o relevo não muda.
   const basin = (dist, r, d) => d * smooth(r, r * 0.35, dist);
   const shoreK = (x, z) => 0.8 + 0.4 * vnoise(x / 13 + 3.1, z / 13 - 7.7);      // margens irregulares: o raio efetivo varia ao longo da borda
@@ -74,7 +76,7 @@
     x = fold(x + wx); z = fold(z + wz);
     const w = []; let sum = 0;
     for (let i = 0; i < BATTLE; i++) {
-      const c = BIOME_C[i], s = i ? 150 : 108, v = Math.exp(-((x - c[0]) ** 2 + (z - c[1]) ** 2) / (2 * s * s)) ** 3 + 1e-9;   // ^3: divisas mais nítidas
+      const c = BIOME_C[i], s = (i ? 150 : 108) * GROW, v = Math.exp(-((x - c[0]) ** 2 + (z - c[1]) ** 2) / (2 * s * s)) ** 3 + 1e-9;   // ^3: divisas mais nítidas
       w.push(v); sum += v;
     }
     for (let i = 0; i < BATTLE; i++) w[i] /= sum;
@@ -737,7 +739,7 @@
     const flat = (h, x, z) => -Math.abs(heightA(OPEN, x + 2, z) - h) - Math.abs(heightA(OPEN, x, z + 2) - h), high = h => h, low = h => -h;
     // terra firme perto de (cx, cz), no bioma pedido: entre 600 sorteios fica o de maior nota (sem achar, o raio cresce)
     function pickLand(cx, cz, biome, score) {
-      for (let R = 190; R <= 380; R *= 2) {
+      for (let R = 190 * GROW; R <= 380 * GROW; R *= 2) {
         let best = null, bs = -1e9;
         for (let k = 0; k < 600; k++) {
           const an = r() * 6.2832, d = Math.sqrt(r()) * R, x = cx + Math.cos(an) * d, z = cz + Math.sin(an) * d, h = land(x, z);
