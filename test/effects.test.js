@@ -168,6 +168,7 @@ test('o servidor manda um hit por golpe, dentro de damage(), com as condições 
   assert.match(dmg, /broadcastA\(tgt\.arena, \{ t: 'hit', src: src\.id, tgt: tgt\.id, dmg,/);
   assert.match(dmg, /cxOf\(tgt\) \|\| null\), \.\.\.\(cxOf\(src, 'sx'\) \|\| null\)/);
   assert.match(dmg, /fx: out\.got/);                                              // o que o alvo recebeu vai na mensagem
+  assert.match(dmg, /blk && fx \? fx\.filter\(\(\[k\]\) => k === 'drain' \|\| k === 'push'\)/);   // golpe bloqueado não deixa status, nem quando a defesa quebra
   assert.doesNotMatch(between(srv, 'function giveLoot(', '\n}\n'), /t: 'hit'/);   // o broadcast já tinha escapado para cá uma vez
   assert.match(srv, /now\(\) < \(p\.pushUntil \|\| 0\) \|\| S\.fxCanAct\(S\.fxMask\(p\.cond, now\(\)\)\)/);   // dormindo, congelado ou atordoado: a posição só entra durante o empurrão
 });
