@@ -1,7 +1,8 @@
 // Verificação ponta a ponta das condições de combate, sem navegador: sobe o servidor desta pasta (numa porta livre, contas só por nome), faz
 // um jogador entrar pelo WebSocket, leva-o até um selvagem e provoca o selvagem com o ataque básico. Confere, nas mensagens que o navegador
-// receberia, o que a issue #2 (golpes com efeito) pede: o golpe que aplicou traz o status e a máscara do alvo, a máscara segue no estado
-// (último campo, só quando há alguma) e nos golpes de quem a tem, o dano contínuo chega com a fonte, e o empurrão afasta o selvagem.
+// receberia, o que a issue #2 (golpes com efeito) pede: o golpe que aplicou traz o status e a máscara do alvo, no estado a máscara é
+// sempre o último campo e só existe quando há alguma condição, ela segue nos golpes de quem a tem, o dano contínuo chega com a fonte e
+// derruba a vítima com o abate em nome de quem aplicou, e o empurrão afasta o selvagem.
 // O status vem do golpe do kit da linha do selvagem (segunda fase): é o servidor aplicando o mesmo shared.js que o navegador carrega.
 // Para o resultado ser sempre o mesmo, todo sorteio vale 0,5 (sem crítico, sem esquiva) menos o do golpe: dentro de fxHit vale 0, então
 // todo status de que o golpe tem chance pega sempre. O jogador novo só tem o espaço 1, e nenhum inicial começa com status nele; por isso o
@@ -39,7 +40,7 @@ const statusOf = sp => (S.moveFxOf(sp, 0) || []).find(e => S.FX_KINDS[e[0]]?.ico
   ws.send(JSON.stringify({ t: 'pos', x: wild.x + 1.5, z: wild.z, y: wild.y, f: Math.PI, d: false }));
   await sleep(300);                                                       // o jogador sem condição nenhuma manda o estado sem o campo da máscara
   const before = got.filter(m => m.t === 'state').some(m => m.p.some(e => e[0] === w.id && e.length === 9));
-  const x0 = wild.x, z0 = wild.z, t0 = Date.now(), hitT0 = got.length;
+  const x0 = wild.x, z0 = wild.z, t0 = Date.now(), hitT0 = got.length, died = () => got.find(m => m.t === 'die' && m.tgt === w.id);
   ws.send(JSON.stringify({ t: 'attack', m: S.BASIC.id, tid: wild.id }));  // provoca: selvagem só revida quem o atacou, e atacar encerra a proteção de chegada
   const since = () => got.slice(hitT0);
   // espera o status pegar no jogador; com fogo ou veneno, espera também a primeira picada
@@ -51,17 +52,29 @@ const statusOf = sp => (S.moveFxOf(sp, 0) || []).find(e => S.FX_KINDS[e[0]]?.ico
   const mark = got.length; ws.send(JSON.stringify({ t: 'attack', m: 0, tid: wild.id }));
   await sleep(700);
   const back = got.slice(mark).find(m => m.t === 'hit' && m.src === w.id && m.tgt === wild.id);
+  // o abate pelo dano contínuo: com a picada em metade da vida (forçado aqui), o veneno derruba em duas; o jogador se afasta defendendo
+  S.FX_KINDS[st].dot = 0.5;
+  const away = got.filter(m => m.t === 'state').pop(), far = away && away.w.find(e => e[0] === wild.id);
+  ws.send(JSON.stringify({ t: 'pos', x: (far ? far[1] : wild.x) + 11, z: far ? far[2] : wild.z, y: wild.y, f: Math.PI, d: true }));
+  const t1 = Date.now();
+  while (Date.now() - t1 < 5000 && !died()) await sleep(100);
+  await sleep(300);
   const dots = since().filter(h => h.t === 'hit' && h.src === st && h.tgt === w.id);
   const masked = since().filter(m => m.t === 'state' && m.p.some(e => e[0] === w.id && e.length === 10 && e[9] === BIT));
-  const wildPlain = since().filter(m => m.t === 'state').every(m => m.w.every(e => e[0] !== wild.id || e.length === 5));
+  const states = got.filter(m => m.t === 'state');
+  // o invariante do estado: a máscara é sempre o último campo, e só existe quando há alguma condição (de jogadores e de selvagens)
+  const shaped = states.every(m => [...m.p, ...m.w].every(e => (e[0][0] === 'p' ? e.length === 9 : e.length === 5) || (e[e.length - 1] > 0 && e[e.length - 1] < 128)));
   const pushed = since().some(m => m.t === 'state' && m.w.some(e => e[0] === wild.id && Math.hypot(e[1] - x0, e[2] - z0) >= 1));
+  const final = got.filter(h => h.t === 'hit' && h.tgt === w.id).pop(), die = died();      // o último golpe recebido tem de ser a picada
   const check = (name, ok) => { console.log((ok ? 'ok  ' : 'FALHOU  ') + name); if (!ok) process.exitCode = 1; };
   check(`o golpe do selvagem traz o status do kit da linha (${S.moveOf(wild.sp, 0)}: fx=${JSON.stringify(poisoned && poisoned.fx)}, cx=${poisoned && poisoned.cx})`, !!(poisoned && poisoned.fx.includes(st) && poisoned.cx === BIT));
   check(`o estado do jogador leva a máscara como último campo (${w.id} com ${BIT})`, masked.length >= 1);
-  check('quem está sem condição nenhuma segue mandando o estado sem o campo extra', before && wildPlain);
+  check('no estado, a máscara é sempre o último campo e só existe quando há condição', before && shaped);
   check(S.FX_DOTS.includes(st) ? `o dano contínuo chega com a fonte (${st} em ${S.SPECIES[mine].name}: ${dots.length} picada${dots.length === 1 ? '' : 's'})` : `sem fogo nem veneno neste confronto (${st}): dano contínuo não exercitado`, !S.FX_DOTS.includes(st) || dots.length >= 1);
   check(`quem tem status leva a máscara nos próprios golpes (sx=${back && back.sx})`, !!(back && back.sx === BIT));
   check(back && back.push ? `o empurrão do golpe afasta o selvagem (${S.moveOf(mine, 0)}: ${back.push} m)` : 'o primeiro golpe do inicial não empurra: empurrão não exercitado', !back || !back.push || pushed);
+  check(`o dano contínuo derruba o jogador e o abate é de quem aplicou (último golpe: ${final && final.src}, die.by=${die && die.by}, selvagem ${wild.id})`,
+    !!(die && die.by === wild.id && final && final.src === st && final.hp === 0));
   console.log(process.exitCode ? '\nFALHOU' : '\ntudo certo');
   ws.close(); setTimeout(() => process.exit(process.exitCode || 0), 300);
 })().catch(e => { console.error(e); process.exit(1); });

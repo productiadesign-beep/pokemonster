@@ -851,11 +851,12 @@ function pushAway(src, tgt, dist, t) {
   tgt.pushUntil = t + 600;                                      // durante o empurrão o cliente manda a posição, mesmo dormindo ou congelado
   send(tgt.ws, { t: 'push', dx: r2(dx), dz: r2(dz), d: dist });
 }
-// Dano contínuo (queimadura, envenenamento), uma vez por segundo. O abate é de quem aplicou o status; se essa pessoa já saiu do jogo, é do ambiente.
+// Dano contínuo (queimadura, envenenamento), uma vez por segundo. O abate é de quem aplicou o status, jogador ou selvagem da mesma arena;
+// só quando esse alguém já saiu do jogo é que fica com o ambiente.
 const DOT_ENV = { burn: { id: 'burn', kind: 'env' }, poison: { id: 'poison', kind: 'env' } };
 function dotBite(tgt, t) {
   return (k, dmg, byId) => {
-    const by = players.get(byId) || DOT_ENV[k];
+    const by = players.get(byId) || wilds[tgt.arena].get(byId) || DOT_ENV[k];
     tgt.hp = Math.max(0, tgt.hp - dmg); tgt.lastHurt = t;
     const duel = tgt.duel, won = tgt.hp <= 0 && duel;         // em duelo ninguém cai: perde quem zera a vida (vence quem aplicou, se for o oponente)
     if (won) tgt.hp = 1;
