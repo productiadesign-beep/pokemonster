@@ -254,14 +254,14 @@ const flyP = t => { const T = 1.2, f = TAU * t / T, f2 = f + 0.3 * Math.sin(f); 
 const takeoffP = t => ({
   hipY: key(t, [[0, 0], [0.5, -0.5], [0.75, 0.35], [1.1, 0.2]]), hipPitch: key(t, [[0, 0], [0.5, 0.06], [0.8, -0.15]]),
   neck: i => [i <= 4 ? key(t, [[0, 0], [0.5, 0.08], [0.8, -0.03]]) : key(t, [[0, 0], [0.5, -0.08], [0.8, 0]]), 0, 0], jaw: 0.15,
-  tail: i => [key(t, [[0, 0], [0.5, 0.03], [0.8, -0.06]]), 0],
+  tail: () => [key(t, [[0, 0], [0.5, 0.03], [0.8, -0.06]]), 0],
   wing: { Front: { raise: key(t, [[0, 0], [0.5, 0.75], [0.8, -0.45], [1.1, 0.3]]), fold: key(t, [[0, 0.22], [0.4, 0]]), tip: key(t, [[0, 0], [0.5, -0.2], [0.75, 0.3]]) },
     Rear: { raise: key(t, [[0, 0], [0.55, 0.6], [0.85, -0.35], [1.15, 0.2]]), fold: key(t, [[0, 0.3], [0.4, 0]]) } },
   arm: { pitch: 0.1, elbow: -0.7, grip: 0.5 }, feet: { all: { toe: key(t, [[0.5, 0], [0.75, 0.5]]) } } });
 const landP = t => ({
   hipY: key(t, [[0, 0.3], [0.7, 0], [0.95, -0.4], [1.6, 0]]), hipPitch: key(t, [[0, -0.25], [0.7, -0.2], [1.0, 0.05], [1.6, 0]]),
   neck: i => [i <= 4 ? key(t, [[0, 0.06], [0.95, 0.1], [1.6, 0]]) : 0, 0, 0], jaw: 0.12,
-  tail: i => [key(t, [[0, -0.05], [0.95, 0.03], [1.6, 0]]), 0],
+  tail: () => [key(t, [[0, -0.05], [0.95, 0.03], [1.6, 0]]), 0],
   wing: { Front: { raise: key(t, [[0, 0.7], [0.7, 0.8], [1.0, 0.1], [1.6, 0]]), fold: key(t, [[1.0, 0], [1.6, 0.22]]), tip: key(t, [[0, -0.25], [1.0, 0.1], [1.6, 0]]) },
     Rear: { raise: key(t, [[0, 0.5], [0.75, 0.6], [1.05, 0.1], [1.6, 0]]), fold: key(t, [[1.0, 0], [1.6, 0.3]]) } },
   arm: { pitch: -0.2, elbow: -0.4, grip: 0.2 } });
@@ -280,7 +280,7 @@ const biteP = t => { const back = key(t, [[0, 0], [0.3, 1], [0.42, 0]]), lunge =
   arm: { pitch: -0.1 - 0.5 * lunge, elbow: -0.3 - 0.2 * lunge, grip: 0.3 + 0.4 * lunge } }; };
 const whipP = t => { const ant = tt => key(tt, [[0, 0], [0.35, 1], [0.55, 0]]), pulse = tt => key(tt, [[0.35, 0], [0.62, 1], [0.85, -0.35], [1.15, 0.1], [1.45, 0]]), body = key(t, [[0.35, 0], [0.7, 1], [1.0, 0.6], [1.5, 0]]); return {
   hipYaw: -0.18 * ant(t) + 0.32 * body, hipY: -0.1 * body, spineYaw: -0.1 * ant(t) + 0.12 * body,
-  neck: i => [0, 0.03 * ant(t) - 0.045 * body, 0], headYaw: -0.15 * body, jaw: 0.1 + 0.2 * body,
+  neck: () => [0, 0.03 * ant(t) - 0.045 * body, 0], headYaw: -0.15 * body, jaw: 0.1 + 0.2 * body,
   tail: i => { const d = t - i * 0.028; return [-0.05 * pulse(d) * (i >= 7 ? 1 : 0.2), (-0.1 * ant(d) + 0.2 * pulse(d)) * (0.6 + i / 12)]; },
   wing: { Front: { raise: 0.15 * body, fold: 0.22, L: { raise: 0.3 * body }, R: { raise: 0.05 * body } }, Rear: { raise: 0.2 * body, fold: 0.25 } }, arm: { pitch: -0.2, elbow: -0.4, grip: 0.4 } }; };
 const torrentP = t => { const prep = key(t, [[0, 0], [0.5, 1], [0.75, 0]]), fire = key(t, [[0.6, 0], [0.85, 1], [2.0, 1], [2.5, 0]]), vib = Math.sin(t * 45) * fire; return {
@@ -309,7 +309,7 @@ const recoverP = t => { const w = key(t, [[0, 0], [0.25, 1], [0.6, 0.9], [1.4, 0
   wing: { Front: { raise: -0.35 * w, fold: 0.22 - 0.1 * w, tip: -0.1 * w }, Rear: { raise: -0.28 * w, fold: 0.3 - 0.1 * w } }, arm: { pitch: -0.1 + 0.2 * w, elbow: -0.3, grip: 0.3 }, feet: { all: { x: 0.1 * w } } }; };
 const staggerP = t => { const k = key(t, [[0, 0], [0.1, 1], [0.3, 0.5], [0.6, 0]]); return {
   hipZ: -0.3 * k, hipX: 0.12 * k, hipRoll: 0.1 * k, chestPitch: -0.1 * k,
-  neck: i => [-0.07 * k, 0.05 * k, 0], headPitch: -0.2 * k, headRoll: 0.2 * k, jaw: 0.08 + 0.4 * k,
+  neck: () => [-0.07 * k, 0.05 * k, 0], headPitch: -0.2 * k, headRoll: 0.2 * k, jaw: 0.08 + 0.4 * k,
   tail: i => [0.05 * k, -0.1 * k * (i / 12)], wing: { Front: { raise: 0.3 * k, tip: 0.2 * k, fold: 0.22 }, Rear: { raise: 0.2 * k, fold: 0.3 } }, arm: { pitch: -0.1 - 0.4 * k, out: 0.3 * k, elbow: -0.3, grip: 0.3 - 0.4 * k } }; };
 const defeatP = t => { const rise = key(t, [[0, 0], [0.5, 1], [1.0, 0]]), fl = key(t, [[0.7, 0], [1.7, 1]]), fall = fl * fl * (2 - fl), nk = key(t, [[1.0, 0], [2.2, 1]]), bounce = 0.08 * Math.sin(Math.PI * key(t, [[1.6, 0], [2.1, 1]])); return {
   hipY: 0.1 * rise - 1.5 * fall + bounce, hipRoll: 0.2 * fall, hipX: 0.3 * fall, chestPitch: 0.1 * fall, spineRoll: 0.08 * fall,
@@ -318,7 +318,7 @@ const defeatP = t => { const rise = key(t, [[0, 0], [0.5, 1], [1.0, 0]]), fl = k
   wing: { Front: { raise: 0.3 * rise - 0.95 * fall, fold: 0.22 * (1 - fall) + 0.1 * fall, tip: -0.25 * fall }, Rear: { raise: 0.2 * rise - 0.8 * fall, fold: 0.3 * (1 - fall) + 0.12 * fall, tip: -0.2 * fall } },
   arm: { pitch: -0.1 + 0.5 * fall, out: 0.4 * fall, elbow: -0.3 + 0.2 * fall, grip: 0.3 }, feet: { all: { x: 0.35 * fall, splay: 0.8 * fall } } }; };
 
-const IDLE0 = applyPose(idleP(0)), FLY0 = applyPose(flyP(0));
+const IDLE0 = applyPose(idleP(0));
 const shot = (fn, T, tin = 0.15, tout = 0.3) => t => blend(IDLE0, applyPose(fn(t)), Math.min(sm(t / tin), tout ? sm((T - t) / tout) : 1));   // ação única: sai do parado e volta a ele
 const CLIPS = [
   ['Idle_Breathing', 4, t => applyPose(idleP(t))],

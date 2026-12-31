@@ -55,7 +55,7 @@ const server = http.createServer((req, res) => {
   }
   if (p === '/cadastro') p = '/cadastro.html';
   if (p.startsWith('/api/import/')) return importApi(req, res, p, new URL(req.url, 'http://x').searchParams);
-  const ok = ['/index.html', '/cadastro.html', '/importar.html', '/shared.js', '/library.js', '/library.imported.js', '/evolutions.js', '/creature-loader.js'].includes(p) || (/^\/assets\/[\w.\/-]+$/.test(p) && !p.includes('..'));
+  const ok = ['/index.html', '/cadastro.html', '/importar.html', '/shared.js', '/library.js', '/library.imported.js', '/evolutions.js', '/creature-loader.js'].includes(p) || (/^\/assets\/[\w./-]+$/.test(p) && !p.includes('..'));
   const file = path.join(ROOT, p);
   if (!ok || !file.startsWith(ROOT)) { res.writeHead(404); return res.end('não encontrado'); }
   // O navegador sempre pergunta se o arquivo mudou (no-cache), mas a resposta é "304, use o que você já tem" enquanto o arquivo

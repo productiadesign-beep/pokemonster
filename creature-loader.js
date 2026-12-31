@@ -31,7 +31,7 @@ export function createCreatureLoader({ THREE, GLTFLoader, SkeletonUtils, records
       const w = t.image.width, h = t.image.height, k = maxTexture / Math.max(w, h);
       if (!(k < 1) || typeof document === 'undefined') continue;
       const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w * k)); c.height = Math.max(1, Math.round(h * k));
-      try { c.getContext('2d').drawImage(t.image, 0, 0, c.width, c.height); t.image.close?.(); t.image = c; t.needsUpdate = true; n++; } catch {}
+      try { c.getContext('2d').drawImage(t.image, 0, 0, c.width, c.height); t.image.close?.(); t.image = c; t.needsUpdate = true; n++; } catch { /* não deu para reduzir esta textura: ela segue como veio */ }
     } });
     return n;
   }

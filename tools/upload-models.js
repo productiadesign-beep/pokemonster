@@ -3,7 +3,7 @@
 // Lê SUPABASE_URL e SUPABASE_SECRET_KEY do .env.local. Substitui o arquivo que já existir no bucket.
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..'), env = {};
-try { for (const l of fs.readFileSync(path.join(ROOT, '.env.local'), 'utf8').split(/\r?\n/)) { const m = l.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/); if (m && m[2]) env[m[1]] = m[2]; } } catch {}
+try { for (const l of fs.readFileSync(path.join(ROOT, '.env.local'), 'utf8').split(/\r?\n/)) { const m = l.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/); if (m && m[2]) env[m[1]] = m[2]; } } catch { /* sem .env.local: valem só as variáveis do ambiente */ }
 const URL_ = (process.env.SUPABASE_URL || env.SUPABASE_URL || '').replace(/\/+$/, ''), KEY = process.env.SUPABASE_SECRET_KEY || env.SUPABASE_SECRET_KEY || '';
 if (!URL_ || !KEY) { console.error('Faltam SUPABASE_URL e SUPABASE_SECRET_KEY no .env.local'); process.exit(1); }
 const MIME = { '.glb': 'model/gltf-binary', '.gltf': 'model/gltf+json', '.bin': 'application/octet-stream', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.js': 'text/javascript', '.json': 'application/json' };

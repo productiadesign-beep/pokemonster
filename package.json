@@ -6,7 +6,7 @@
   "scripts": {
     "test": "node --test",
     "start": "node server.js",
-    "lint": "eslint . --max-warnings 40",
+    "lint": "eslint . --max-warnings 19",
     "check:syntax": "node tools/check-syntax.js",
     "check:secrets": "node tools/check-secrets.js",
     "coverage": "node --test --disable-warning=ExperimentalWarning --experimental-test-coverage --test-coverage-exclude=library.imported.js --test-coverage-exclude=evolutions.js --test-coverage-lines=85",

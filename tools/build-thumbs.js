@@ -18,10 +18,10 @@ const browser = process.env.BROWSER || ['C:/Program Files (x86)/Microsoft/Edge/A
   const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'feralis-thumbs-'));
   const srv = spawn(process.execPath, ['server.js'], { cwd: ROOT, env: { ...process.env, PORT: String(PORT), AUTH_REQUIRED: '0', SUPABASE_SECRET_KEY: '', SUPABASE_SERVICE_ROLE_KEY: '' }, stdio: 'ignore' });
   const br = spawn(browser, ['--headless=new', '--user-data-dir=' + prof, '--enable-unsafe-swiftshader', '--window-size=800,600', '--remote-debugging-port=' + DBG, 'about:blank'], { stdio: 'ignore' });
-  const stop = () => { try { srv.kill(); } catch {} try { br.kill(); } catch {} };
+  const stop = () => { try { srv.kill(); } catch { /* já tinha saído */ } try { br.kill(); } catch { /* já tinha saído */ } };
   try {
-    for (let i = 0; i < 60; i++) { try { if ((await fetch(`http://localhost:${PORT}/`)).ok) break; } catch {} await sleep(500); }
-    let tabs; for (let i = 0; i < 60; i++) { try { tabs = await (await fetch(`http://127.0.0.1:${DBG}/json`)).json(); if (tabs.some(t => t.type === 'page')) break; } catch {} await sleep(500); }
+    for (let i = 0; i < 60; i++) { try { if ((await fetch(`http://localhost:${PORT}/`)).ok) break; } catch { /* o servidor ainda não responde: tenta de novo */ } await sleep(500); }
+    let tabs; for (let i = 0; i < 60; i++) { try { tabs = await (await fetch(`http://127.0.0.1:${DBG}/json`)).json(); if (tabs.some(t => t.type === 'page')) break; } catch { /* o navegador ainda não abriu a porta de depuração */ } await sleep(500); }
     const ws = new WebSocket(tabs.find(t => t.type === 'page').webSocketDebuggerUrl); await new Promise(r => ws.on('open', r));
     let n = 0; const pend = new Map();
     ws.on('message', d => { const m = JSON.parse(d); if (m.id && pend.has(m.id)) { pend.get(m.id)(m.result || m.error); pend.delete(m.id); } });
@@ -38,5 +38,5 @@ const browser = process.env.BROWSER || ['C:/Program Files (x86)/Microsoft/Edge/A
     }
     console.log(`pronto: ${done - bad.length} geradas${bad.length ? `, ${bad.length} falharam: ${bad.join(', ')}` : ''}`);
     await send('Browser.close').catch(() => {});
-  } finally { stop(); await sleep(500); try { fs.rmSync(prof, { recursive: true, force: true }); } catch {} }
+  } finally { stop(); await sleep(500); try { fs.rmSync(prof, { recursive: true, force: true }); } catch { /* perfil temporário: fica para o sistema apagar */ } }
 })().catch(e => { console.error(e.message); process.exit(1); });
