@@ -57,6 +57,13 @@
   #fallen h3 { margin: 0 0 4px; font-size: 19px; } #fallen p { margin: 0 0 12px; font-size: 13px; opacity: .85; }
   #fallen .opts { display: flex; gap: 10px; } #fallen button { all: unset; flex: 1; box-sizing: border-box; cursor: pointer; padding: 11px 8px; border-radius: 10px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.35); font-size: 14px; font-weight: 700; line-height: 1.3; }
   #fallen button small { display: block; font-weight: 400; font-size: 11.5px; opacity: .9; margin-top: 3px; } #fallen button:hover, #fallen button:focus-visible { background: rgba(255,255,255,.22); border-color: #fff; }
+  /* carta da repetida: capturou a forma rara de uma espécie que já tem na forma comum. O jogo continua por baixo; sem resposta, o servidor decide */
+  #dup { position: fixed; inset: 0; z-index: 29; display: none; place-items: center; background: rgba(8,10,16,.55); color: #fff; pointer-events: none; } #dup.show { display: grid; }      /* só a carta recebe o toque: em volta, o jogo segue (quem está sob um selvagem agressivo continua podendo reagir) */
+  #dup > div { pointer-events: auto; box-sizing: border-box; width: min(460px, calc(100vw - 24px)); padding: 16px 18px; text-align: center; background: rgba(18,22,30,.96); border: 1px solid #ffd84d; border-radius: 14px; box-shadow: 0 14px 40px rgba(0,0,0,.6), 0 0 36px rgba(255,216,77,.22); }
+  #dup h3 { margin: 0 0 4px; font-size: 19px; color: #ffd84d; } #dup p { margin: 0 0 8px; font-size: 13px; opacity: .9; } #dup p.sec { font-size: 12px; opacity: .7; }
+  #dup .opts { display: flex; gap: 10px; margin-top: 10px; } #dup button { all: unset; flex: 1; box-sizing: border-box; cursor: pointer; padding: 11px 8px; border-radius: 10px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.35); font-size: 14px; font-weight: 700; line-height: 1.3; }
+  #dup button small { display: block; font-weight: 400; font-size: 11.5px; opacity: .9; margin-top: 3px; } #dup #dupSwap { background: #5a4a1c; border-color: #ffd84d; color: #ffe9a0; }
+  #dup button:hover, #dup button:focus-visible { background: rgba(255,255,255,.22); border-color: #fff; }
   #fallHere small { color: #ffb0a4; } #fallBase { border-color: #7fe0a0; } #fallBase small { color: #a8f0c0; }
   #onb { position: fixed; inset: 0; z-index: 30; display: none; place-items: center; background: rgba(8,14,24,.72); color: #fff; }
   #onb.show { display: grid; }
@@ -538,10 +545,11 @@
   .tchip.ink { color: #1a2028; text-shadow: none; }
   .tchip.plain { background: rgba(255,255,255,.16); font-weight: 500; text-transform: none; letter-spacing: 0; }
   #dexacts { display: grid; gap: 8px; } #dexacts[hidden] { display: none; }
-  #dexuse, #dexdet { font: inherit; cursor: pointer; border-radius: 10px; padding: 11px 14px; border: 2px solid transparent; color: #fff; }
+  #dexuse, #dexdet, #dexrare { font: inherit; cursor: pointer; border-radius: 10px; padding: 11px 14px; border: 2px solid transparent; color: #fff; }
   #dexuse { background: #ffd84d; color: #1a1408; font-weight: 700; font-size: 16px; box-shadow: 0 8px 20px rgba(0,0,0,.35); } #dexuse:disabled { background: rgba(255,255,255,.16); color: #fff; font-weight: 500; cursor: default; box-shadow: none; }
   #dexdet { background: rgba(10,14,19,.6); border-color: rgba(255,255,255,.2); font-size: 13.5px; padding: 8px 14px; } #dexdet[hidden] { display: none; }
-  #dexuse:not(:disabled):hover, #dexuse:focus-visible, #dexdet:hover, #dexdet:focus-visible { border-color: #fff; }
+  #dexrare { background: rgba(90,74,28,.75); border-color: #ffd84d; color: #ffe9a0; font-weight: 700; font-size: 13.5px; padding: 8px 14px; } #dexrare[hidden] { display: none; }      // forma rara registrada: vê o modelo na cor dela
+  #dexuse:not(:disabled):hover, #dexuse:focus-visible, #dexdet:hover, #dexdet:focus-visible, #dexrare:hover, #dexrare:focus-visible { border-color: #fff; }
   #dexmore { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 22px; font-size: 13px; } #dexmore[hidden] { display: none; }
   #dexmore h3 { margin: 8px 0 4px; font-size: 12px; text-transform: uppercase; letter-spacing: 1px; opacity: .7; }
   #dexmain { display: grid; grid-template-rows: auto 1fr auto; min-height: 0; min-width: 0; }
@@ -560,6 +568,8 @@
   .dcard .dth { position: relative; width: 100%; aspect-ratio: 1; flex: none; } .dcard img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; display: block; }
   .dcard.no { background: #1b2530; } .dcard.no img { filter: brightness(0) opacity(.6); } .dcard.no b { opacity: .6; }
   .dcard > div:not(.dth) { display: flex; justify-content: center; gap: 3px; max-width: 100%; overflow: hidden; min-height: 15px; flex: none; } .dcard small { flex: none; }
+  .dcard b i.rare { font-style: normal; color: #ffd84d; margin-right: 3px; text-shadow: 0 0 8px rgba(255,216,77,.85); } .dcard small i.rare { font-style: normal; color: #ffd84d; }      /* forma rara registrada no Bestiário */
+  .rare-star { font-style: normal; color: #ffd84d; margin-right: 3px; text-shadow: 0 0 8px rgba(255,216,77,.85); }      /* estrela da forma rara fora do Bestiário (mercado) */
   .dcard b { font-size: 14px; line-height: 1.3; min-height: 1.3em; flex: none; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .dcard small { font-size: 11.5px; opacity: .75; }
   .dcard.use small { color: #7df08a; opacity: 1; font-weight: 600; } .dcard .tchip { font-size: 9.5px; padding: 0 6px; margin: 0; white-space: nowrap; flex: none; }
   #dexnav { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 18px 12px; font-size: 13px; }
@@ -581,7 +591,9 @@
   .tag { position: fixed; left: 0; top: 0; color: #fff; font-size: 12px; text-align: center; white-space: nowrap; pointer-events: none; text-shadow: 0 1px 2px #000; will-change: transform; }
   .tag .bar { height: 5px; width: 64px; margin: 2px auto 0; background: rgba(0,0,0,.45); }
   .tag.wild .bar i { background: #ff7a5c; } .tag.fierce span { color: #ff8a7a; font-weight: 700; }      /* selvagem agressivo: ataca sem ser provocado */
+  .tag.rare span { color: #ffd84d; font-weight: 700; text-shadow: 0 0 8px rgba(255,216,77,.8), 0 1px 2px #000; }      /* forma rara: nome dourado, com a estrela */
   .tag.player span { color: #bfe6ff; font-weight: 600; }
+  .tag.player.rare span { color: #ffd84d; }
   .tag.me { display: none; }
   .dmg { position: fixed; left: 0; top: 0; font-weight: 800; font-size: 20px; color: #fff; text-shadow: 0 2px 3px #000; pointer-events: none; animation: rise .9s ease-out forwards; }
   .dmg.strong { color: #ffd84d; font-size: 25px; } .dmg.weak { color: #b9c4cc; font-size: 16px; } .dmg.mine { color: #ff6b6b; }
@@ -759,6 +771,8 @@
 </div>
 <div id="fallen" role="dialog" aria-label="Você foi derrotado"><div><h3>Você foi derrotado</h3><p>Escolha onde retornar. Em <b id="fallSecs">8</b> s você volta para a base.</p>
   <div class="opts"><button id="fallHere">Retornar aqui<small id="fallCost"></small></button><button id="fallBase">Retornar na base<small>Não gasta XP · perto de onde sua criatura nasceu</small></button></div></div></div>
+<div id="dup" role="dialog" aria-modal="true" aria-labelledby="dupHead" aria-describedby="dupText" tabindex="-1"><div><h3 id="dupHead">★ Forma rara</h3><p id="dupText"></p><p class="sec">Em <b id="dupSecs">15</b> s fica a de nível maior.</p>
+  <div class="opts"><button id="dupSwap">Trocar<small id="dupSwapSub"></small></button><button id="dupKeep">Ficar com a minha<small id="dupKeepSub"></small></button></div></div></div>
 <div id="chat" aria-label="Mercado"><div id="chatlog" role="log" aria-live="polite"></div><div id="chatrow"><button id="chatbtn" title="Abrir negociação">＋ Abrir negociação</button><button id="stmine" title="Abrir a minha lojinha" aria-label="Minha lojinha">🛒 Minha lojinha</button></div></div>
 <div id="mkt" role="dialog" aria-label="Abrir negociação">
   <div class="mkbar"><b>Abrir negociação</b><button id="mktclose" title="Fechar">✕</button></div>
@@ -845,7 +859,7 @@
   <div id="dexhero">
     <div id="dexpv"><canvas id="dexcanvas" width="480" height="480"></canvas></div>
     <div id="dextext"></div>
-    <div id="dexacts"><button id="dexuse"></button><button id="dexdet">Mais detalhes</button></div>
+    <div id="dexacts"><button id="dexuse"></button><button id="dexrare" aria-pressed="false"></button><button id="dexdet">Mais detalhes</button></div>
     <div id="dexmore" hidden></div>
   </div>
   <div id="dexmain">
@@ -2335,12 +2349,12 @@ try {
   ({ MeshoptDecoder: meshoptDecoder } = await import('three/addons/libs/meshopt_decoder.module.js'));
 } catch (e) { console.warn('Decodificadores Draco/Meshopt indisponíveis', e); }
 const creatures = createCreatureLoader({ THREE, GLTFLoader, SkeletonUtils, records: S.RECORDS, dracoLoader, meshoptDecoder, flies: id => S.flies(S.habitatOf(id)) });
-const makeInstance = id => creatures.makeInstance(id);
+const makeInstance = (id, shiny) => creatures.makeInstance(id, { shiny });
 const warnedModel = new Set();
-function modelFailed(id, e) {                             // falha de carregamento: avisa o jogador uma vez e usa o marcador
+function modelFailed(id, e, shiny = false) {               // falha de carregamento: avisa o jogador uma vez e usa o marcador (que também sabe se é a forma rara)
   console.error(e);
   if (!warnedModel.has(id)) { warnedModel.add(id); log(`Modelo 3D de ${S.RECORDS[id]?.name || id} não carregou (${e.message}). Exibindo um marcador no lugar.`); }
-  return creatures.makePlaceholder(id);
+  return creatures.makePlaceholder(id, { shiny });
 }
 function releaseModels() {                                // descarta moldes que ninguém mais usa
   const keep = new Set([...ents.values()].map(e => e.species));
@@ -2772,6 +2786,7 @@ function fxArea(e, type, R) {
 // evolução: a forma antiga brilha e encolhe, coluna de luz, e a forma nova surge maior
 const EAT_FX = { c: [0xffd84d, 0xffffff, 0x9be35a], shape: 'sphere', g: -4 };
 const EVO = { c: [0xffffff, 0xfff2a8, 0xa8f0ff], shape: 'sphere', g: 0 };
+const RARE_SPARK = { c: [0xffd84d, 0xfff2a8, 0xffffff], shape: 'shard', g: 0 };      // fagulhas da forma rara: caem devagar, sem peso
 const DIRT = { c: [0x8a6a45, 0x6b5236, 0x5a4630], shape: 'rock', g: -12 }, BUBBLE = { c: [0xdff6ff, 0xffffff], shape: 'sphere', g: 1.5 };
 // Solo escavável: quem entra ou sai da terra deixa um buraco com um monte de terra em volta, que some depois de um tempo.
 const holeGeo = new THREE.CircleGeometry(0.9, 14).rotateX(-Math.PI / 2), moundGeo = new THREE.TorusGeometry(0.98, 0.3, 5, 12).rotateX(Math.PI / 2);
@@ -2792,7 +2807,7 @@ function updateHoles(dt) {
 function evolveFx(e, sp) {
   const old = e.inst;
   e.species = sp; e.refresh(); e.evolving = true;
-  const tok = ++e.tok, ready = makeInstance(sp);
+  const tok = ++e.tok, ready = makeInstance(sp, e.shiny);      // a forma rara acompanha a evolução
   addTimed(1.3, k => {                                   // fase 1: carregando a evolução
     if (old) old.root.scale.setScalar(1 + Math.sin(k * 40) * 0.08 * (1 - k) - k * 0.35);
     for (let i = 0; i < 4; i++) {
@@ -2802,8 +2817,8 @@ function evolveFx(e, sp) {
   }, async () => {
     let inst; try { inst = await ready; } catch (err) { console.error(err); e.evolving = false; return; }
     e.evolving = false;
-    if (tok !== e.tok || e.gone) return;
-    if (e.inst) e.group.remove(e.inst.root);
+    if (tok !== e.tok || e.gone) { creatures.disposeInstance(inst); return; }
+    if (e.inst) creatures.disposeInstance(e.inst);          // o modelo que sai libera o que tem próprio (a forma rara tem material próprio)
     e.inst = inst; e.group.add(inst.root); e.spawnT = 0;
     if (e.dead) playOnce(inst, 'death', true);
     for (let i = 0; i < 3; i++) setTimeout(() => burst(e.x, e.y, e.z, EVO.c[i], 3 + i * 1.6), i * 160);
@@ -3021,7 +3036,7 @@ function hideMoveTip() { mvtip.style.display = 'none'; }
 class Ent {
   constructor(d, kind) {
     Object.assign(this, { id: d.id, kind, name: d.name || '', x: d.x, z: d.z, f: d.f || 0, hp: d.hp, maxHp: d.maxHp,
-      level: d.level, dead: !!d.dead, fierce: !!d.fz, legend: !!d.lg, def: false, speed: 0, air: false, species: null, inst: null, tok: 0, spawnT: 9, deadT: 0, gone: false, cx: d.cx || 0 });
+      level: d.level, dead: !!d.dead, fierce: !!d.fz, legend: !!d.lg, shiny: !!d.sh, chimed: false, def: false, speed: 0, air: false, species: null, inst: null, tok: 0, spawnT: 9, deadT: 0, gone: false, cx: d.cx || 0 });
     this.y = d.y ?? groundY(d.x, d.z); this.bf = entBuffs(d.bf);
     this.tx = this.x; this.tz = this.z; this.ty = this.y; this.tf = this.f;
     this.group = new THREE.Group(); scene.add(this.group);
@@ -3041,7 +3056,8 @@ class Ent {
     return st >= 2 ? 'Raro' : st === 1 ? 'Incomum' : 'Comum';
   }
   refresh() {
-    this.tag.firstChild.textContent = `${this.fierce ? '⚠ ' : ''}${this.label}${this.kind === 'wild' ? ' - ' + this.rarity + ' - Nv.' + this.level : '  Nv.' + this.level}`; this.tag.classList.toggle('fierce', !!this.fierce);
+    this.tag.firstChild.textContent = `${this.shiny ? '★ ' : ''}${this.fierce ? '⚠ ' : ''}${this.label}${this.kind === 'wild' ? ' - ' + this.rarity + ' - Nv.' + this.level : '  Nv.' + this.level}`;
+    this.tag.classList.toggle('fierce', !!this.fierce); this.tag.classList.toggle('rare', !!this.shiny);
     this.tag.querySelector('i').style.width = Math.max(0, this.hp / this.maxHp * 100) + '%';
     if (this === me) refreshCard();
   }
@@ -3058,17 +3074,21 @@ class Ent {
     this.cxTagLast = this.cx;
     this.tag.lastChild.innerHTML = cxIcons(this.cx);
   }
-  async setSpecies(sp, fx) {
-    if (this.species === sp) return;
-    this.species = sp; this.refresh();
+  // A forma rara (shiny) é outro modelo, com material próprio: entra na comparação, senão um selvagem que renasce raro na mesma
+  // espécie ficaria com o modelo comum até sair de cena.
+  async setSpecies(sp, fx, shiny = this.shiny) {
+    shiny = !!shiny;
+    if (this.species === sp && this.shiny === shiny) return;
+    this.species = sp; this.shiny = shiny; this.chimed = false; this.refresh();
     const tok = ++this.tok;
-    let inst; try { inst = await makeInstance(sp); } catch (e) { inst = modelFailed(sp, e); }
-    if (tok !== this.tok || this.gone) return;
+    let inst; try { inst = await makeInstance(sp, shiny); } catch (e) { inst = modelFailed(sp, e, shiny); }
+    if (tok !== this.tok || this.gone) { creatures.disposeInstance(inst); return; }
     creatures.disposeInstance(this.inst);
     this.inst = inst; this.group.add(inst.root);
     if (this.dead) playOnce(inst, 'death', true);
     if (fx) { this.spawnT = 0; burst(this.x, this.y, this.z); }
   }
+  setRare(on) { on = !!on; if (on !== this.shiny) this.setSpecies(this.species, true, on); }      // a criatura virou forma rara (ou deixou de ser): o modelo acompanha
   update(dt, t) {
     if (this.kind !== 'me') {
       const k = 1 - Math.exp(-dt * 10), ox = this.x, oz = this.z;
@@ -3103,6 +3123,10 @@ class Ent {
       const spc = S.SPECIES[this.species], clamp01 = v => Math.max(0, Math.min(1, v));
       const big = spc ? Math.max(clamp01((spc.h - 1.2) / 0.6), clamp01(((spc.kg || 0) - 30) / 70)) : 0, stretch = flying ? clamp01((this.speed - 2) / 9) : 0;
       inst.proc.big = big; inst.proc.stretch = stretch;
+      if (this.shiny && !this.dead && Math.random() < dt * 1.5) {                        // forma rara: fagulhas de vez em quando, em volta do corpo
+        const h = S.SPECIES[this.species].h;
+        for (let i = 0, n = 2 + (Math.random() * 3 | 0); i < n; i++) { const a = rnd(0, 6.283), r = inst.fit * rnd(0.25, 0.6); part(RARE_SPARK, this.x + Math.cos(a) * r, this.y + rnd(0.1, 1) * h, this.z + Math.sin(a) * r, rnd(-0.4, 0.4), rnd(0.6, 1.8), rnd(-0.4, 0.4), rnd(0.7, 1.3), 0.5); }
+      }
       if (!(inst.lock > 0)) {
         const running = this.running = this.speed > (this.running ? 5.2 : 6.4);      // com folga: na fronteira a animação não fica alternando entre andar e correr
         // voando não há passada: pernas e braços ficam parados e o corpo se inclina (modelos com clipe próprio de voo seguem com ele)
@@ -3152,6 +3176,7 @@ class Ent {
         ? toScreen(this.x, this.y + S.SPECIES[this.species].h + 0.9, this.z) : null;
       this.tag.style.display = s ? '' : 'none';
       if (s) this.tag.style.transform = `translate(${s[0]}px, ${s[1]}px) translate(-50%, -100%)`;
+      if (s && this.shiny && !this.chimed && !this.dead) { this.chimed = true; rareSeen(this); }      // a forma rara entrou no campo de visão: o toque próprio e o aviso
     }
   }
   endCap() { if (this.cap) { this.group.remove(this.cap.c); this.cap = null; } }
@@ -3164,6 +3189,11 @@ class Ent {
   }
   dispose() { this.gone = true; creatures.disposeInstance(this.inst); scene.remove(this.group); this.tag.remove(); ents.delete(this.id); }
 }
+// ---------- formas raras ----------
+// Uma forma rara entrou no campo de visão: o toque próprio (sintetizado por enquanto) e uma linha no registro, para quem está com o som baixo.
+function rareSeen(e) { shinyChime(); log(`★ Uma forma rara de ${e.label} está por perto!`); }
+// A criatura em campo virou a forma rara (ou deixou de ser): o modelo acompanha o registro do acervo.
+function syncRare() { if (me && me.species) me.setRare(!!(my.mons[myBase] && my.mons[myBase].sh)); }
 
 // ---------- cartão do jogador ----------
 const my = { xp: 0, need: 15, mons: {}, dex: {}, lives: S.MAX_LIVES, group: [], duel: null };
@@ -3331,6 +3361,24 @@ const sendMsg = m => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(m))
 const nameOf = id => { if (id === 'lava') return 'A lava'; if (id === 'air') return 'A falta de ar'; if (id === 'burn') return 'A queimadura'; if (id === 'poison') return 'O veneno'; const e = ents.get(id); return e ? (e === me ? 'Você' : e.label) : '?'; };
 let fallT = 0;
 const closeFall = () => { clearInterval(fallT); $('fallen').classList.remove('show'); };
+// Carta da repetida: capturou a forma rara de uma espécie que já tem na forma comum. Quem decide é o servidor: ele espera S.SHINY.wait e,
+// sem resposta, fica com a de nível maior; a contagem aqui é só para o jogador ver o tempo correr. "Trocar" põe a rara no acervo no nível
+// em que foi capturada (a criatura em campo só muda de forma); "Ficar com a minha" deixa tudo como está e rende as moedas de consolação.
+let dupT = null;
+function showDup(m) {
+  const sp = S.SPECIES[m.sp], use = !!m.use, left = Math.max(1, Math.round((m.ms || S.SHINY.wait) / 1000));
+  $('dupHead').textContent = `★ Forma rara de ${sp.name}`;
+  $('dupText').innerHTML = use ? `Você está com <b>${escH(sp.name)}</b> em campo, no nível ${m.have}. A forma rara capturada é nível ${m.got}.`
+                               : `Você já tem <b>${escH(sp.name)}</b> no nível ${m.have}. A forma rara capturada é nível ${m.got}.`;
+  $('dupSwapSub').textContent = use ? 'A sua criatura vira a forma rara · mantém nível e joias' : 'A rara entra, a comum sai do acervo';
+  $('dupKeepSub').textContent = `Fica a sua · ${m.coins} moedas de consolação`;
+  $('dupSecs').textContent = left;
+  $('dup').classList.add('show'); $('dup').focus();          // o foco vai para a carta, não para um botão: Enter ou Espaço não respondem nada sem o jogador querer
+  clearInterval(dupT); let n = left;
+  dupT = setInterval(() => { if (--n <= 0) return closeDup(); $('dupSecs').textContent = n; }, 1000);
+}
+const closeDup = () => { clearInterval(dupT); dupT = null; $('dup').classList.remove('show'); };
+for (const [id, swap] of [['dupSwap', true], ['dupKeep', false]]) $(id).addEventListener('click', () => { if (!dupT) return; closeDup(); sendMsg({ t: 'dup', swap }); });
 for (const [id, here] of [['fallHere', true], ['fallBase', false]]) $(id).addEventListener('click', () => { sendMsg({ t: 'return', here }); closeFall(); });
 const handlers = {
   pfx(m) { const e = ents.get(m.id); if (e) fxPotion(e, POT_FX[m.stat] || POT_FX.hp); },      // outro jogador tomou uma poção de vida ou de energia
@@ -3343,7 +3391,7 @@ const handlers = {
       if (p.id === m.id) me = e;
     }
     my.coins = m.coins | 0; $('baufoot').textContent = '🪙 ' + my.coins; my.items = m.items || {}; my.bar = m.bar || []; my.buffId = m.buffId || {}; setBuffs(m.buffs, m.buffsOff); renderBar(); setStalls(m.stalls); setMarket(m.market);
-    my.xp = m.xp; my.need = m.need; my.mons = m.mons || {}; myBase = m.base || myBase; rememberLast(myBase); my.dex = m.dex || {};
+    my.xp = m.xp; my.need = m.need; my.mons = m.mons || {}; myBase = m.base || myBase; rememberLast(myBase); my.dex = m.dex || {}; my.dexSh = m.dexSh || {};
     state.x = me.x; state.z = me.z; state.y = me.y; state.facing = me.f;
     joined = true; endPromo(); closeHome(); refreshArenaHud(); maybeOnboard(); showEvents(m.events);
     me.refresh(); refreshOnline(); refreshCondHud(); markRoster(); renderGems();
@@ -3351,15 +3399,23 @@ const handlers = {
     arenaHint();
   },
   mons(m) {
-    my.mons = m.mons || {}; markRoster(); renderGems();
+    my.mons = m.mons || {}; markRoster(); renderGems(); syncRare();
     if (!m.got) return;
     const n = S.SPECIES[m.got].name;
-    log(m.isNew ? `${n} foi para o seu acervo! Clique no nome da criatura para usá-lo.` : m.better ? `Você já tinha um ${n}; ficou com este, de nível maior.` : `Você já tinha um ${n} igual ou melhor.`);
+    log(m.rare ? `Você já tinha a forma rara de ${n}; ela fica no acervo.` : my.mons[m.got] && my.mons[m.got].sh ? `★ Forma rara de ${n} foi para o seu acervo! Clique no nome da criatura para usá-la.`
+      : m.isNew ? `${n} foi para o seu acervo! Clique no nome da criatura para usá-lo.` : m.better ? `Você já tinha um ${n}; ficou com este, de nível maior.` : `Você já tinha um ${n} igual ou melhor.`);
   },
-  dex(m) {                                                // o Bestiário inteiro (ao entrar) ou só a espécie que mudou
-    if (m.dex) my.dex = m.dex; else if (m.sp) (my.dex = my.dex || {})[m.sp] = m.st;
-    if (m.sp) log(`Bestiário: ${S.SPECIES[m.sp].name} ${m.st === 2 ? 'registrado por completo' : 'avistado pela primeira vez'}`);
+  dex(m) {                                                // o Bestiário inteiro (ao entrar) ou só a espécie que mudou; sh: a forma rara foi registrada
+    if (m.dex) { my.dex = m.dex; my.dexSh = m.dexSh || {}; } else if (m.sp) (my.dex = my.dex || {})[m.sp] = m.st;
+    if (m.sh) (my.dexSh = my.dexSh || {})[m.sp] = 1;
+    if (m.sp) log(m.sh ? `Bestiário: ★ forma rara de ${S.SPECIES[m.sp].name} registrada!` : `Bestiário: ${S.SPECIES[m.sp].name} ${m.st === 2 ? 'registrado por completo' : 'avistado pela primeira vez'}`);
     if (dexOpen) renderDex();
+  },
+  dup(m) { showDup(m); },                                 // carta da repetida: capturou a forma rara de uma espécie que já tem na forma comum
+  dupend(m) {                                             // o servidor decidiu (resposta ou tempo esgotado)
+    closeDup();
+    if (m.swap || !(m.coins > 0)) return;
+    my.coins = m.total | 0; $('baufoot').textContent = '🪙 ' + my.coins; log(`+${m.coins} moedas de consolação pela forma rara`); sfx('eat');
   },
   capstart(m) {
     const e = ents.get(m.tgt); if (!e || e.cap) return;
@@ -3370,11 +3426,11 @@ const handlers = {
   capend(m) {
     const e = ents.get(m.tgt); if (!e) return;
     e.endCap();
-    const n = S.SPECIES[m.sp].name, mine = m.by === me?.id;
+    const n = S.SPECIES[m.sp].name, mine = m.by === me?.id, what = e.shiny ? `uma forma rara de ${n}` : n;
     if (m.ok) {
-      splash(CAP, e.x, e.y + 1, e.z, 45, 6, 1.3); burst(e.x, e.y, e.z, 0x5ff0e0, 4);
+      splash(CAP, e.x, e.y + 1, e.z, 45, 6, 1.3); burst(e.x, e.y, e.z, e.shiny ? 0xffd84d : 0x5ff0e0, 4);
       e.dead = true; e.deadT = 9; e.hp = 0; e.setCx(0);
-      if (mine) banner(`Você capturou ${n}!`); else log(`${nameOf(m.by)} capturou ${n}`);
+      if (mine) banner(e.shiny ? `★ Você capturou ${what}!` : `Você capturou ${n}!`); else log(`${nameOf(m.by)} capturou ${what}`);
     } else {
       burst(e.x, e.y, e.z, 0xff5a5a, 2.5); e.spawnT = 0;
       if (mine) log(`${n} escapou do cristal! Enfraqueça-o para aumentar a chance.`);
@@ -3555,7 +3611,7 @@ const handlers = {
   },
   mstate(m) {                                             // o meu lado do mercado mudou (anunciei, cancelei, vendi ou comprei): Baú, carteira e acervo ficam como o servidor diz
     mk.wait = m.wait | 0; mk.at = performance.now(); mk.mine = m.mine || null;
-    my.items = m.items || {}; my.coins = m.coins | 0; my.mons = m.mons || {}; my.dex = m.dex || my.dex; $('baufoot').textContent = '🪙 ' + my.coins;
+    my.items = m.items || {}; my.coins = m.coins | 0; my.mons = m.mons || {}; my.dex = m.dex || my.dex; my.dexSh = m.dexSh || my.dexSh; $('baufoot').textContent = '🪙 ' + my.coins;
     if (mk.mine) { mk.pick = null; $('mktprice').value = ''; }
     markRoster(); renderGems(); renderBar(); if (bauOpen) renderBau(); renderChat(); renderMkt(); renderCard(); renderStall();
   },
@@ -3589,7 +3645,7 @@ const handlers = {
   wspawn(m) {
     const e = ents.get(m.w.id);
     if (!e) return void ents.set(m.w.id, new Ent(m.w, m.w.r ? 'rival' : 'wild'));
-    e.fierce = !!m.w.fz; e.legend = !!m.w.lg; e.setSpecies(m.w.sp, false); e.revive(m.w);
+    e.fierce = !!m.w.fz; e.legend = !!m.w.lg; e.setSpecies(m.w.sp, false, !!m.w.sh); e.revive(m.w);      // a forma é explícita: a mensagem das comuns não traz o campo
   },
   prespawn(m) {
     const e = ents.get(m.id); if (!e) return;
@@ -3601,7 +3657,7 @@ const handlers = {
     e.level = m.level; e.hp = m.hp; e.maxHp = m.maxHp;
     if (e === me) { my.xp = m.xp; my.need = m.need; }
     const old = e.species;
-    if (m.sp !== old) { if (m.evo) evolveFx(e, m.sp); else e.setSpecies(m.sp, true); } else e.refresh();
+    if (m.sp !== old || (m.swap && !!m.sh !== e.shiny)) { if (m.evo) evolveFx(e, m.sp); else e.setSpecies(m.sp, true, m.swap ? !!m.sh : undefined); } else e.refresh();      // troca de criatura: a forma rara acompanha
     if (m.evo) {
       const txt = `${S.SPECIES[m.evo].name} evoluiu para ${S.SPECIES[m.sp].name}!`;
       if (e === me) banner(txt); log((e === me ? 'Seu ' : `${e.name}: `) + txt);
@@ -3688,7 +3744,7 @@ function showHome(pr) {
   $('hsince').textContent = pr.isNew ? 'Conta nova · bem-vindo a Feralis!'
     : `Treinador desde ${new Date(pr.created).toLocaleDateString('pt-BR')} · ${fmtTime(pr.playS)} de jogo`;
   const rows = [['Arena de batalha', `${pr.arena + 1} de ${S.BATTLE}`], ['Vidas na arena', '♥'.repeat(pr.lives) + '♡'.repeat(S.MAX_LIVES - pr.lives)],
-    ['Criaturas no acervo', pr.nMons], ['Bestiário', `${pr.dexGot} registradas · ${pr.dexSeen} avistadas de ${pr.dexTotal}`],
+    ['Criaturas no acervo', pr.nMons], ['Bestiário', `${pr.dexGot} registradas · ${pr.dexSeen} avistadas de ${pr.dexTotal}${pr.dexRare ? ` · ★ ${pr.dexRare} forma${pr.dexRare === 1 ? '' : 's'} rara${pr.dexRare === 1 ? '' : 's'}` : ''}`],
     ['Adversários derrotados', pr.kills], ['Capturas', pr.captures], ['Rodadas vencidas', pr.wins], ['Títulos de campeão', pr.titles]];
   $('hstats').innerHTML = rows.map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join('');
   $('hmost').style.display = pr.isNew || !pr.most ? 'none' : 'grid';
@@ -3900,7 +3956,7 @@ const dexEl = $('dex'), dexGrid = $('dexgrid'), dexText = $('dextext'), dexMore 
 const DEX_PAGE = 24, hex = n => '#' + n.toString(16).padStart(6, '0'), typeColor = t => hex((EL[t] && (EL[t].c[2] ?? EL[t].c[0])) ?? 0x55606c);
 const typeInk = t => { const c = (EL[t] && (EL[t].c[2] ?? EL[t].c[0])) ?? 0x55606c; return (c >> 16) * 0.3 + (c >> 8 & 255) * 0.59 + (c & 255) * 0.11 > 170 ? ' ink' : ''; };      // tipo de cor clara: letra escura
 const typeChips = sp => sp.types.map(t => `<span class="tchip${typeInk(t)}" style="background:${typeColor(t)}">${t}</span>`).join('');
-let dexOpen = false, dexSel = null, dexFilter = 'all', dexPage = 0, dexQuery = '', dexItems = [], pv3 = null;
+let dexOpen = false, dexSel = null, dexFilter = 'all', dexPage = 0, dexQuery = '', dexItems = [], pv3 = null, dexKey = null, dexRare = false;      // dexRare: a apresentação mostra o modelo na cor da forma rara
 const dexNo = id => String(S.RECORDS[id].num ?? S.RECORDS[id].dex).padStart(3, '0'), dexNum = id => 'Nº ' + dexNo(id);
 function openDex(on, filter) {
   dexOpen = on && joined;
@@ -3908,7 +3964,7 @@ function openDex(on, filter) {
   if (!dexOpen) { thumbGen++; return; }
   keys.clear();
   if (filter) dexFilter = filter;
-  dexSel = 'o:' + myBase; dexPage = 0; dexQuery = $('dexfind').value = '';
+  dexSel = 'o:' + myBase; dexPage = 0; dexQuery = $('dexfind').value = ''; dexKey = null;
   renderDex();
 }
 // Itens da grade: primeiro as criaturas do acervo (a em uso na frente), depois as demais espécies, na ordem do registro.
@@ -3923,7 +3979,8 @@ function dexEntries() {
 function renderDex() {
   dexItems = dexEntries();
   let seen = 0, got = 0; for (const id of DEX_IDS) { const st = my.dex[id] || 0; if (st) seen++; if (st === 2) got++; }
-  $('dexcount').textContent = `${Object.keys(my.mons).length} no acervo · ${got} de ${DEX_IDS.length} registradas`;
+  const rareN = Object.keys(my.dexSh || {}).length;
+  $('dexcount').textContent = `${Object.keys(my.mons).length} no acervo · ${got} de ${DEX_IDS.length} registradas · ★ ${rareN} de ${DEX_IDS.length} formas raras`;
   for (const b of $('dexseg').children) b.classList.toggle('on', b.dataset.f === dexFilter);
   const pages = Math.max(1, Math.ceil(dexItems.length / DEX_PAGE)); dexPage = Math.max(0, Math.min(pages - 1, dexPage));
   $('dexpage').textContent = `Página ${dexPage + 1} de ${pages}`; $('dexprev').disabled = dexPage === 0; $('dexnext').disabled = dexPage >= pages - 1;
@@ -3931,12 +3988,12 @@ function renderDex() {
   dexGrid.textContent = ''; thumbGen++;
   if (!dexItems.length) dexGrid.innerHTML = `<p>${dexQuery ? 'Nenhuma criatura encontrada com esse nome ou número.' : 'Seu acervo está vazio.'}</p>`;
   for (const e of dexItems.slice(dexPage * DEX_PAGE, (dexPage + 1) * DEX_PAGE)) {
-    const sp = S.SPECIES[e.sp], st = e.own ? 2 : my.dex[e.sp] || 0, b = document.createElement('button');
+    const sp = S.SPECIES[e.sp], st = e.own ? 2 : my.dex[e.sp] || 0, b = document.createElement('button'), rare = !!(my.dexSh || {})[e.sp], ownRare = !!(e.own && my.mons[e.own] && my.mons[e.own].sh);
     b.className = 'dcard' + (st === 2 ? '' : ' no') + (e.own && e.own === myBase ? ' use' : '') + (e.key === dexSel ? ' sel' : ''); b.dataset.key = e.key;
     b.style.setProperty('--tc', typeColor(sp.type));
-    b.innerHTML = `<div class="dth"><img alt="" draggable="false"></div><b>${st ? sp.name : '???'}</b><div>${st ? typeChips(sp) : ''}</div>
-      <small>${e.own ? (e.own === myBase ? 'Em uso · ' : '') + 'Nv. ' + e.level : st === 2 ? 'Registrado · fora do acervo' : st === 1 ? 'Avistado' : dexNum(e.sp)}</small>`;
-    paintThumb(b.querySelector('img'), e.sp);
+    b.innerHTML = `<div class="dth"><img alt="" draggable="false"></div><b>${rare ? '<i class="rare" title="Forma rara registrada">★</i>' : ''}${st ? sp.name : '???'}</b><div>${st ? typeChips(sp) : ''}</div>
+      <small>${e.own ? (e.own === myBase ? 'Em uso · ' : '') + 'Nv. ' + e.level + (ownRare ? ' · <i class="rare">forma rara</i>' : '') : st === 2 ? 'Registrado · fora do acervo' : st === 1 ? 'Avistado' : dexNum(e.sp)}</small>`;
+    paintThumb(b.querySelector('img'), e.sp, ownRare);      // a criatura do acervo é a rara: o retrato sai do modelo na cor dela
     b.addEventListener('click', () => showDex(e.key));
     dexGrid.appendChild(b);
   }
@@ -3945,18 +4002,20 @@ function renderDex() {
 // Apresentação da criatura escolhida: miniatura 3D girando, dados e o botão de usar (só para as do acervo).
 function showDex(key) {
   dexSel = key;
+  if (key !== dexKey) { dexKey = key; dexRare = false; }      // outra criatura: a apresentação volta à forma comum
   for (const b of dexGrid.children) b.classList.toggle('sel', b.dataset.key === key);
-  const e = dexItems.find(x => x.key === key), acts = $('dexacts'), use = $('dexuse'), det = $('dexdet');
+  const e = dexItems.find(x => x.key === key), acts = $('dexacts'), use = $('dexuse'), det = $('dexdet'), rareB = $('dexrare');
   if (!e) { setPreview(null); dexText.innerHTML = '<h2>Bestiário</h2><p>Nenhuma criatura para mostrar.</p>'; acts.hidden = true; dexMore.hidden = true; return; }
-  const id = e.sp, sp = S.SPECIES[id], st = e.own ? 2 : my.dex[id] || 0;
+  const id = e.sp, sp = S.SPECIES[id], st = e.own ? 2 : my.dex[id] || 0, sh = !!(my.dexSh || {})[id];
   if (st && dexVoice !== key) voicePlay(id, id, 'calm', 0, 0, 0, true);      // abrir o cartão toca a voz da criatura
   dexVoice = key;
   dexEl.style.setProperty('--tc', st ? typeColor(sp.type) : '#3a4654');
-  setPreview(id); $('dexcanvas').classList.toggle('shadow', !st);
+  setPreview(id, dexRare); $('dexcanvas').classList.toggle('shadow', !st);
+  rareB.hidden = !sh; rareB.textContent = dexRare ? 'Ver a forma comum' : 'Ver a forma rara'; rareB.setAttribute('aria-pressed', String(dexRare));
   const mon = e.own && my.mons[e.own], next = mon && sp.evolves;
   dexText.innerHTML = !st ? `<div class="num">${dexNum(id)}</div><h2>???</h2><p>Ainda não avistado. Explore o mundo para encontrar esta criatura.</p>`
     : `<div class="num">${dexNum(id)} · ${e.own ? (e.own === myBase ? 'em uso' : 'no seu acervo') : st === 2 ? 'registrado' : 'avistado'}</div><h2>${sp.name}</h2>
-    <div class="chips">${sp.legend ? `<span class="tchip" style="background:#8a6312">★ ${S.RARITY[sp.legend]}</span>` : ''}${typeChips(sp)}<span class="tchip plain">${S.HABITATS[sp.hab || 'land']}</span><span class="tchip plain">${sp.h.toFixed(1)} m</span>${sp.kg ? `<span class="tchip plain">${sp.kg} kg</span>` : ''}${mon ? `<span class="tchip plain">Nv. ${mon.level}</span>` : ''}</div>
+    <div class="chips">${sp.legend ? `<span class="tchip" style="background:#8a6312">★ ${S.RARITY[sp.legend]}</span>` : ''}${sh ? '<span class="tchip" style="background:#8a6312">★ Forma rara registrada</span>' : ''}${typeChips(sp)}<span class="tchip plain">${S.HABITATS[sp.hab || 'land']}</span><span class="tchip plain">${sp.h.toFixed(1)} m</span>${sp.kg ? `<span class="tchip plain">${sp.kg} kg</span>` : ''}${mon ? `<span class="tchip plain">Nv. ${mon.level}</span>` : ''}</div>
     ${mon ? `<p><b>${next ? `Evolui para ${S.SPECIES[next].name} no nível ${sp.evolveAt}` : 'Forma final'}</b></p>` : ''}<p>${S.RECORDS[id].description || DEX_TEXT[id] || ''}</p>`;
   acts.hidden = !st; use.hidden = !e.own; det.hidden = st < 2;
   if (e.own) { const on = e.own === myBase; use.disabled = on; use.textContent = on ? `${sp.name} está em uso` : `Usar — ${sp.name}`; use.onclick = on ? null : () => useMon(e.own); }
@@ -3980,23 +4039,31 @@ function useMon(k) {                                     // põe em campo uma cr
   myBase = k; rememberLast(k); sendMsg({ t: 'species', id: k }); openDex(false);
 }
 $('dexdet').addEventListener('click', () => { dexMore.hidden = !dexMore.hidden; $('dexdet').textContent = dexMore.hidden ? 'Mais detalhes' : 'Menos detalhes'; });
+$('dexrare').addEventListener('click', () => { dexRare = !dexRare; showDex(dexSel); });      // alterna a apresentação entre a forma comum e a rara
 for (const b of $('dexseg').children) b.addEventListener('click', () => { dexFilter = b.dataset.f; dexPage = 0; renderDex(); });
 $('dexfind').addEventListener('input', () => { dexQuery = $('dexfind').value; dexPage = 0; renderDex(); });
 $('dexprev').addEventListener('click', () => { dexPage--; renderDex(); dexGrid.scrollTop = 0; });
 $('dexnext').addEventListener('click', () => { dexPage++; renderDex(); dexGrid.scrollTop = 0; });
 // Miniaturas dos cartões: a imagem pronta em assets/thumbs, se existir; senão, o modelo 3D é desenhado uma vez numa tela fora da página.
-const thumbs = new Map(), THUMB_DIR = 'assets/thumbs/';
+// Da forma rara não há imagem pronta: o modelo na cor dela é desenhado uma vez e fica em memória (chave "sh:" + espécie).
+const thumbs = new Map(), thumbJobs = new Map(), THUMB_DIR = 'assets/thumbs/';
 let thumb3 = null, thumbChain = Promise.resolve(), thumbGen = 0;
-function paintThumb(img, id) {
-  const draw = () => renderThumb(id, thumbGen).then(u => { if (u && img.isConnected) img.src = u; });
-  const got = thumbs.get(id);
+function paintThumb(img, id, rare) {
+  // Todo pedido recebe a mesma promessa: enquanto a miniatura da forma rara está sendo desenhada, um pedido novo (o Bestiário remonta os
+  // cartões a cada mudança no acervo) espera o mesmo desenho em vez de ficar em branco.
+  const key = rare ? 'sh:' + id : id, draw = (retry = true) => {
+    if (!thumbJobs.has(key)) thumbJobs.set(key, renderThumb(id, thumbGen, 192, rare).finally(() => thumbJobs.delete(key)));
+    return thumbJobs.get(key).then(u => { if (u) { if (img.isConnected) img.src = u; } else if (retry && img.isConnected) draw(false); });   // desenho de uma página que já saiu: pede de novo, uma vez
+  };
+  const got = thumbs.get(key);
   if (typeof got === 'string') img.src = got;
-  else if (got === false) draw();
+  else if (got === false || rare) draw();
   else { img.onerror = () => { img.onerror = null; thumbs.set(id, false); draw(); }; img.onload = () => { if (!thumbs.get(id)) thumbs.set(id, img.src); }; img.src = THUMB_DIR + id + '.webp'; }
 }
-function renderThumb(id, gen = thumbGen, size = 192) {     // uma por vez; as pedidas para uma página que já saiu da tela são puladas
+function renderThumb(id, gen = thumbGen, size = 192, rare = false) {     // uma por vez; as pedidas para uma página que já saiu da tela são puladas
+  const key = rare ? 'sh:' + id : id;
   const p = thumbChain.then(async () => {
-    if (typeof thumbs.get(id) === 'string') return thumbs.get(id);
+    if (typeof thumbs.get(key) === 'string') return thumbs.get(key);
     if (gen !== thumbGen) return null;
     if (!thumb3) {
       const c = document.createElement('canvas'), r = new THREE.WebGLRenderer({ canvas: c, antialias: true, alpha: true, preserveDrawingBuffer: true });
@@ -4004,14 +4071,14 @@ function renderThumb(id, gen = thumbGen, size = 192) {     // uma por vez; as pe
       d.position.set(2, 4, 3); sc.add(new THREE.HemisphereLight(0xffffff, 0x667788, 1.5), d);
       thumb3 = { c, r, sc, cam: new THREE.PerspectiveCamera(35, 1, 0.1, 50) };
     }
-    const inst = await makeInstance(id).catch(() => null); if (!inst) return null;
+    const inst = await makeInstance(id, rare).catch(() => null); if (!inst) return null;
     thumb3.r.setPixelRatio(1); thumb3.r.setSize(size, size, false);
     thumb3.sc.add(inst.root); setLoco(inst, 'idle'); inst.update(0.016); inst.root.rotation.y = 0.45;
     frameBox(thumb3.cam, inst.root, S.SPECIES[id].h, false);
     thumb3.r.render(thumb3.sc, thumb3.cam);
     const url = thumb3.c.toDataURL('image/webp', 0.86);
     creatures.disposeInstance(inst);
-    thumbs.set(id, url); return url;
+    thumbs.set(key, url); return url;
   });
   thumbChain = p.catch(() => null); return p;
 }
@@ -4030,7 +4097,7 @@ function frameBox(cam, root, h, spins) {
   cam.position.set(fbMid.x, fbMid.y + span * 0.12, fbMid.z + dist); cam.lookAt(fbMid);
   cam.near = Math.max(0.05, dist / 50); cam.far = dist * 6 + 20; cam.updateProjectionMatrix();
 }
-async function setPreview(id) {                           // miniatura 3D girando
+async function setPreview(id, rare = false) {               // miniatura 3D girando; rare: o modelo na cor da forma rara
   if (!pv3) {
     const r = new THREE.WebGLRenderer({ canvas: $('dexcanvas'), antialias: Q.aa, alpha: true });
     r.setPixelRatio(1); r.setSize(480, 480, false);
@@ -4038,12 +4105,13 @@ async function setPreview(id) {                           // miniatura 3D girand
     d.position.set(2, 4, 3); sc.add(new THREE.HemisphereLight(0xffffff, 0x667788, 1.5), d);
     pv3 = { r, sc, cam: new THREE.PerspectiveCamera(35, 1, 0.1, 50), inst: null, tok: 0, id: null };
   }
-  if (pv3.id === id && id) return;
-  pv3.id = id;
+  const k = rare ? 'sh:' + id : id;
+  if (pv3.id === k && id) return;
+  pv3.id = k;
   const tok = ++pv3.tok;
   if (pv3.inst) { creatures.disposeInstance(pv3.inst); pv3.inst = null; }
   if (!id) return;
-  const inst = await makeInstance(id).catch(e => modelFailed(id, e));
+  const inst = await makeInstance(id, rare).catch(e => modelFailed(id, e));
   if (tok !== pv3.tok) { creatures.disposeInstance(inst); return; }
   pv3.inst = inst; pv3.sc.add(inst.root); setLoco(inst, 'idle');
   inst.update(0.016); frameBox(pv3.cam, inst.root, S.SPECIES[id].h, true);
@@ -4648,13 +4716,13 @@ function renderChat() {
   $('chatbtn').textContent = mk.mine ? 'Meu anúncio no mercado' : '＋ Abrir negociação'; $('chatbtn').title = mk.mine ? 'Meu anúncio no mercado' : 'Abrir negociação'; $('chatbtn').classList.toggle('mine', !!mk.mine);
 }
 // O que está à venda, com os detalhes: item (raridade, tipo, nível, bônus) ou criatura (nível, atributos já com as joias, joias encaixadas).
-const saleThumbs = root => { for (const img of root.querySelectorAll('img[data-thumb]')) paintThumb(img, img.dataset.thumb); };      // retrato da criatura anunciada
+const saleThumbs = root => { for (const img of root.querySelectorAll('img[data-thumb]')) paintThumb(img, img.dataset.thumb, img.dataset.rare === '1'); };      // retrato da criatura anunciada (na cor da forma rara, se for o caso)
 function saleHtml(s) {
   if (s.kind === 'mon') {
-    const mo = s.mon, sp = S.resolve(mo.id, mo.level), P = S.SPECIES[sp], g = S.gemBonus(mo.gems, sp), gems = S.cleanGems(mo.gems).filter(Boolean), lv = mo.level;
+    const mo = s.mon, sp = S.resolve(mo.id, mo.level), P = S.SPECIES[sp], g = S.gemBonus(mo.gems, sp), gems = S.cleanGems(mo.gems).filter(Boolean), lv = mo.level, sh = !!mo.sh;
     const hp = Math.round(S.maxHp(sp, lv) * (1 + g.hp)), atk = Math.round(P.atk * (1 + 0.12 * (lv - 1)) * (1 + g.atk)), def = Math.round(P.def * (1 + 0.10 * (lv - 1)) * (1 + g.def));
-    return `<div class="mksale"><div class="mkpic" style="--tc:${typeColor(P.types[0])}"><img alt="" draggable="false" data-thumb="${sp}"><span>Nv ${lv}</span>${P.legend ? '<em>Lendário</em>' : ''}</div><div><h4>${escH(P.name)}</h4>` + P.types.map(t => `<span class="tchip${typeInk(t)}" style="background:${typeColor(t)}">${t}</span>`).join('') +
-      `<p class="desc">Criatura de nível ${lv}${P.legend ? ', lendária' : ''}. Vai para o seu acervo com o nível, a experiência e as joias que tem.</p>` +
+    return `<div class="mksale"><div class="mkpic" style="--tc:${typeColor(P.types[0])}"><img alt="" draggable="false" data-thumb="${sp}"${sh ? ' data-rare="1"' : ''}><span>Nv ${lv}</span>${sh ? '<em>★ Forma rara</em>' : P.legend ? '<em>Lendário</em>' : ''}</div><div><h4>${sh ? '<i class="rare-star">★</i>' : ''}${escH(P.name)}</h4>` + P.types.map(t => `<span class="tchip${typeInk(t)}" style="background:${typeColor(t)}">${t}</span>`).join('') +
+      `<p class="desc">Criatura de nível ${lv}${sh ? ', na forma rara' : ''}${P.legend ? ', lendária' : ''}. Vai para o seu acervo com o nível, a experiência, as joias e a forma que tem.</p>` +
       `<dl><dt>Força (ataque)</dt><dd>${atk}</dd><dt>Defesa</dt><dd>${def}</dd><dt>Vida</dt><dd>${hp}</dd>` +
       `<dt>Joias</dt><dd>${gems.length ? gems.map(k => escH(S.itemName(k))).join(', ') : 'nenhuma'}</dd>` + (gems.length && bonusText(g) ? `<dt>Bônus das joias</dt><dd style="color:#d9ccff">${bonusText(g)}</dd>` : '') +
       (P.evolves ? `<dt>Evolução</dt><dd>${escH(S.SPECIES[P.evolves].name)} no nível ${P.evolveAt}</dd>` : '') + `</dl></div></div>`;
@@ -4681,7 +4749,7 @@ function renderMkt() {
     if (!own.length) h = '<div class="none">O Baú está vazio: não há item para anunciar.</div>';
   } else {
     const own = Object.keys(my.mons || {}).filter(id => id !== myBase && S.SPECIES[id]); if (!own.includes(mk.pick)) mk.pick = null;
-    for (const id of own) { const lv = my.mons[id].level; h += `<button class="mkmon${id === mk.pick ? ' sel' : ''}" data-id="${id}">${escH(S.SPECIES[S.resolve(id, lv)].name)}<small>nível ${lv}</small></button>`; }
+    for (const id of own) { const lv = my.mons[id].level, sh = !!my.mons[id].sh; h += `<button class="mkmon${id === mk.pick ? ' sel' : ''}" data-id="${id}">${sh ? '<i class="rare-star">★</i>' : ''}${escH(S.SPECIES[S.resolve(id, lv)].name)}<small>nível ${lv}${sh ? ' · forma rara' : ''}</small></button>`; }
     if (!own.length) h = '<div class="none">Você só tem a criatura que está usando. A criatura em uso não pode ser vendida.</div>';
   }
   grid.innerHTML = h;
@@ -5462,6 +5530,20 @@ function sfx(kind) {
     o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur);
     g.gain.setValueAtTime(0.5, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur);
     o.connect(g); g.connect(out); o.start(t); o.stop(t + dur + 0.02);
+  } catch {}
+}
+// Toque da forma rara: três notas subindo (mi, lá, mi uma oitava acima), curtas e brilhantes, pelo canal das notificações.
+function shinyChime() {
+  if (!(cfg.vol > 0) || !(cfg.ui > 0)) return;
+  try {
+    const out = bus('ui'); if (actx.state === 'suspended') actx.resume();
+    const t = actx.currentTime;
+    for (const [f, d] of [[1318.5, 0], [1760, 0.09], [2637, 0.18]]) {
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = 'sine'; o.frequency.setValueAtTime(f, t + d);
+      g.gain.setValueAtTime(0, t + d); g.gain.linearRampToValueAtTime(0.26, t + d + 0.02); g.gain.exponentialRampToValueAtTime(0.001, t + d + 0.9);
+      o.connect(g); g.connect(out); o.start(t + d); o.stop(t + d + 0.95);
+    }
   } catch {}
 }
 // ---------- música de fundo: uma faixa por bioma, com passagem suave de uma para a outra ----------

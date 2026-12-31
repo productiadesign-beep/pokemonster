@@ -189,7 +189,8 @@ const inArena = a => [...players.values()].filter(p => p.arena === a);
 
 // cx = condições de combate que a criatura tem agora (S.FX, bits): quem está por perto vê os ícones e as partículas. Só vai quando há alguma.
 const cxOf = (e, key = 'cx') => { const m = S.fxMask(e.cond, now()); return m ? { [key]: m } : null; };
-const pubPlayer = p => ({ id: p.id, name: p.name, sp: p.sp, x: p.x, z: p.z, y: p.y, f: p.f, hp: p.hp, maxHp: p.maxHp, level: p.level, dead: p.dead, bf: p.buffs ? buffsLeft(p) : undefined, ...cxOf(p) });      // bf: efeitos temporários ligados (os outros veem os círculos de runas)
+const inUseRare = p => !!(p.mons && p.mons[p.base] && p.mons[p.base].sh);      // a criatura em campo é a forma rara: os outros veem o modelo na cor dela
+const pubPlayer = p => ({ id: p.id, name: p.name, sp: p.sp, x: p.x, z: p.z, y: p.y, f: p.f, hp: p.hp, maxHp: p.maxHp, level: p.level, dead: p.dead, bf: p.buffs ? buffsLeft(p) : undefined, ...cxOf(p), ...(inUseRare(p) ? { sh: 1 } : {}) });      // bf: efeitos temporários ligados (os outros veem os círculos de runas)
 // Selvagens agressivos: uma parte deles (FIERCE.share, sorteada a cada vez que o selvagem aparece) ataca sem ser provocada quem chega a menos de FIERCE.range.
 // Depois de desistir (o alvo fugiu, morreu ou o tempo acabou) fica FIERCE.calm ms sem atacar de novo. Em volta do acampamento do Mundo Aberto (FIERCE.camp) ninguém é atacado.
 // Insistência na perseguição, sorteada cada vez que o selvagem aparece (w.grit, pelo peso w de cada faixa). ms = por quanto tempo persegue depois da última provocação;
@@ -205,7 +206,8 @@ const GRIT = [
 const gritRoll = () => { let k = Math.random() * GRIT.reduce((a, g) => a + g.w, 0); for (let i = 0; i < GRIT.length; i++) if ((k -= GRIT[i].w) < 0) return i; return 1; };
 const provoke = (w, by, t = now()) => { w.aggro = by; w.aggroUntil = t + GRIT[w.grit ?? 1].ms; };
 const FIERCE = { share: 0.2, range: 11, calm: 8000, camp: 30 };
-const pubWild = w => ({ lg: w.legend ? 1 : 0, fz: w.fierce ? 1 : 0, id: w.id, sp: w.sp, x: w.x, z: w.z, y: r2(w.y), f: w.f, hp: w.hp, maxHp: w.maxHp, level: w.level, dead: w.dead, r: w.kind === 'rival' ? 1 : 0, name: w.name, ...cxOf(w) });
+// sh: 1 só quando é a forma rara (as mensagens das criaturas comuns ficam byte a byte as de sempre)
+const pubWild = w => ({ lg: w.legend ? 1 : 0, fz: w.fierce ? 1 : 0, id: w.id, sp: w.sp, x: w.x, z: w.z, y: r2(w.y), f: w.f, hp: w.hp, maxHp: w.maxHp, level: w.level, dead: w.dead, r: w.kind === 'rival' ? 1 : 0, name: w.name, ...cxOf(w), ...(w.shiny ? { sh: 1 } : {}) });
 const statsMsg = (p, extra) => ({ t: 'stats', id: p.id, sp: p.sp, level: p.level, xp: p.xp, need: S.xpNeed(p.level, p.sp), hp: p.hp, maxHp: p.maxHp, ...extra });
 
 // ---------- selvagens ----------
@@ -283,7 +285,7 @@ function placeCaveWild(w, p) {
     w.y = S.caveFloor(x, z); w.alt = 0; w.dv = Math.random(); w.under = false;
     w.maxHp = S.maxHp(w.sp, w.level); w.hp = w.maxHp;
     w.f = rnd(0, 6.28); w.dead = false; w.def = false; w.held = false;
-    w.tx = w.x; w.tz = w.z; w.wait = rnd(0, 3); w.cd = 0; w.cd2 = rnd(1, 4); w.cd3 = rnd(2, 5); w.aggro = null; w.fierce = Math.random() < FIERCE.share; w.calmUntil = 0; w.grit = gritRoll();
+    w.tx = w.x; w.tz = w.z; w.wait = rnd(0, 3); w.cd = 0; w.cd2 = rnd(1, 4); w.cd3 = rnd(2, 5); w.aggro = null; w.fierce = Math.random() < FIERCE.share; w.calmUntil = 0; w.grit = gritRoll(); w.shiny = S.shinyRoll(false);
     return true;
   }
   return false;
@@ -359,7 +361,7 @@ function placeWild(w, caveFor) {
   w.hb = w.arena === OPEN ? S.biomeAt(w.hx, w.hz) : w.arena;   // bioma de casa: o selvagem não passeia para fora dele
   w.maxHp = S.maxHp(w.sp, w.level); w.hp = w.maxHp;
   w.f = rnd(0, 6.28); w.dead = false; w.def = false; w.held = false;
-  w.tx = w.x; w.tz = w.z; w.wait = rnd(0, 3); w.cd = 0; w.cd2 = rnd(1, 4); w.cd3 = rnd(2, 5); w.aggro = null; w.fierce = Math.random() < FIERCE.share; w.calmUntil = 0; w.grit = gritRoll();
+  w.tx = w.x; w.tz = w.z; w.wait = rnd(0, 3); w.cd = 0; w.cd2 = rnd(1, 4); w.cd3 = rnd(2, 5); w.aggro = null; w.fierce = Math.random() < FIERCE.share; w.calmUntil = 0; w.grit = gritRoll(); w.shiny = S.shinyRoll(false);      // a forma rara nasce com o indivíduo: toda recolocação é um nascimento que ninguém viu
   wildVertical(w, w.arena, null);
 }
 // Cada espécie nasce no tipo de lugar em que vive, sem sair do bioma sorteado: as de montanha nas alturas, as de beira d'água
@@ -427,7 +429,7 @@ function tickLegends(t) {
     n.y = undefined; n.alt = 0; n.dv = 0.85; n.under = false; n.hb = S.biomeAt(L.x, L.z);
     n.maxHp = Math.round(S.maxHp(n.sp, n.level) * 1.6); n.hp = n.maxHp;
     n.f = rnd(0, 6.28); n.dead = false; n.def = false; n.held = false;
-    n.tx = n.x; n.tz = n.z; n.wait = rnd(0, 3); n.cd = 0; n.cd2 = rnd(1, 4); n.cd3 = rnd(2, 5); n.aggro = null;
+    n.tx = n.x; n.tz = n.z; n.wait = rnd(0, 3); n.cd = 0; n.cd2 = rnd(1, 4); n.cd3 = rnd(2, 5); n.aggro = null; n.shiny = S.shinyRoll(true);      // lendário: a forma rara rola a cada aparição
     wildVertical(n, OPEN, null);
     wilds[OPEN].set(n.id, n); legendLive[L.id] = n;
     broadcastA(OPEN, { t: 'wspawn', w: pubWild(n) });
@@ -489,7 +491,7 @@ function loadMons(name) {
   const old = saved[name], mons = {};
   // Cada criatura fica guardada pela forma em que foi obtida (a chave) e evolui dali para a frente conforme o nível.
   // Assim, duas capturas da mesma linha em formas diferentes (um Psyduck e um Golduck) são duas criaturas do acervo.
-  const mon = m => { const o = { level: m.level | 0 || 1, xp: m.xp | 0, bx: m.bx | 0 }, g = S.cleanGems(m.gems); if (g.some(Boolean)) o.gems = g; return o; };      // gems = joias encaixadas nesta criatura
+  const mon = S.carried;                                       // o que a criatura carrega (nível, experiência, treino, forma rara, joias)
   if (old && old.mons) { for (const id of Object.keys(old.mons)) if (S.SPECIES[id]) mons[id] = mon(old.mons[id]); }
   else if (old && S.SPECIES[old.base]) mons[old.base] = mon(old);   // formato antigo
   // Registrada no Bestiário como capturada mas ausente do acervo (uma versão anterior descartava formas evoluídas ao carregar): volta.
@@ -509,12 +511,19 @@ function loadDex(name, mons) {
   }
   return dex;
 }
+// Formas raras capturadas: a marca permanente do Bestiário (espécie -> 1). Diferente do registro comum, não volta a "avistada" quando a
+// criatura é vendida, e nunca faz o acervo recriar uma rara ao entrar no jogo. Conta antiga não tem o campo: começa vazia.
+function loadDexSh(name) {
+  const old = saved[name] && saved[name].dexSh, out = {};
+  if (old) for (const id of Object.keys(old)) if (old[id] && S.SPECIES[id]) out[id] = 1;
+  return out;
+}
 function persist(p) {
-  p.mons[p.base] = { ...p.mons[p.base], level: p.level, xp: p.xp, bx: p.bx | 0 };      // o que mais houver na criatura (as joias) fica
+  p.mons[p.base] = { ...p.mons[p.base], level: p.level, xp: p.xp, bx: p.bx | 0 };      // o que mais houver na criatura (as joias, a forma rara) fica
   // lugar onde o jogador está no Mundo Aberto: ao voltar ao jogo ele reaparece ali (derrotado, volta ao acampamento)
   if (p.arena === OPEN && !p.dead && num(p.x) && num(p.z)) p.openPos = { x: r1(p.x), z: r1(p.z), y: r1(p.y || 0), f: r2(p.f || 0) };
   else if (p.arena === OPEN && p.dead) p.openPos = null;
-  saved[p.name] = { base: p.base, mons: p.mons, dex: p.dex, arena: battleOf(p), lives: p.lives, titles: p.titles || 0, coins: p.coins | 0, items: p.items || {}, cap0: 1, pot0: 1, sale: p.sale ? { ...p.sale, sid: undefined } : undefined, saleAt: p.saleAt || undefined, bar: p.bar && p.bar.some(Boolean) ? p.bar : undefined, buffs: (b => Object.keys(b).length ? b : undefined)(buffsLeft(p)), buffsOff: p.buffsOff && Object.keys(p.buffsOff).length ? p.buffsOff : undefined, buffId: p.buffId && Object.keys(p.buffId).length ? p.buffId : undefined, heat: p.heat && Object.keys(p.heat).length ? p.heat : undefined, st: p.st, avatar: p.avatar, created: p.created, pos: p.openPos || null, uid: p.uid || undefined, q: Q.save(p), stall: stalls.get(p.name) || undefined, kit: p.kit || undefined, ev: p.ev && Object.keys(p.ev).length ? p.ev : undefined }; save();
+  saved[p.name] = { base: p.base, mons: p.mons, dex: p.dex, dexSh: p.dexSh, arena: battleOf(p), lives: p.lives, titles: p.titles || 0, coins: p.coins | 0, items: p.items || {}, cap0: 1, pot0: 1, sale: p.sale ? { ...p.sale, sid: undefined } : undefined, saleAt: p.saleAt || undefined, bar: p.bar && p.bar.some(Boolean) ? p.bar : undefined, buffs: (b => Object.keys(b).length ? b : undefined)(buffsLeft(p)), buffsOff: p.buffsOff && Object.keys(p.buffsOff).length ? p.buffsOff : undefined, buffId: p.buffId && Object.keys(p.buffId).length ? p.buffId : undefined, heat: p.heat && Object.keys(p.heat).length ? p.heat : undefined, st: p.st, avatar: p.avatar, created: p.created, pos: p.openPos || null, uid: p.uid || undefined, q: Q.save(p), stall: stalls.get(p.name) || undefined, kit: p.kit || undefined, ev: p.ev && Object.keys(p.ev).length ? p.ev : undefined }; save();
 }
 // Bestiário: 1 = avistada, 2 = registrada. Ao jogador vai só a espécie que mudou (o Bestiário inteiro ele recebe ao entrar).
 // O registro completo (captura, evolução) é gravado na hora; o avistamento só entra na conta na próxima gravação periódica
@@ -525,6 +534,47 @@ function markDex(p, sp, st) {
   p.dex[sp] = st;
   send(p.ws, { t: 'dex', sp, st });
   if (st > 1) persist(p);
+}
+// Forma rara capturada: a marca permanente. Gravada na hora (perdê-la numa queda custaria outra sorteada) e, como quem já tem a
+// espécie não recebe aviso do Bestiário, vai um aviso próprio com a estrela.
+function markShiny(p, sp) {
+  if (p.dexSh[sp]) return;
+  p.dexSh[sp] = 1;
+  send(p.ws, { t: 'dex', sp, st: p.dex[sp] || 1, sh: 1 });
+  persist(p);
+}
+// Forma rara que ficou com o jogador (captura, troca na carta da repetida): a marca permanente em todas as formas que a criatura já tem
+// (a que está em campo pode já ter evoluído) e o aviso a todos, no padrão do lendário.
+function rareGot(p, sp, level) {
+  for (const s of formsOf(sp, level)) markShiny(p, s);
+  broadcastA(p.arena, { t: 'note', text: `${p.name} capturou uma forma rara de ${S.SPECIES[sp].name}!` });
+}
+// Carta da repetida: capturou a forma rara de uma espécie que já tem na forma comum. Ele escolhe entre trocar (a rara entra no nível em
+// que foi capturada, a comum sai do acervo e o Bestiário segue marcando a comum como capturada) e ficar com a sua (a rara conta só como
+// avistada e rende SHINY.coins de consolação). Sem resposta em SHINY.wait fica a de nível maior. A criatura em campo não é trocada nunca:
+// nela, "trocar" só muda a forma, e o nível, a experiência e as joias ficam. O registro é montado na hora da resposta, com o que o
+// acervo tem naquele momento (a comum pode ter sido vendida ou ter mudado de joias enquanto a carta estava aberta).
+function openDup(p, w) {
+  if (p.dup) answerDup(p, null);
+  const use = w.sp === p.base, ms = S.SHINY.wait;
+  p.dup = { sp: w.sp, level: w.level, use, timer: setTimeout(() => answerDup(p, null), ms) };
+  send(p.ws, { t: 'dup', sp: w.sp, have: p.mons[w.sp].level, got: w.level, use, ms, coins: S.SHINY.coins });
+}
+function answerDup(p, m) {
+  const d = p.dup; if (!d) return;
+  p.dup = null; clearTimeout(d.timer);
+  if (!players.has(p.id)) return;
+  const have = p.mons[d.sp], use = d.use || p.base === d.sp, rec = S.carried({ level: d.level, xp: 0, sh: true, gems: have && have.gems });
+  // Sem resposta fica a de nível maior (empate: a rara, que é a mesma criatura com mais). Não é S.stays: ali a rara vence sempre, e aqui
+  // é justamente o jogador quem diz se a forma rara vale um nível a menos.
+  const swap = m ? !!m.swap : !use && (!have || rec.level >= have.level);
+  if (swap) {
+    if (use && have) { have.sh = true; broadcastA(p.arena, statsMsg(p, { swap: true, sh: 1 }), p); }      // em campo: só muda a forma, e os outros trocam o modelo (o próprio já trocou pelo mons abaixo)
+    else p.mons[d.sp] = rec;
+    rareGot(p, d.sp, use ? p.level : d.level); persist(p);
+    send(p.ws, { t: 'mons', mons: p.mons, got: d.sp, isNew: false, better: false });      // sem rare: aqui é a capturada que entrou (rare é quando a rara do acervo é que fica)
+  } else { p.coins = (p.coins | 0) + S.SHINY.coins; persist(p); }
+  send(p.ws, { t: 'dupend', swap, coins: swap ? 0 : S.SHINY.coins, total: p.coins | 0 });
 }
 // Quem percebe uma espécie nova por perto é o navegador (ele já tem a lista do que está em volta); o servidor só confere, quando o
 // aviso chega, se há mesmo uma criatura dessa espécie perto do jogador. Antes ele varria todos os selvagens a cada segundo, por jogador.
@@ -542,7 +592,7 @@ const clean = n => String(n || '').replace(/[^\p{L}\p{N} _-]/gu, '').trim().slic
 const newStats = () => ({ kills: 0, captures: 0, wins: 0, deaths: 0, playS: 0, use: {} });
 function profileOf(name, p) {
   const s = saved[name], isNew = !p && (!s || !s.mons || !Object.keys(s.mons).length);
-  const mons = p ? p.mons : (s && s.mons) || {}, st = p ? p.st : (s && s.st) || newStats(), dex = p ? p.dex : (s && s.dex) || {};
+  const mons = p ? p.mons : (s && s.mons) || {}, st = p ? p.st : (s && s.st) || newStats(), dex = p ? p.dex : (s && s.dex) || {}, dexSh = p ? p.dexSh : (s && s.dexSh) || {};
   let most = null;
   if (!isNew) {                                                // criatura mais usada = a que passou mais tempo em campo
     let id = p ? p.base : s.base, best = -1;
@@ -554,7 +604,7 @@ function profileOf(name, p) {
   return { name, isNew, avatar: (p ? p.avatar : s && s.avatar) | 0, created: (p ? p.created : s && s.created) || now(), playS: st.playS | 0,
            arena: p ? battleOf(p) : Math.min(N_ARENAS - 1, (s && s.arena) | 0), lives: (p ? p.lives : s && s.lives) || S.MAX_LIVES, titles: (p ? p.titles : s && s.titles) | 0,
            kills: st.kills | 0, captures: st.captures | 0, wins: st.wins | 0, deaths: st.deaths | 0,
-           nMons: Object.keys(mons).length, dexSeen: dv.length, dexGot: dv.filter(v => v === 2).length, dexTotal: Object.keys(S.SPECIES).length,
+           nMons: Object.keys(mons).length, dexSeen: dv.length, dexGot: dv.filter(v => v === 2).length, dexTotal: Object.keys(S.SPECIES).length, dexRare: Object.keys(dexSh).length,
            zone: p ? p.arena : null, most, last: isNew ? null : (() => { const id = p ? p.base : s.base; return mons[id] && S.SPECIES[id] ? S.resolve(id, mons[id].level) : most && most.sp; })() };      // last = a criatura em uso (a última escolhida)
 }
 
@@ -1095,9 +1145,9 @@ const MARKET = { cooldown: Number(process.env.MARKET_COOLDOWN_MS) || 3600e3, kee
 const market = new Map(), marketLog = [];                   // id -> anúncio ativo · últimas linhas do chat
 let saleSeq = 1;
 const pubSale = s => ({ id: s.id, seller: s.seller, kind: s.kind, key: s.key, n: s.n, mon: s.mon, price: s.price, at: s.at });
-const saleName = s => s.kind === 'mon' ? `${S.SPECIES[S.resolve(s.mon.id, s.mon.level)].name} nível ${s.mon.level}` : (s.n > 1 ? s.n + '× ' : '') + S.itemName(s.key);
+const saleName = s => s.kind === 'mon' ? `${s.mon.sh ? '★ ' : ''}${S.SPECIES[S.resolve(s.mon.id, s.mon.level)].name} nível ${s.mon.level}` : (s.n > 1 ? s.n + '× ' : '') + S.itemName(s.key);      // forma rara: a estrela vai no nome do anúncio
 const marketWait = p => Math.max(0, (p.saleAt || 0) + MARKET.cooldown - Date.now());
-const marketState = p => send(p.ws, { t: 'mstate', wait: marketWait(p), mine: p.sale ? p.sale.id : null, items: p.items, coins: p.coins | 0, mons: p.mons, dex: p.dex });
+const marketState = p => send(p.ws, { t: 'mstate', wait: marketWait(p), mine: p.sale ? p.sale.id : null, items: p.items, coins: p.coins | 0, mons: p.mons, dex: p.dex, dexSh: p.dexSh });
 function chatLine(text, sale, stall) {
   const line = { at: Date.now(), text, sale: sale || null, stall: stall || undefined };      // stall: dono da lojinha que a linha anuncia
   marketLog.push(line); if (marketLog.length > MARKET.keep) marketLog.shift();
@@ -1111,18 +1161,18 @@ function dexDrop(p, id, level) {
   const has = new Set(); for (const k of Object.keys(p.mons)) for (const sp of formsOf(k, p.mons[k].level)) has.add(sp);
   for (const sp of formsOf(id, level)) if (!has.has(sp) && p.dex[sp] === 2) p.dex[sp] = 1;
 }
-// Devolve ao dono o que estava guardado no anúncio.
+// Devolve ao dono o que estava guardado no anúncio: entre a que ele tem e a que volta, fica a de nível maior (S.stays); a forma rara nunca perde.
 function saleBack(p, s) {
   if (s.kind === 'mon') {
-    const have = p.mons[s.mon.id], m = s.mon;
-    if (!have || have.level < m.level) p.mons[m.id] = { level: m.level, xp: m.xp | 0, bx: m.bx | 0, ...(m.gems ? { gems: m.gems } : {}) };
-    for (const sp of formsOf(m.id, p.mons[m.id].level)) p.dex[sp] = 2;
+    const id = s.mon.id, have = p.mons[id], m = S.carried(s.mon);      // o registro (S.carried) não traz o id: ele fica no anúncio
+    if (S.stays(have, m) === m) p.mons[id] = m;
+    for (const sp of formsOf(id, p.mons[id].level)) p.dex[sp] = 2;
   } else p.items[s.key] = Math.min(S.ITEM_MAX, (p.items[s.key] | 0) + s.n);
 }
 // Anúncio gravado (o servidor caiu com ele aberto): confere e devolve na entrada do jogador.
 function saleRestore(p, s) {
   if (!s || typeof s !== 'object') return;
-  if (s.kind === 'mon' && s.mon && S.SPECIES[s.mon.id] && s.mon.level >= 1) saleBack(p, { kind: 'mon', mon: { id: s.mon.id, level: s.mon.level | 0, xp: s.mon.xp | 0, bx: s.mon.bx | 0, gems: s.mon.gems ? S.cleanGems(s.mon.gems) : undefined } });
+  if (s.kind === 'mon' && s.mon && S.SPECIES[s.mon.id] && s.mon.level >= 1) saleBack(p, { kind: 'mon', mon: s.mon });
   else if (s.kind === 'item' && S.isItem(s.key) && s.n >= 1) saleBack(p, { kind: 'item', key: s.key, n: Math.floor(s.n) });
 }
 function marketPost(p, m) {
@@ -1137,7 +1187,7 @@ function marketPost(p, m) {
     const id = String(m.id), mon = p.mons[id];
     if (!mon) return;
     if (id === p.base) return note('Não dá para vender a criatura que você está usando. Troque de criatura antes.');
-    sale = { kind: 'mon', mon: { id, level: mon.level, xp: mon.xp | 0, bx: mon.bx | 0, ...(mon.gems && mon.gems.some(Boolean) ? { gems: mon.gems } : {}) } };
+    sale = { kind: 'mon', mon: { id, ...S.carried(mon) } };
     delete p.mons[id]; dexDrop(p, id, mon.level);
   } else {
     const key = String(m.key), have = S.isItem(key) ? p.items[key] | 0 : 0, n = Math.min(have, Math.max(1, Math.floor(Number(m.n)) || 1));
@@ -1169,7 +1219,7 @@ function marketBuy(p, m) {
   const fee = tradeFee(s.price);
   p.coins = (p.coins | 0) - s.price; q.coins = (q.coins | 0) + s.price - fee;
   q.sale = null; market.delete(s.id);
-  if (s.kind === 'mon') { const mo = s.mon; p.mons[mo.id] = { level: mo.level, xp: mo.xp | 0, bx: mo.bx | 0, ...(mo.gems ? { gems: mo.gems } : {}) }; for (const sp of formsOf(mo.id, mo.level)) p.dex[sp] = 2; }
+  if (s.kind === 'mon') { const mo = s.mon; p.mons[mo.id] = S.carried(mo); for (const sp of formsOf(mo.id, mo.level)) { p.dex[sp] = 2; if (mo.sh) markShiny(p, sp); } }     // a rara comprada conta no Bestiário em todas as formas que já tem
   else p.items[s.key] = (p.items[s.key] | 0) + s.n;
   persist(p); persist(q); marketState(p); marketState(q);
   send(p.ws, { t: 'mdone', text: `Compra feita: ${saleName(s)} por ${s.price} moedas.`, kind: s.kind, key: s.key });
@@ -1328,7 +1378,7 @@ function giveXp(p, n) {
   if (up) p.qNo.clear();                                       // nível novo: a carta recusada não vale mais
   if (up) {
     const sp = S.resolve(p.base, p.level);
-    if (sp !== p.sp) { evo = p.sp; p.sp = sp; markDex(p, sp, 2); }
+    if (sp !== p.sp) { evo = p.sp; p.sp = sp; markDex(p, sp, 2); if (p.mons[p.base].sh) markShiny(p, sp); }      // a forma rara acompanha a evolução
     p.maxHp = hpMax(p); p.hp = p.maxHp;
   }
   persist(p);
@@ -1674,7 +1724,7 @@ wss.on('connection', ws => {
       const battleArena = old && Number.isInteger(old.arena) ? Math.min(N_ARENAS - 1, Math.max(0, old.arena)) : 0;
       const arena = m.mode === 'battle' ? battleArena : OPEN;  // o modo escolhido no menu decide onde o jogador entra
       const lives = old && old.lives >= 1 && old.lives <= S.MAX_LIVES ? old.lives : S.MAX_LIVES;
-      p = { id: 'p' + nextId++, kind: 'player', ws, name, base, sp, level, xp: mon.xp, mons, dex: loadDex(name, mons), arena, battleArena, lives,
+      p = { id: 'p' + nextId++, kind: 'player', ws, name, base, sp, level, xp: mon.xp, mons, dex: loadDex(name, mons), dexSh: loadDexSh(name), arena, battleArena, lives,
             x: S.SPAWN.x + rnd(-2, 2), z: S.SPAWN.z + rnd(-2, 2), y: 0, f: Math.PI, def: false, dead: false, lastAtk: 0, safeUntil: now() + 4000, energy: 100, inRound: false, wantDef: false, air: S.AIR.max, titles: (old && old.titles) | 0,
             st: Object.assign(newStats(), old && old.st), avatar: old ? old.avatar | 0 : pendingAvatar, created: (old && old.created) || now() };
       p.bx = mon.bx | 0; p.uid = uid || (old && old.uid) || null; p.coins = Math.max(0, (old && old.coins) | 0); p.items = cleanItems(old && old.items); if (!old || !old.cap0) p.items[S.CAP_ITEM] = Math.min(S.ITEM_MAX, (p.items[S.CAP_ITEM] | 0) + S.CAP_START);      // os primeiros cristais de captura, uma vez por conta
@@ -1694,7 +1744,7 @@ wss.on('connection', ws => {
       p.maxHp = hpMax(p); p.hp = p.maxHp;
       persist(p);
       players.set(p.id, p);
-      send(ws, { t: 'welcome', id: p.id, you: pubPlayer(p), events: EV.pub().map(e => ({ ...e, got: evGot.some(g => g.id === e.id) })), xp: p.xp, need: S.xpNeed(level, p.base), mons: p.mons, base: p.base, dex: p.dex, arena, lives, coins: p.coins, items: p.items, bar: p.bar, buffs: buffsLeft(p), buffsOff: p.buffsOff, buffId: p.buffId, stalls: [...stalls.values()].map(pubStall), battle: battleArena, market: { sales: [...market.values()].map(pubSale), log: marketLog, wait: marketWait(p), fee: TRADE.fee },
+      send(ws, { t: 'welcome', id: p.id, you: pubPlayer(p), events: EV.pub().map(e => ({ ...e, got: evGot.some(g => g.id === e.id) })), xp: p.xp, need: S.xpNeed(level, p.base), mons: p.mons, base: p.base, dex: p.dex, dexSh: p.dexSh, arena, lives, coins: p.coins, items: p.items, bar: p.bar, buffs: buffsLeft(p), buffsOff: p.buffsOff, buffId: p.buffId, stalls: [...stalls.values()].map(pubStall), battle: battleArena, market: { sales: [...market.values()].map(pubSale), log: marketLog, wait: marketWait(p), fee: TRADE.fee },
                  players: inArena(arena).map(pubPlayer), wilds: [...wilds[arena].values()].map(pubWild), foods: foodList(arena), ...openExtras(arena) });
       broadcastA(arena, { t: 'pjoin', p: pubPlayer(p) }, p);
       sendRound(p);
@@ -1771,14 +1821,20 @@ wss.on('connection', ws => {
         if (!players.has(p.id)) return;
         p.st.captures++;
         markDex(p, w.sp, 2);
-        // a criatura entra no acervo pela forma capturada, no nível em que estava; repetida, fica a de nível maior
-        const have = p.mons[w.sp], isNew = !have, lvl = w.level;
-        if (w.sp !== p.base && (!have || have.level < lvl)) p.mons[w.sp] = { level: lvl, xp: 0, ...(have && have.gems ? { gems: have.gems } : {}) };
+        // A criatura entra no acervo pela forma capturada, no nível em que estava. Repetida, fica a de nível maior (S.stays); a que está
+        // em campo nunca é trocada; a forma rara nunca sai por uma comum. As joias da que sai ficam com a que entra.
+        const have = p.mons[w.sp], isNew = !have, next = S.carried({ level: w.level, xp: 0, sh: w.shiny, gems: have && have.gems });
+        const swap = S.stays(have, next) === next && w.sp !== p.base;
+        const xp = Math.round((8 + 4 * w.level) * S.SPECIES[w.sp].xpk);
+        if (w.shiny && have && !have.sh) { openDup(p, w); giveXp(p, xp); Q.onCapture(p, w); return; }      // rara de espécie que ele já tem na forma comum: ele escolhe (carta da repetida)
+        if (swap) p.mons[w.sp] = next;
+        if (w.shiny) rareGot(p, w.sp, w.level);
         persist(p);
-        send(p.ws, { t: 'mons', mons: p.mons, got: w.sp, isNew, better: !isNew && w.sp !== p.base && have.level < lvl });
-        giveXp(p, Math.round((8 + 4 * w.level) * S.SPECIES[w.sp].xpk));
+        send(p.ws, { t: 'mons', mons: p.mons, got: w.sp, isNew, better: !isNew && swap, rare: !!(have && have.sh && !swap) });
+        giveXp(p, xp);
         Q.onCapture(p, w);
       }, 1600);
+    } else if (m.t === 'dup') { answerDup(p, m);                      // resposta da carta da repetida: swap true ou false (o bloco fecha na linha seguinte, como os outros)
     } else if (m.t === 'return') { if (p.fall && p.dead) finishFall(p, !!m.here);      // escolha depois de ser derrotado no Mundo Aberto
     } else if (m.t === 'qaccept') { Q.accept(p, m);
     } else if (m.t === 'qdecline') { Q.decline(p);
@@ -1818,7 +1874,7 @@ wss.on('connection', ws => {
       p.sp = S.resolve(p.base, p.level);
       p.maxHp = hpMax(p); p.hp = Math.max(1, Math.round(p.maxHp * ratio));
       persist(p);
-      broadcastA(p.arena, statsMsg(p, { swap: true }));
+      broadcastA(p.arena, statsMsg(p, { swap: true, sh: inUseRare(p) ? 1 : 0 }));
       toWaterIfNeeded(p);
       send(ws, { t: 'mons', mons: p.mons });
       Q.sync(p);                                               // outra criatura, outro nível: a carta pode mudar

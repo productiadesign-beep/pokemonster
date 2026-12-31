@@ -279,7 +279,51 @@ export function createCreatureLoader({ THREE, GLTFLoader, SkeletonUtils, records
     return p;
   }
 
-  async function makeInstance(id) {
+  // Material próprio de uma instância: um clone (textura e geometria continuam sendo as do molde) com o sombreador alterado por hook,
+  // depois do que o material de origem já fizesse. A chave do programa guarda as duas coisas: o Three escolhe o programa pela chave, e
+  // dois materiais com a mesma chave dividem o que compilou primeiro (uma instância rara com asas receberia o programa de uma comum).
+  const reshade = (own, key, hook) => m => {
+    const k = m.clone(), prev = m.onBeforeCompile, proto = THREE.Material.prototype;
+    const base = prev === proto.onBeforeCompile && m.customProgramCacheKey === proto.customProgramCacheKey ? '' : m.customProgramCacheKey();
+    k.customProgramCacheKey = () => base ? key + '+' + base : key;
+    k.onBeforeCompile = (sh, r) => { prev?.call(k, sh, r); hook(sh, k); };
+    own.push(k);
+    return k;
+  };
+
+  // ---------- forma rara ----------
+  // Não há uma paleta desenhada para cada personagem: a cor da forma rara sai do próprio modelo, girando o tom de cada ponto em volta do
+  // eixo do cinza (a luminância fica onde estava; só a cor muda). O giro é aplicado no fragmento, depois da textura, da cor do material
+  // e da cor por vértice, então serve aos três tipos de modelo. O ângulo é da espécie, tirado do nome: todo indivíduo raro de uma espécie
+  // tem a mesma cor, e fica sempre entre 120° e 240° do original, longe o bastante para se reconhecer à distância de jogo.
+  // O que já é quase cinza não muda de cor com giro nenhum: recebe um véu dourado, para a forma rara de uma criatura cinza não sair igual
+  // à comum. Por cima, um brilho discreto na própria cor da forma rara (acende nas arenas escuras) e uma faixa de luz que sobe pelo corpo
+  // a cada 2,6 s. Quem nasce acende mais forte e assenta (uRareA). Um programa só por variante de material, dividido por todas as raras.
+  const RARE_MATS = ['isMeshStandardMaterial', 'isMeshBasicMaterial', 'isMeshLambertMaterial', 'isMeshPhongMaterial', 'isMeshToonMaterial'];
+  const RARE_GLSL = `uniform float uRareHue, uRareT, uRareA, uRareTint;
+varying float vRareH;
+vec3 feralisRare(vec3 c) {
+  const vec3 ax = vec3(0.57735);
+  float ca = cos(uRareHue), sa = sin(uRareHue);
+  vec3 r = max(c * ca + cross(ax, c) * sa + ax * dot(ax, c) * (1.0 - ca), vec3(0.0));
+  float chroma = max(c.r, max(c.g, c.b)) - min(c.r, min(c.g, c.b));
+  return mix(r, r * vec3(1.06, 0.94, 0.62) + vec3(0.06, 0.04, 0.0), (1.0 - smoothstep(0.0, 0.22, chroma)) * uRareTint);
+}`;
+  const RARE_GLOW = 'outgoingLight += diffuseColor.rgb * uRareA * (0.14 + 0.8 * pow(max(0.0, sin(vRareH * 6.2832 - uRareT * 2.4)), 24.0));';
+  function rareHue(id) { let h = 0; for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619) >>> 0; return (120 + h / 4294967296 * 120) * Math.PI / 180; }
+  // uRareY0 e uRareK (por malha) levam a altura do ponto a 0..1 na caixa da geometria: a faixa percorre o corpo inteiro, do pé à cabeça,
+  // seja qual for o tamanho em que o modelo foi feito. Só materiais com os trechos de sombreador que o jogo usa; os outros ficam como estão.
+  function rareShader(sh, ru, u) {
+    Object.assign(sh.uniforms, ru, u);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vRareH; uniform float uRareY0, uRareK;')
+      .replace('#include <skinning_vertex>', '#include <skinning_vertex>\nvRareH = (transformed.y - uRareY0) * uRareK;');
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\n' + RARE_GLSL)
+      .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb = feralisRare(diffuseColor.rgb);')
+      .replace('#include <opaque_fragment>', RARE_GLOW + '\n#include <opaque_fragment>');
+  }
+
+  // shiny: a instância é a forma rara (cor própria); sem a opção, é a comum, com os materiais do molde.
+  async function makeInstance(id, { shiny = false } = {}) {
     const tpl = await loadTemplate(id);
     const model = SkeletonUtils.clone(tpl.scene);
     model.scale.setScalar(tpl.sc); model.position.add(tpl.off);
@@ -292,55 +336,59 @@ export function createCreatureLoader({ THREE, GLTFLoader, SkeletonUtils, records
     if (set.attack) set.attack.timeScale = 1.5;
     let auto = null;
     if (tpl.auto) { const nodes = []; model.traverse(o => nodes.push(o)); auto = { legs: tpl.auto.legs, snake: tpl.auto.snake, list: tpl.auto.list.map(e => ({ ...e, bone: nodes[e.index] })) }; }
-    const inst = { id, root, mixer, set, fly: tpl.fly, fit: tpl.fit, cur: null, lock: 0, snake: !!tpl.snake };
+    const inst = { id, shiny: !!shiny, root, mixer, set, fly: tpl.fly, fit: tpl.fit, cur: null, lock: 0, snake: !!tpl.snake };
+    const own = [];                                           // materiais próprios desta instância: liberados em disposeInstance
     if (tpl.flap) {
-      const fu = inst.flapU = { uFlapT: { value: Math.random() * 6 }, uFlapA: { value: 0 } }, own = [], cv = new THREE.Vector2(tpl.flap.c, tpl.flap.half);
+      const fu = inst.flapU = { uFlapT: { value: Math.random() * 6 }, uFlapA: { value: 0 } }, cv = new THREE.Vector2(tpl.flap.c, tpl.flap.half);
       let i = 0;
       model.traverse(o => {
         const toRig = tpl.flap.mats[i++]; if (!o.isMesh || !toRig) return;
-        const one = m => {
-          const k = m.clone(), prev = m.onBeforeCompile, fromRig = toRig.clone().invert(); own.push(k);
-          k.customProgramCacheKey = () => 'feralis-flap';
-          k.onBeforeCompile = (sh, r) => {
-            prev?.call(k, sh, r);
-            Object.assign(sh.uniforms, fu, { uToRig: { value: toRig }, uFromRig: { value: fromRig }, uFlapC: { value: cv } });
-            sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uFlapT, uFlapA; uniform mat4 uToRig, uFromRig; uniform vec2 uFlapC;')
-              .replace('#include <begin_vertex>', `#include <begin_vertex>
-              vec4 fr = uToRig * vec4(transformed, 1.0);
-              float fl = abs(fr.x - uFlapC.x);
-              fr.y += sin(uFlapT) * uFlapA * fl * smoothstep(0.2, 0.9, fl / uFlapC.y);
-              transformed = (uFromRig * fr).xyz;`);
-          };
-          return k;
-        };
+        const one = reshade(own, 'feralis-flap', sh => {
+          const fromRig = toRig.clone().invert();
+          Object.assign(sh.uniforms, fu, { uToRig: { value: toRig }, uFromRig: { value: fromRig }, uFlapC: { value: cv } });
+          sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uFlapT, uFlapA; uniform mat4 uToRig, uFromRig; uniform vec2 uFlapC;')
+            .replace('#include <begin_vertex>', `#include <begin_vertex>
+            vec4 fr = uToRig * vec4(transformed, 1.0);
+            float fl = abs(fr.x - uFlapC.x);
+            fr.y += sin(uFlapT) * uFlapA * fl * smoothstep(0.2, 0.9, fl / uFlapC.y);
+            transformed = (uFromRig * fr).xyz;`);
+        });
         o.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material);
       });
-      root.userData.dispose = () => { for (const m of own) m.dispose(); };
     }
     if (tpl.wave) {
-      const W = tpl.wave, wu = inst.waveU = { uWaveT: { value: Math.random() * 6 }, uWaveA: { value: 0.25 } }, own = [], cv = new THREE.Vector4(W.min, W.len, W.len * (W.up ? 0.035 : 0.055), W.up ? 1 : 0);
+      const W = tpl.wave, wu = inst.waveU = { uWaveT: { value: Math.random() * 6 }, uWaveA: { value: 0.25 } }, cv = new THREE.Vector4(W.min, W.len, W.len * (W.up ? 0.035 : 0.055), W.up ? 1 : 0);
       let i = 0;
       model.traverse(o => {
         const toRig = W.mats[i++]; if (!o.isMesh || !toRig) return;
-        const one = m => {
-          const k = m.clone(), prev = m.onBeforeCompile, fromRig = toRig.clone().invert(); own.push(k);
-          k.customProgramCacheKey = () => 'feralis-wave';
-          k.onBeforeCompile = (sh, r) => {
-            prev?.call(k, sh, r);
-            Object.assign(sh.uniforms, wu, { uToRig: { value: toRig }, uFromRig: { value: fromRig }, uWaveC: { value: cv } });
-            sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uWaveT, uWaveA; uniform mat4 uToRig, uFromRig; uniform vec4 uWaveC;')
-              .replace('#include <begin_vertex>', `#include <begin_vertex>
-              vec4 wr = uToRig * vec4(transformed, 1.0);
-              float wu = ((uWaveC.w > 0.5 ? wr.y : wr.z) - uWaveC.x) / uWaveC.y;
-              wr.x += sin(wu * 9.0 - uWaveT) * uWaveA * uWaveC.z * (uWaveC.w > 0.5 ? smoothstep(0.05, 0.6, wu) : 1.0);
-              transformed = (uFromRig * wr).xyz;`);
-          };
-          return k;
+        const one = reshade(own, 'feralis-wave', sh => {
+          const fromRig = toRig.clone().invert();
+          Object.assign(sh.uniforms, wu, { uToRig: { value: toRig }, uFromRig: { value: fromRig }, uWaveC: { value: cv } });
+          sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uWaveT, uWaveA; uniform mat4 uToRig, uFromRig; uniform vec4 uWaveC;')
+            .replace('#include <begin_vertex>', `#include <begin_vertex>
+            vec4 wr = uToRig * vec4(transformed, 1.0);
+            float wu = ((uWaveC.w > 0.5 ? wr.y : wr.z) - uWaveC.x) / uWaveC.y;
+            wr.x += sin(wu * 9.0 - uWaveT) * uWaveA * uWaveC.z * (uWaveC.w > 0.5 ? smoothstep(0.05, 0.6, wu) : 1.0);
+            transformed = (uFromRig * wr).xyz;`);
+        });
+        o.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material);
+      });
+    }
+    if (shiny) {
+      const ru = inst.rareU = { uRareHue: { value: rareHue(id) }, uRareT: { value: Math.random() * 6 }, uRareA: { value: 2.2 }, uRareTint: { value: 1 } }, seen = new Map();
+      model.traverse(o => {
+        if (!o.isMesh) return;
+        const one = m => {                                   // um clone por material e geometria (malhas que os dividem recebem o mesmo)
+          if (!RARE_MATS.some(k => m[k])) return m;
+          const k0 = m.uuid + '|' + o.geometry.uuid; if (seen.has(k0)) return seen.get(k0);
+          if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+          const b = o.geometry.boundingBox;
+          return seen.set(k0, reshade(own, 'feralis-rare', sh => rareShader(sh, ru, { uRareY0: { value: b.min.y }, uRareK: { value: 1 / Math.max(1e-3, b.max.y - b.min.y) } }))(m)).get(k0);
         };
         o.material = Array.isArray(o.material) ? o.material.map(one) : one(o.material);
       });
-      root.userData.dispose = () => { for (const m of own) m.dispose(); };
     }
+    if (own.length) root.userData.dispose = () => { for (const m of own) m.dispose(); };
     return withMotion(inst, rig, tpl.h, auto);
   }
 
@@ -348,7 +396,7 @@ export function createCreatureLoader({ THREE, GLTFLoader, SkeletonUtils, records
   // O jogo informa a ação em inst.proc.loco / inst.proc.once e chama inst.update(dt) a cada quadro.
   function withMotion(inst, rig, h, auto) {
     const qa = new THREE.Quaternion(); let gait = 0, atk = 0, flap = 0, pose = 0, wingT = Math.random() * 6, stepT = 0, slT = Math.random() * 6, slA = 0;
-    const nWings = auto ? auto.list.filter(e => e.kind === 'wing').length : 0, fu = inst.flapU, wu = inst.waveU;
+    const nWings = auto ? auto.list.filter(e => e.kind === 'wing').length : 0, fu = inst.flapU, wu = inst.waveU, ru = inst.rareU;
     const qi = new THREE.Quaternion(), qd = new THREE.Quaternion(), qp = new THREE.Quaternion(), va = new THREE.Vector3(), vb = new THREE.Vector3(), vt = new THREE.Vector3();
     const turn = (b, axis, ang) => { if (ang) b.bone.quaternion.premultiply(qa.setFromAxisAngle(axis, ang)); };
     function bones(dt, t, loco, th, once, q) {                // th = fase da passada; q = progresso 0..1 da ação única
@@ -448,6 +496,7 @@ export function createCreatureLoader({ THREE, GLTFLoader, SkeletonUtils, records
       else if (p.once === 'death') { const q = Math.min(1, p.t / 0.7), e = q * q * (3 - 2 * q); g.rz = e * 1.45; g.y = e * 0.12 * h; g.sy = 1 - e * 0.1; k = 1; }
       else if (p.once === 'jump') { g.sy = 1.12; g.sxz = 0.94; if (p.t > 0.5) p.once = null; }
       if (fu) { fu.uFlapT.value += dt * (9 - 4 * (p.big || 0)); fu.uFlapA.value += ((p.float ? 0.5 : 0) - fu.uFlapA.value) * (1 - Math.exp(-dt * 6)); }
+      if (ru) { ru.uRareT.value += dt; ru.uRareA.value += (1 - ru.uRareA.value) * (1 - Math.exp(-dt * 1.5)); }      // forma rara: a faixa corre e o brilho do nascimento assenta
       if (auto) bones(dt, t, loco, stepT, p.once, Math.min(1, p.t / 0.42));
       flightAim(dt);
       for (const key in cur) cur[key] += (g[key] - cur[key]) * k;
@@ -458,14 +507,14 @@ export function createCreatureLoader({ THREE, GLTFLoader, SkeletonUtils, records
 
   // Marcador exibido quando o modelo não carrega. É propositalmente abstrato (um prisma em arame com "!")
   // para nunca se passar pelo personagem; quem chama também deve avisar o jogador.
-  function makePlaceholder(id) {
+  function makePlaceholder(id, { shiny = false } = {}) {
     const h = records[id]?.height || 1.5;
     const mat = new THREE.MeshBasicMaterial({ color: 0xff4fa3, wireframe: true });
     const body = new THREE.Mesh(new THREE.OctahedronGeometry(h * 0.35, 0), mat);
     body.position.y = h * 0.5; body.scale.y = 1.4;
     const root = new THREE.Group(); root.add(body);
     root.userData.dispose = () => { body.geometry.dispose(); mat.dispose(); };
-    const inst = { id, root, mixer: new THREE.AnimationMixer(root), set: {}, fly: false, fit: h * 0.7, cur: null, lock: 0, placeholder: true };
+    const inst = { id, shiny: !!shiny, root, mixer: new THREE.AnimationMixer(root), set: {}, fly: false, fit: h * 0.7, cur: null, lock: 0, placeholder: true };
     inst.proc = { loco: null, once: null, t: 0 }; inst.update = dt => inst.mixer.update(dt);
     return inst;
   }
@@ -493,7 +542,7 @@ export function createCreatureLoader({ THREE, GLTFLoader, SkeletonUtils, records
   function disposeInstance(inst) {
     if (!inst) return;
     inst.mixer.stopAllAction(); inst.mixer.uncacheRoot(inst.mixer.getRoot());
-    inst.root.userData.dispose?.();      // os clones compartilham geometria/material com o molde; só o marcador tem recursos próprios
+    inst.root.userData.dispose?.();      // os clones compartilham geometria e textura com o molde; quem tem material próprio (asas, serpente, forma rara) e o marcador liberam aqui
     inst.root.removeFromParent();
   }
 
