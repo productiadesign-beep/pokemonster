@@ -3,7 +3,7 @@
 // R2_SECRET_ACCESS_KEY e R2_BUCKET do .env.local. Pode ser repetido: arquivos iguais são regravados sem problema.
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
 const ROOT = path.join(__dirname, '..'), env = { ...process.env };
-try { for (const l of fs.readFileSync(path.join(ROOT, '.env.local'), 'utf8').split(/\r?\n/)) { const m = l.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/); if (m && m[2] && env[m[1]] === undefined) env[m[1]] = m[2]; } } catch {}
+try { for (const l of fs.readFileSync(path.join(ROOT, '.env.local'), 'utf8').split(/\r?\n/)) { const m = l.match(/^\s*([A-Z0-9_]+)\s*=\s*(.*?)\s*$/); if (m && m[2] && env[m[1]] === undefined) env[m[1]] = m[2]; } } catch { /* sem .env.local: valem só as variáveis do ambiente */ }
 const ACC = env.R2_ACCOUNT_ID, AK = env.R2_ACCESS_KEY_ID, SK = env.R2_SECRET_ACCESS_KEY, BUCKET = env.R2_BUCKET || 'models';
 if (!ACC || !AK || !SK) { console.error('Faltam R2_ACCOUNT_ID, R2_ACCESS_KEY_ID e R2_SECRET_ACCESS_KEY no .env.local'); process.exit(1); }
 const HOST = `${ACC}.r2.cloudflarestorage.com`, SRC = path.resolve(ROOT, process.argv[2] || path.join('assets', 'imported'));
@@ -17,7 +17,7 @@ function signedPut(key, body, type) {
   const names = Object.keys(headers).sort(), canon = ['PUT', uri, '', names.map(n => n + ':' + headers[n] + '\n').join(''), names.join(';'), ph].join('\n');
   const scope = `${day}/auto/s3/aws4_request`, toSign = ['AWS4-HMAC-SHA256', now, scope, sha(canon)].join('\n');
   const sig = hmac(hmac(hmac(hmac(hmac('AWS4' + SK, day), 'auto'), 's3'), 'aws4_request'), toSign).toString('hex');
-  const { host, ...send } = headers;
+  const send = { ...headers }; delete send.host;      // o host entra na assinatura, mas não vai no cabeçalho enviado
   return { url: 'https://' + HOST + uri, headers: { ...send, Authorization: `AWS4-HMAC-SHA256 Credential=${AK}/${scope}, SignedHeaders=${names.join(';')}, Signature=${sig}` } };
 }
 const files = [];

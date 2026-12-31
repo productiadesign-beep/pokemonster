@@ -38,7 +38,7 @@ const { parseGltf, describe, nativeSize } = require('./gltf-info.js');
 const ROOT = path.join(__dirname, '..');
 const OUT = path.join(ROOT, 'library.imported.js');
 const DEST = path.join(ROOT, 'assets', 'imported');
-const SAFE = /^[\w.\/-]+$/;                                   // o servidor só serve caminhos com estes caracteres
+const SAFE = /^[\w./-]+$/;                                   // o servidor só serve caminhos com estes caracteres
 
 const args = process.argv.slice(2), opt = { filter: [] }, pos = [];
 for (let i = 0; i < args.length; i++) {

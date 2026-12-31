@@ -29,7 +29,7 @@ const readJson = req => new Promise((resolve, reject) => {
 });
 let cache = { m: -1, list: [] };                               // a biblioteca pode ter milhares de registros: só relê quando o arquivo muda
 function loadImported() {
-  let m = 0; try { m = fs.statSync(OUT).mtimeMs; } catch { return []; }
+  let m; try { m = fs.statSync(OUT).mtimeMs; } catch { return []; }      // sem o arquivo importado, não há lista
   if (m !== cache.m) { delete require.cache[require.resolve(OUT)]; try { cache = { m, list: require(OUT) }; } catch { cache = { m, list: [] }; } }
   return cache.list;
 }
@@ -52,7 +52,7 @@ module.exports = function createImportApi(S) {
       }
 
       if (p === '/api/import/scan' && req.method === 'POST') {         // corpo = o arquivo enviado (zip, glb ou gltf)
-        const name = path.basename(String(query.get('name') || 'envio.zip')).replace(/[^\w. ()\-]/g, '_');
+        const name = path.basename(String(query.get('name') || 'envio.zip')).replace(/[^\w. ()-]/g, '_');
         if (!/\.(zip|glb|gltf)$/i.test(name)) return send(res, 400, { error: 'Envie um arquivo .zip, .glb ou .gltf.' });
         const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'feralis-import-')), file = path.join(dir, name);
         const ok = await new Promise(resolve => {

@@ -230,10 +230,9 @@
       const cm = smooth(RIVER.main, RIVER.main * 0.4, rm) * far, cb = smooth(RIVER.arm, RIVER.arm * 0.4, rb) * far;
       const gorge = Math.max(smooth(RIVER.main * 4.5, RIVER.main, rm), 0.85 * smooth(RIVER.arm * 4, RIVER.arm, rb)) * far;      // junto ao rio o relevo abaixa: vale largo, ou desfiladeiro nas serras
       const mt = smooth(0.59, 0.72, m) * dry * (1 - gorge), hl = smooth(0.47, 0.59, m) * dry * (1 - gorge), vl = smooth(0.42, 0.3, m) * dry;
-      let cv = 0;
       if (vl > 0) {                                     // vale: o chão desce para perto do nível da água e um riacho serpenteia pelo fundo
         h = lerp(h, Math.min(h, wy + 0.9), vl * 0.85);
-        cv = vl * smooth(0.03, 0.006, Math.abs(fbm(x / 130 + 50.5, z / 130 + 81.2) - 0.5)); h -= cv * 3.4;
+        const cv = vl * smooth(0.03, 0.006, Math.abs(fbm(x / 130 + 50.5, z / 130 + 81.2) - 0.5)); h -= cv * 3.4;
       }
       if (hl > 0) h += hl * (1 - mt) * 8 * fbm(x / 36 - 3.3, z / 36 + 6.1);                                  // morros arredondados
       if (mt > 0) { const ridge = 1 - Math.abs(2 * fbm(x / 78 + 7.9, z / 78 - 2.6) - 1); h += mt * (9 + 36 * ridge * ridge + 3 * vnoise(x / 9, z / 9)); }   // serras com cristas

@@ -22,7 +22,7 @@ function slim(buf, rec) {
   if (anims.length) { j.animations = anims.filter((_, i) => keep.has(i)); if (!j.animations.length) delete j.animations; }
   // Animações que ficam: os modelos trazem um quadro-chave por osso a cada quadro (dados "assados"). Saem os quadros que são
   // só a interpolação dos vizinhos (erro abaixo de 0,0001) e as rotações passam de 4 números de 32 bits para 4 de 16 bits.
-  const NC = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 }, extra = [];
+  const NC = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
   const readF = ai => {
     const a = j.accessors[ai]; if (!a || a.componentType !== 5126 || a.sparse || a.bufferView == null || !NC[a.type]) return null;
     const v = j.bufferViews[a.bufferView], k = NC[a.type]; if (v.byteStride && v.byteStride !== k * 4) return null;

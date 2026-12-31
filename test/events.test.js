@@ -34,7 +34,7 @@ test('o presente entra uma vez por conta, e nada depois que o evento acaba', () 
 test('o que vai para o navegador traz a arte, e a arte existe', () => {
   const pub = EV.pub(at('2027-01-02T10:00:00-03:00'));
   assert.equal(pub.length, 1); assert.equal(pub[0].until, ny.until);
-  for (const e of EV.list) assert.ok(/^assets\/[\w.\/-]+$/.test(e.art) && fs.existsSync(path.join(__dirname, '..', e.art)), e.art);
+  for (const e of EV.list) assert.ok(/^assets\/[\w./-]+$/.test(e.art) && fs.existsSync(path.join(__dirname, '..', e.art)), e.art);
 });
 
 test('catálogo com erro não sobe: item que não existe, datas trocadas, id repetido', () => {
