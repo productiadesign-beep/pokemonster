@@ -187,7 +187,7 @@ function broadcastA(arena, msg, except) {                      // só para quem 
 }
 const inArena = a => [...players.values()].filter(p => p.arena === a);
 
-const pubPlayer = p => ({ id: p.id, name: p.name, sp: p.sp, x: p.x, z: p.z, y: p.y, f: p.f, hp: p.hp, maxHp: p.maxHp, level: p.level, dead: p.dead });
+const pubPlayer = p => ({ id: p.id, name: p.name, sp: p.sp, x: p.x, z: p.z, y: p.y, f: p.f, hp: p.hp, maxHp: p.maxHp, level: p.level, dead: p.dead, bf: p.buffs ? buffsLeft(p) : undefined });      // bf: efeitos temporários ligados (os outros veem os círculos de runas)
 // Selvagens agressivos: uma parte deles (FIERCE.share, sorteada a cada vez que o selvagem aparece) ataca sem ser provocada quem chega a menos de FIERCE.range.
 // Depois de desistir (o alvo fugiu, morreu ou o tempo acabou) fica FIERCE.calm ms sem atacar de novo. Em volta do acampamento do Mundo Aberto (FIERCE.camp) ninguém é atacado.
 // Insistência na perseguição, sorteada cada vez que o selvagem aparece (w.grit, pelo peso w de cada faixa). ms = por quanto tempo persegue depois da última provocação;
@@ -226,7 +226,7 @@ function openSpot(minR, maxR, minH) {            // ponto em terra firme em volt
   for (let k = 0; k < 80; k++) {
     const a = rnd(0, Math.PI * 2), r = minR + Math.sqrt(Math.random()) * (maxR - minR);
     x = anchor.x + Math.cos(a) * r; z = anchor.z + Math.sin(a) * r;
-    if (S.heightA(OPEN, x, z) < S.ARENAS[OPEN].waterY + minH) continue;
+    if (S.heightA(OPEN, x, z) < S.ARENAS[OPEN].waterY + minH || S.villageMask(x, z) >= 1) continue;      // nada nasce no pátio da vila
     if (ps.length && nearestOpen(x, z) < minR) continue;
     break;
   }
@@ -369,7 +369,7 @@ function settleInZone(w) {
   for (let k = 0; k < 40; k++) {
     const an = rnd(0, 6.283), r = Math.sqrt(Math.random()) * (open ? 110 : L);
     const x = open ? w.x + Math.cos(an) * r : Math.cos(an) * r, z = open ? w.z + Math.sin(an) * r : Math.sin(an) * r;
-    if (!S.zoneFit(zone, a, x, z) || (open && S.biomeAt(x, z) !== b) || Math.hypot(x - S.SPAWN.x, z - S.SPAWN.z) < 10) continue;
+    if (!S.zoneFit(zone, a, x, z) || (open && S.biomeAt(x, z) !== b) || Math.hypot(x - S.SPAWN.x, z - S.SPAWN.z) < 10 || S.villageMask(x, z) >= 1) continue;
     w.x = w.hx = x; w.z = w.hz = z; return;
   }
 }
@@ -504,7 +504,7 @@ function persist(p) {
   // lugar onde o jogador está no Mundo Aberto: ao voltar ao jogo ele reaparece ali (derrotado, volta ao acampamento)
   if (p.arena === OPEN && !p.dead && num(p.x) && num(p.z)) p.openPos = { x: r1(p.x), z: r1(p.z), y: r1(p.y || 0), f: r2(p.f || 0) };
   else if (p.arena === OPEN && p.dead) p.openPos = null;
-  saved[p.name] = { base: p.base, mons: p.mons, dex: p.dex, arena: battleOf(p), lives: p.lives, titles: p.titles || 0, coins: p.coins | 0, items: p.items || {}, cap0: 1, sale: p.sale ? { ...p.sale, sid: undefined } : undefined, saleAt: p.saleAt || undefined, bar: p.bar && p.bar.some(Boolean) ? p.bar : undefined, buffs: (b => Object.keys(b).length ? b : undefined)(buffsLeft(p)), buffsOff: p.buffsOff && Object.keys(p.buffsOff).length ? p.buffsOff : undefined, heat: p.heat && Object.keys(p.heat).length ? p.heat : undefined, st: p.st, avatar: p.avatar, created: p.created, pos: p.openPos || null, uid: p.uid || undefined, q: Q.save(p), stall: stalls.get(p.name) || undefined, kit: p.kit || undefined }; save();
+  saved[p.name] = { base: p.base, mons: p.mons, dex: p.dex, arena: battleOf(p), lives: p.lives, titles: p.titles || 0, coins: p.coins | 0, items: p.items || {}, cap0: 1, pot0: 1, sale: p.sale ? { ...p.sale, sid: undefined } : undefined, saleAt: p.saleAt || undefined, bar: p.bar && p.bar.some(Boolean) ? p.bar : undefined, buffs: (b => Object.keys(b).length ? b : undefined)(buffsLeft(p)), buffsOff: p.buffsOff && Object.keys(p.buffsOff).length ? p.buffsOff : undefined, buffId: p.buffId && Object.keys(p.buffId).length ? p.buffId : undefined, heat: p.heat && Object.keys(p.heat).length ? p.heat : undefined, st: p.st, avatar: p.avatar, created: p.created, pos: p.openPos || null, uid: p.uid || undefined, q: Q.save(p), stall: stalls.get(p.name) || undefined, kit: p.kit || undefined, ev: p.ev && Object.keys(p.ev).length ? p.ev : undefined }; save();
 }
 // Bestiário: 1 = avistada, 2 = registrada. Ao jogador vai só a espécie que mudou (o Bestiário inteiro ele recebe ao entrar).
 // O registro completo (captura, evolução) é gravado na hora; o avistamento só entra na conta na próxima gravação periódica
@@ -736,7 +736,7 @@ function damage(src, tgt, power) {
   const a = S.SPECIES[src.sp], d = S.SPECIES[tgt.sp];
   const sk = src.kind === 'player' ? S.battlePerks(src.bx) : null, tk = tgt.kind === 'player' ? S.battlePerks(tgt.bx) : null;      // experiência de batalha
   const atk = a.atk * (1 + 0.12 * (src.level - 1)) * (1 + (sk ? sk.atk : 0)) * (1 + gemsOf(src).atk) * (sk && buffOn(src, 'atk') ? 1.5 : 1);      // Poção do Trovão: +50% de força
-  const def = d.def * (1 + 0.10 * (tgt.level - 1)) * (1 + gemsOf(tgt).def);
+  const def = d.def * (1 + 0.10 * (tgt.level - 1)) * (1 + gemsOf(tgt).def) * (tk && buffOn(tgt, 'def') ? 1.5 : 1);      // Poção Escudo Forte: +50% de defesa
   // ambiente: quem está fora do seu clima, região ou meio bate mais fraco e apanha mais; em casa é o contrário
   const eff = S.typeMultSp(a.type, tgt.sp), am = S.envOf(src.sp, src.arena, src.x, src.y || 0, src.z).m, dm = S.envOf(tgt.sp, tgt.arena, tgt.x, tgt.y || 0, tgt.z).m;
   const blk = !!tgt.def;
@@ -767,7 +767,7 @@ function kill(tgt, by) {
   broadcastA(tgt.arena, { t: 'die', tgt: tgt.id, by: by.id });
   if (tgt.kind === 'wild') {
     tgt.respawnAt = now() + 8000;
-    if (by.kind === 'player') { by.st.kills++; shareXp(by, Math.round((10 + 6 * tgt.level) * S.SPECIES[tgt.sp].xpk)); giveCoins(by, coinDrop(tgt), tgt); giveLoot(by, [...S.lootRoll(tgt.sp, tgt.level, tgt.legend, S.SPECIES[by.sp].types), ...S.buffRoll(tgt.sp, tgt.legend), ...S.potionRoll(by.level), ...S.crystalRoll(by.level)], tgt); Q.onKill(by, tgt); }
+    if (by.kind === 'player') { by.st.kills++; shareXp(by, Math.round((10 + 6 * tgt.level) * S.SPECIES[tgt.sp].xpk)); giveCoins(by, Math.round(coinDrop(tgt) * EV.coinMult()), tgt); giveLoot(by, [...S.lootRoll(tgt.sp, tgt.level, tgt.legend, S.SPECIES[by.sp].types), ...S.buffRoll(tgt.sp, tgt.legend), ...S.potionRoll(by.level), ...S.crystalRoll(by.level)], tgt); Q.onKill(by, tgt); }
   } else if (tgt.kind === 'rival') {
     by.ko = (by.ko || 0) + 1;
     if (by.kind === 'player') { by.st.kills++; shareXp(by, 12 + 5 * tgt.level); }
@@ -807,11 +807,15 @@ function giveLoot(p, list, from) {
 
 // ---------- missões: uma por nível, passadas pelos NPCs do Mundo Aberto (ver quests.js) ----------
 const Q = require('./quests.js')(S, { send, players, giveXp, giveLoot, persist });
+// ---------- eventos: presentes de entrada e bônus por período (o catálogo e as regras ficam em events.js) ----------
+const EV = require('./events.js')(S);
 
 // ---------- poções: loja dos totens, slots da barra e uso ----------
 // p.bar = as poções postas nos slots 5 a 8 da barra (da conta, como o Baú). Usar gasta 1 clique do Baú e recupera a fração da poção.
 const cleanBar = b => Array.from({ length: S.BAR_SLOTS }, (_, i) => Array.isArray(b) && S.isPotion(b[i]) ? b[i] : null);
 const totemFor = (p, type) => { const T = S.TOTEMS().find(o => o.type === type); return T && p.arena === OPEN && !p.dead && Math.hypot(p.x - T.x, p.z - T.z) <= S.TOTEM_RANGE + 2 && Math.abs((p.y || 0) - T.y) <= 9 ? T : null; };
+// Poção de vida ou de energia que chega ao Baú vai sozinha para um slot livre da barra. As temporárias não: usam-se direto do Baú.
+function toBar(p, id) { if (S.isPotion(id) && !S.ITEMS[id].pot.buff && !p.bar.includes(id)) { const free = p.bar.indexOf(null); if (free >= 0) p.bar[free] = id; } }
 function buyPotion(p, m) {                                 // compra de um pote num totem (qualquer totem vende todos)
   const offer = S.SHOP[m.i], t = now(); if (!offer || t - (p.lastBuy || 0) < 400) return;
   const note = text => send(p.ws, { t: 'note', text }), [id, n] = offer, cost = S.shopCost(offer, m.totem, p.sp);
@@ -819,7 +823,7 @@ function buyPotion(p, m) {                                 // compra de um pote 
   if ((p.coins | 0) < cost) return note(`Faltam moedas: ${S.ITEMS[id].cap ? 'este pacote' : 'este pote'} custa ${cost} e você tem ${p.coins | 0}.`);
   if ((p.items[id] | 0) + n > S.ITEM_MAX) return note('Seu Baú não comporta mais desse item.');
   p.lastBuy = t; p.coins -= cost; p.items[id] = (p.items[id] | 0) + n;
-  if (S.isPotion(id) && !p.bar.includes(id)) { const free = p.bar.indexOf(null); if (free >= 0) p.bar[free] = id; }      // vai sozinha para um slot livre da barra
+  toBar(p, id);
   persist(p);
   send(p.ws, { t: 'bought', id, n, cost, items: p.items, coins: p.coins, bar: p.bar });
 }
@@ -827,20 +831,21 @@ function setBar(p, m) {                                    // põe uma poção n
   const i = m.slot, id = m.id == null ? null : String(m.id);
   if (!Number.isInteger(i) || i < 0 || i >= S.BAR_SLOTS || (id && !S.isPotion(id))) return;
   if (id) for (let k = 0; k < S.BAR_SLOTS; k++) if (p.bar[k] === id) p.bar[k] = null;      // cada poção em um slot só
-  const had = barBuffs(p.bar);
   p.bar[i] = id;
-  const has = barBuffs(p.bar), paused = [...had].filter(k => !has.has(k) && pauseBuff(p, k));      // a poção temporária saiu da barra: o tempo dela para
   persist(p);
-  send(p.ws, { t: 'bar', bar: p.bar, buffs: buffsLeft(p), buffsOff: p.buffsOff, paused });
+  send(p.ws, { t: 'bar', bar: p.bar });
 }
-// p.buffs = { atk, speed }: até quando (now()) vale cada efeito temporário. Na conta fica o tempo que resta, então só o tempo de jogo conta.
-const loadBuffs = b => { const o = {}, t = now(); for (const k of ['atk', 'speed']) { const ms = b && +b[k]; if (ms > 1000) o[k] = t + Math.min(S.BUFF_MAX, ms); } return o; };
+// p.buffs = { atk, speed, def }: até quando (now()) vale cada efeito temporário. Na conta fica o tempo que resta, então só o tempo de jogo conta.
+const loadBuffs = b => { const o = {}, t = now(); for (const k of S.BUFF_KEYS) { const ms = b && +b[k]; if (ms > 1000) o[k] = t + Math.min(S.BUFF_MAX, ms); } return o; };
 const buffsLeft = p => { const o = {}, t = now(); for (const k in p.buffs || {}) if (p.buffs[k] > t) o[k] = p.buffs[k] - t; return o; };
 const buffOn = (p, k) => !!p.buffs && p.buffs[k] > now();
-// p.buffsOff = { atk, speed }: tempo (ms) guardado de um efeito em pausa. Pausa-se com um clique na poção ou tirando-a dos slots da barra.
-const loadBuffsOff = (b, on) => { const o = {}; for (const k of ['atk', 'speed']) { const ms = b && +b[k]; if (ms > 1000 && !(on && on[k])) o[k] = Math.min(S.BUFF_MAX, ms); } return o; };
-function pauseBuff(p, k, t = now()) { const left = (p.buffs[k] || 0) - t; delete p.buffs[k]; if (left > 1000) { p.buffsOff[k] = left; return true; } return false; }
-const barBuffs = bar => new Set(bar.filter(Boolean).map(id => S.ITEMS[id].pot.buff).filter(Boolean));
+// p.buffsOff = { atk, speed, def }: tempo (ms) guardado de um efeito em pausa. Pausa-se com um clique na poção (no Baú, na barra ou no ícone do efeito).
+const loadBuffsOff = (b, on) => { const o = {}; for (const k of S.BUFF_KEYS) { const ms = b && +b[k]; if (ms > 1000 && !(on && on[k])) o[k] = Math.min(S.BUFF_MAX, ms); } return o; };
+// Quem está por perto vê a poção sendo usada: a aura da poção de vida ou de energia, e os círculos de runas das temporárias.
+function potFx(p, it, tog) { broadcastA(p.arena, it.pot.buff ? { t: 'bf', id: p.id, bf: buffsLeft(p), fx: tog === 'off' ? undefined : it.pot.buff } : { t: 'pfx', id: p.id, stat: it.pot.stat }, p); }
+// p.buffId = { atk, speed, def }: de que poção veio o tempo de cada efeito. O clique já foi gasto, então ela pode nem estar mais no Baú:
+// é por aqui que o navegador sabe qual poção mostrar enquanto o efeito durar (ligado ou em pausa).
+const loadBuffId = b => { const o = {}; for (const k of S.BUFF_KEYS) if (b && S.isPotion(b[k]) && S.ITEMS[b[k]].pot.buff === k) o[k] = b[k]; return o; };
 function usePotion(p, m) {                                 // um clique de poção
   const id = String(m.id), it = S.isPotion(id) ? S.ITEMS[id] : null, t = now();
   if (!it || p.dead || t - (p.lastPot || 0) < S.POT_COOLDOWN) return;
@@ -851,7 +856,7 @@ function usePotion(p, m) {                                 // um clique de poç�
     tog = c.tog;
     if (c.left > 0) p.buffs[k] = t + c.left; else delete p.buffs[k];
     if (c.off > 0) p.buffsOff[k] = c.off; else delete p.buffsOff[k];
-    if (!c.spend) { p.lastPot = t; persist(p); return send(p.ws, { t: 'used', id, stat: it.pot.stat, buff: k, tog, items: p.items, buffs: buffsLeft(p), buffsOff: p.buffsOff }); }
+    if (!c.spend) { p.lastPot = t; persist(p); potFx(p, it, tog); return send(p.ws, { t: 'used', id, stat: it.pot.stat, buff: k, tog, items: p.items, buffs: buffsLeft(p), buffsOff: p.buffsOff, buffId: p.buffId }); }
   } else if (!(p.items[id] > 0)) { return;
   } else if (it.pot.stat === 'hp') {
     if (p.hp >= p.maxHp) return send(p.ws, { t: 'note', text: 'A vida já está cheia.' });
@@ -860,10 +865,11 @@ function usePotion(p, m) {                                 // um clique de poç�
     if (p.energy >= 100) return send(p.ws, { t: 'note', text: 'A energia já está cheia.' });
     p.energy = Math.min(100, p.energy + 100 * it.pot.pct); if (p.energy >= 25) p.defLock = false;
   }
-  p.lastPot = t;
+  p.lastPot = t; if (it.pot.buff) p.buffId[it.pot.buff] = id;
   if (--p.items[id] <= 0) delete p.items[id];
   persist(p);
-  send(p.ws, { t: 'used', id, stat: it.pot.stat, buff: it.pot.buff, tog, items: p.items, buffs: buffsLeft(p), buffsOff: p.buffsOff });
+  potFx(p, it, tog);
+  send(p.ws, { t: 'used', id, stat: it.pot.stat, buff: it.pot.buff, tog, items: p.items, buffs: buffsLeft(p), buffsOff: p.buffsOff, buffId: p.buffId });
   if (it.pot.stat === 'hp') broadcastA(p.arena, statsMsg(p));
 }
 
@@ -1258,6 +1264,7 @@ function answer(p, m) {
 
 function giveXp(p, n) {
   if (!players.has(p.id)) return;
+  n = Math.round(n * EV.xpMult());                             // bônus de XP dos eventos ativos
   p.xp += n;
   let up = false;
   while (p.xp >= S.xpNeed(p.level, p.base)) { p.xp -= S.xpNeed(p.level, p.base); p.level++; up = true; }      // o custo é o da linha da criatura
@@ -1410,7 +1417,7 @@ setInterval(() => {
         if (!w.aggro && w.fierce && t >= (w.calmUntil || 0)) {                // agressivo: parte para cima do jogador que chegar perto, sem ser provocado
           let bd = FIERCE.range;
           for (const q of players.values()) {
-            if (q.arena !== a || q.dead || t < q.safeUntil || Math.abs((q.y || 0) - w.y) > 6 || (a === OPEN && Math.hypot(q.x - S.SPAWN.x, q.z - S.SPAWN.z) < FIERCE.camp)) continue;
+            if (q.arena !== a || q.dead || t < q.safeUntil || Math.abs((q.y || 0) - w.y) > 6 || (a === OPEN && (Math.hypot(q.x - S.SPAWN.x, q.z - S.SPAWN.z) < FIERCE.camp || S.villageMask(q.x, q.z) >= 1))) continue;      // no acampamento e no pátio da vila ninguém é atacado de surpresa
             const d = Math.hypot(q.x - w.x, q.z - w.z); if (d < bd) { bd = d; provoke(w, q, t); }
           }
         }
@@ -1601,9 +1608,14 @@ wss.on('connection', ws => {
             x: S.SPAWN.x + rnd(-2, 2), z: S.SPAWN.z + rnd(-2, 2), y: 0, f: Math.PI, def: false, dead: false, lastAtk: 0, safeUntil: now() + 4000, energy: 100, inRound: false, wantDef: false, air: S.AIR.max, titles: (old && old.titles) | 0,
             st: Object.assign(newStats(), old && old.st), avatar: old ? old.avatar | 0 : pendingAvatar, created: (old && old.created) || now() };
       p.bx = mon.bx | 0; p.uid = uid || (old && old.uid) || null; p.coins = Math.max(0, (old && old.coins) | 0); p.items = cleanItems(old && old.items); if (!old || !old.cap0) p.items[S.CAP_ITEM] = Math.min(S.ITEM_MAX, (p.items[S.CAP_ITEM] | 0) + S.CAP_START);      // os primeiros cristais de captura, uma vez por conta
-      p.heat = cleanHeat(old && old.heat); p.bar = cleanBar(old && old.bar); p.buffs = loadBuffs(old && old.buffs); p.buffsOff = loadBuffsOff(old && old.buffsOff, p.buffs); p.q = Q.load(old && old.q); p.qNo = new Set();
+      p.heat = cleanHeat(old && old.heat); p.bar = cleanBar(old && old.bar); p.buffs = loadBuffs(old && old.buffs); p.buffsOff = loadBuffsOff(old && old.buffsOff, p.buffs); p.buffId = loadBuffId(old && old.buffId); p.q = Q.load(old && old.q); p.qNo = new Set();
       // Bancada de Vendas: quem já passou do nível da missão que a entrega (3) antes de ela existir ganha a sua uma vez, ao entrar.
       p.kit = !!(old && old.kit); if (!p.kit && level > 3) { p.kit = true; if (!stalls.has(name)) p.items[STALL.item] = (p.items[STALL.item] | 0) + 1; }
+      // Potes de começo: um pote pequeno de Poção de Vida e outro de Poção de Energia, uma vez por conta (também para as contas de antes disto).
+      if (!old || !old.pot0) for (const id of ['pocao-vida', 'pocao-energia']) { p.items[id] = Math.min(S.ITEM_MAX, (p.items[id] | 0) + S.POT_START); toBar(p, id); }
+      // Eventos: o presente de cada evento ativo entra no Baú uma vez por conta.
+      p.ev = EV.load(old && old.ev); const evGot = EV.claim(p.ev);
+      for (const [id, n] of evGot.flatMap(e => e.gifts)) { p.items[id] = Math.min(S.ITEM_MAX, (p.items[id] | 0) + n); toBar(p, id); }
       { const st = stalls.get(name); if (st && st.till > 0) { const got = st.till; st.till = 0; p.coins += got; setTimeout(() => send(ws, { t: 'note', text: `Sua lojinha vendeu enquanto você estava fora: +${got} moedas na carteira.` }), 3000); } }      // o caixa da loja entra na carteira
       p.sale = null; p.saleAt = old && Number.isFinite(old.saleAt) ? old.saleAt : 0; if (old && old.sale) saleRestore(p, old.sale);      // anúncio que ficou aberto numa queda do servidor: o bem volta ao dono
       spawnAt(p, arena);
@@ -1612,7 +1624,7 @@ wss.on('connection', ws => {
       p.maxHp = hpMax(p); p.hp = p.maxHp;
       persist(p);
       players.set(p.id, p);
-      send(ws, { t: 'welcome', id: p.id, you: pubPlayer(p), xp: p.xp, need: S.xpNeed(level, p.base), mons: p.mons, base: p.base, dex: p.dex, arena, lives, coins: p.coins, items: p.items, bar: p.bar, buffs: buffsLeft(p), buffsOff: p.buffsOff, stalls: [...stalls.values()].map(pubStall), battle: battleArena, market: { sales: [...market.values()].map(pubSale), log: marketLog, wait: marketWait(p), fee: TRADE.fee },
+      send(ws, { t: 'welcome', id: p.id, you: pubPlayer(p), events: EV.pub().map(e => ({ ...e, got: evGot.some(g => g.id === e.id) })), xp: p.xp, need: S.xpNeed(level, p.base), mons: p.mons, base: p.base, dex: p.dex, arena, lives, coins: p.coins, items: p.items, bar: p.bar, buffs: buffsLeft(p), buffsOff: p.buffsOff, buffId: p.buffId, stalls: [...stalls.values()].map(pubStall), battle: battleArena, market: { sales: [...market.values()].map(pubSale), log: marketLog, wait: marketWait(p), fee: TRADE.fee },
                  players: inArena(arena).map(pubPlayer), wilds: [...wilds[arena].values()].map(pubWild), foods: foodList(arena), ...openExtras(arena) });
       broadcastA(arena, { t: 'pjoin', p: pubPlayer(p) }, p);
       sendRound(p);

@@ -43,7 +43,7 @@ module.exports = (S, api) => {
   ];
   const land = (x, z) => {
     const h = S.heightA(OPEN, x, z);
-    return !S.lastSheet() && h > WY + 0.9 && !S.inSea(x, z) && !S.ARENAS[S.biomeAt(x, z)].lava ? h : null;
+    return !S.lastSheet() && S.villageMask(x, z) < 1 && h > WY + 0.9 && !S.inSea(x, z) && !S.ARENAS[S.biomeAt(x, z)].lava ? h : null;
   };
   function placeNpcs() {
     const r = rng(771177), totems = S.TOTEMS(), out = [];

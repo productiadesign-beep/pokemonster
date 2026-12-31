@@ -32,6 +32,12 @@ test('o preço das poções não depende do totem nem da criatura', () => {
   for (const o of S.SHOP.filter(o => o[0] !== S.CAP_ITEM)) for (const t of totemTypes) assert.equal(S.shopCost(o, t, anySp), o[2]);
 });
 
+test('toda conta começa com um pote pequeno de vida e outro de energia', () => {
+  assert.equal(S.POT_START, Math.min(...S.POT_DROP.sizes.map(s => s[0])));
+  for (const id of ['pocao-vida', 'pocao-energia']) assert.ok(S.isPotion(id) && !S.ITEMS[id].pot.buff);
+  assert.match(require('node:fs').readFileSync(require('node:path').join(__dirname, '..', 'server.js'), 'utf8'), /!old \|\| !old\.pot0/);
+});
+
 test('o maior pacote cabe no Baú', () => assert.ok(400 <= S.ITEM_MAX));
 
 test('cada poção tem um frasco: tubo de ensaio, garrafa ou jarro, conforme a força', () => {
@@ -42,6 +48,22 @@ test('cada poção tem um frasco: tubo de ensaio, garrafa ou jarro, conforme a f
     assert.match(html, new RegExp(`\\n  ${p.shape}: '<path`), `ícone de ${p.shape} no index.html`);
     if (!p.buff) assert.equal(p.shape, { 0.25: 'vial', 0.5: 'bottle', 1: 'jar' }[p.pct], id);
   }
+});
+
+test('poções temporárias: três tamanhos (30 min, 1 h e 2 h), e só a pequena cai dos selvagens', () => {
+  assert.deepEqual(S.BUFF_KEYS, ['atk', 'speed', 'def']);
+  for (const k of S.BUFF_KEYS) {
+    const ps = Object.values(S.POTIONS).filter(p => p.buff === k);
+    assert.deepEqual(ps.map(p => p.mins), [30, 60, 120], k);
+    assert.deepEqual(ps.map(p => p.shape), ['vial', 'bottle', 'jar'], k);
+    assert.deepEqual(ps.map(p => !!p.drop), [true, false, false], k);
+    assert.ok(ps.every(p => p.mins * 60e3 <= S.BUFF_MAX && p.pct === 0.5));
+  }
+  assert.equal(S.POTIONS['pocao-escudo'].name, 'Poção Escudo Forte Pequena');
+  for (const id of Object.keys(S.POTIONS).filter(id => S.POTIONS[id].buff)) assert.equal(S.SHOP.filter(o => o[0] === id).length, 1, id);
+  const metal = Object.keys(S.SPECIES).find(id => typesOf(id).includes('Metal') && !typesOf(id).includes('Elétrico') && !typesOf(id).includes('Voador'));
+  assert.deepEqual(S.buffRoll(metal, true), [['pocao-escudo', 2]]);
+  assert.deepEqual(S.buffRoll(metal, false, () => 0.99), []);
 });
 
 test('poção temporária: o clique liga, pausa e religa, e só gasta quando não há tempo nenhum', () => {

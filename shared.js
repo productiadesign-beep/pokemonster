@@ -99,6 +99,63 @@
   // Vulcão mais próximo de um ponto (há um em cada Cratera de Magma do ladrilho que se repete).
   const volcanoNear = (x, z) => { const P = 4 * TILE; return [Math.round((x - BIOME_C[4][0]) / P) * P + BIOME_C[4][0], Math.round((z - BIOME_C[4][1]) / P) * P + BIOME_C[4][1]]; };
   const ashBand = w4 => smooth(0.3, 0.44, w4) * smooth(0.7, 0.56, w4);      // 1 no meio da divisa do magma, 0 fora dela
+  // ---------- Vila principal: o centro do mundo ----------
+  // Um grande pátio plano e pavimentado, ao norte do ponto de chegada (quem entra no jogo já nasce nele, de frente para o prédio).
+  // No meio fica o Centro de Combate: um prédio de três cascas sobrepostas, cada uma uma estrela de cinco pontas arredondadas, como
+  // arraias empilhadas. Em volta dele há um anel de espelhos d'água, cortado por cinco travessias que saem das pontas da estrela:
+  // três estradas pavimentadas e duas pontes em arco. Tudo aqui é chão para o jogo (dá para subir no telhado), e é o mesmo no
+  // navegador e no servidor. Os ângulos são medidos a partir do sul (+z, onde fica o ponto de chegada).
+  //   R: raio do pátio · blend: faixa em que o relevo natural se acomoda ao pátio · y: nível do piso · bottom: fundo dos espelhos d'água
+  const VILLAGE = { x: 0, z: -96, R: 128, blend: 40, y: ARENAS[OPEN].waterY + 0.45, bottom: ARENAS[OPEN].waterY - 2.2, rise: 1.8, hallR: 49,
+    // cascas do prédio, de baixo para cima: raio médio, recorte da estrela, giro, altura da base, da parede de vidro e da cúpula;
+    // droop é quanto a beirada desce nas pontas (a de baixo encosta no chão: é por ali que se sobe)
+    layers: [{ R: 35, e: 0.30, ph: 0, base: 0, wall: 3.4, droop: 0.9, rise: 5.5 }, { R: 22, e: 0.30, ph: 0.314, base: 6.5, wall: 2.8, droop: 0.6, rise: 6 }, { R: 13, e: 0.26, ph: 0.733, base: 12.5, wall: 2.5, droop: 0.8, rise: 7 }],
+    roads: [0, 1, 2, 3, 4].map(i => ({ a: i * Math.PI * 0.4, w: i === 0 ? 12 : i % 3 === 1 ? 6 : 8, bridge: i % 3 === 1 })) };      // a 0 é a avenida que vem do ponto de chegada; a 1 e a 4 são pontes
+  {
+    const V = VILLAGE;
+    V.foot = (k, th) => { const L = V.layers[k]; return L.R * (1 + L.e * Math.cos(5 * (th - L.ph)) + 0.05 * Math.cos(2 * th + 1 + k)); };      // contorno da casca k
+    V.eave = (k, th) => { const L = V.layers[k]; return L.base + L.wall * (1 - L.droop * smooth(0.5, 1, Math.cos(5 * (th - L.ph)))); };      // altura da beirada
+    V.roof = (k, th, s) => V.eave(k, th) + V.layers[k].rise * (1 - Math.pow(s, 2.4));      // telhado da casca k (s: 0 no centro, 1 na beirada), acima do piso
+    V.pin = th => 52 + 7 * Math.cos(5 * th);                                                // margem de dentro e de fora dos espelhos d'água
+    V.pout = th => 78 + 5 * Math.cos(5 * th) + 2.5 * Math.sin(3 * th + 0.7);
+    V.deck = (R, along) => { const t = (along - R.a0) / (R.a1 - R.a0); return t <= 0 || t >= 1 ? 0 : V.rise * Math.sin(Math.PI * t); };      // arco da ponte, acima do piso
+    for (const R of V.roads) { R.sx = Math.sin(R.a); R.cz = Math.cos(R.a); R.a0 = V.pin(R.a) - 1.5; R.a1 = V.pout(R.a) + 1.5; }
+  }
+  // 1 dentro do pátio, 0 longe dele; entre os dois o relevo natural vai se acomodando ao nível do piso.
+  function villageMask(x, z) { const V = VILLAGE, r = Math.hypot(x - V.x, z - V.z); return r <= V.R ? 1 : r >= V.R + V.blend ? 0 : smooth(V.R + V.blend, V.R, r); }
+  function hallTop(r, th) { const V = VILLAGE; let h = 0; for (let k = 0; k < V.layers.length; k++) { const F = V.foot(k, th); if (r < F) h = Math.max(h, V.roof(k, th, r / F)); } return h; }
+  // Altura do chão dentro do pátio: piso, prédio, ponte ou fundo de espelho d'água.
+  function villageH(x, z) {
+    const V = VILLAGE, dx = x - V.x, dz = z - V.z, r = Math.hypot(dx, dz);
+    if (r >= V.R) return V.y;
+    const th = Math.atan2(dx, dz);
+    if (r < V.hallR) { const hh = hallTop(r, th); if (hh > 0) return V.y + hh; }
+    for (const R of V.roads) {
+      const along = dx * R.sx + dz * R.cz;
+      if (along > 0 && Math.abs(dx * R.cz - dz * R.sx) < R.w / 2) return R.bridge ? V.y + V.deck(R, along) : V.y;
+    }
+    return r > V.pin(th) && r < V.pout(th) ? V.bottom : V.y;
+  }
+  // O que há num ponto da vila: 'hall' (prédio), 'water', 'bridge', 'plaza' (piso) ou null (fora do pátio).
+  function villageZone(x, z) {
+    const V = VILLAGE; if (Math.hypot(x - V.x, z - V.z) > V.R) return null;
+    const h = villageH(x, z);
+    return h < V.y ? 'water' : h === V.y ? 'plaza' : Math.hypot(x - V.x, z - V.z) < V.hallR ? 'hall' : h > V.y + 0.02 ? 'bridge' : 'plaza';
+  }
+  // Contorno de cada espelho d'água, como o navegador desenha: [[x, z], ...]. Sob as pontes a água continua, então há um espelho
+  // entre cada par de estradas pavimentadas vizinhas.
+  function villagePools() {
+    const V = VILLAGE, ways = V.roads.filter(R => !R.bridge), out = [];
+    const edge = (R, f, side) => { let th = R.a; for (let i = 0; i < 6; i++) th = R.a + side * Math.asin((R.w / 2 + 0.001) / f(th)); return th; };      // onde a margem cruza a beira da estrada
+    ways.forEach((A, i) => {
+      const B = ways[(i + 1) % ways.length], turn = B.a > A.a ? 0 : 2 * Math.PI, pts = [];
+      const arc = (f, t0, t1) => { const n = Math.max(2, Math.ceil(Math.abs(t1 - t0) / 0.03)); for (let j = 0; j <= n; j++) { const th = t0 + (t1 - t0) * j / n, r = f(th); pts.push([V.x + Math.sin(th) * r, V.z + Math.cos(th) * r]); } };
+      arc(V.pin, edge(A, V.pin, 1), edge(B, V.pin, -1) + turn);
+      arc(V.pout, edge(B, V.pout, -1) + turn, edge(A, V.pout, 1));
+      out.push(pts);
+    });
+    return out;
+  }
   function heightA(a, x, z) {
     const A = ARENAS[a], L = limitOf(a);
     lastSheet = null;
@@ -152,6 +209,10 @@
         const kind = w[4] > 0.5 ? 'lava' : sea ? null : w[3] > 0.5 ? (inLake && LAKES[li][4] ? null : 'ice') : w[1] > 0.5 ? (cm > 0.25 && !inLake ? null : 'dry') : null;
         if (kind) { lastSheet = kind; h = top; }
       }
+      // vila principal: dentro do pátio o chão é o da vila; na faixa em volta o relevo natural se acomoda ao nível do piso
+      const vm = villageMask(x, z);
+      if (vm >= 1) { lastSheet = null; return villageH(x, z); }
+      if (vm > 0) { h = lerp(h, VILLAGE.y, vm); if (vm > 0.5) lastSheet = null; }
     } else {
       h = A.amp * (0.9 * Math.sin(x * A.f1 + A.ph) * Math.cos(z * A.f2) + 0.4 * Math.sin(x * 0.23 + z * 0.19 + A.ph * 2));
       const d0 = Math.hypot(x, z), ph = A.ph * 13.7, pd = Math.hypot(x - A.pond.x, z - A.pond.z), dry = smooth(A.pond.r * 1.1, A.pond.r * 1.9, pd) * smooth(12, 32, sd);
@@ -209,7 +270,7 @@
       let sx = tx + Math.cos(an) * len0, sz = tz + Math.sin(an) * len0, hs = heightA(OPEN, sx, sz);
       const len = (hs - fy) / Math.tan(0.6);                                              // rampa de ~34 graus
       sx = tx + Math.cos(an) * len; sz = tz + Math.sin(an) * len; hs = heightA(OPEN, sx, sz);
-      if (hs < wy + 1 || hs > 16 || lastSheet || Math.hypot(sx - SPAWN.x, sz - SPAWN.z) < 30) continue;
+      if (hs < wy + 1 || hs > 16 || lastSheet || Math.hypot(sx - SPAWN.x, sz - SPAWN.z) < 30 || villageMask(sx, sz) > 0) continue;
       const n = Math.ceil(Math.hypot(len, hs - fy) / 1.3), nodes = []; let ok = true;
       for (let i = 0; i <= n && ok; i++) {
         const t = i / n, x = lerp(sx, tx, t), z = lerp(sz, tz, t), y = lerp(hs - 1.9, fy, t);
@@ -258,7 +319,7 @@
     for (let i = 0; i < 8; i++) {
       const x = (cx + r()) * CHUNK, z = (cz + r()) * CHUNK, pick = r(), sc = 0.8 + r() * 0.8, rot = r() * 6.28;
       const hh = heightA(OPEN, x, z);
-      if (hh < A.waterY + 0.6 || hh > 22 || Math.hypot(x - SPAWN.x, z - SPAWN.z) < 7) continue;      // acima da linha das árvores a serra é só pedra e neve
+      if (hh < A.waterY + 0.6 || hh > 22 || Math.hypot(x - SPAWN.x, z - SPAWN.z) < 7 || villageMask(x, z) > 0.35) continue;      // nada cresce no pátio da vila · acima da linha das árvores a serra é só pedra e neve
       const b = biomeAt(x, z), fl = ARENAS[b].flora, tot = fl[0][1] + fl[1][1];
       out.push({ kind: pick * tot < fl[0][1] ? fl[0][0] : fl[1][0], x, z, sc, rot, i, b });
     }
@@ -601,12 +662,20 @@
     'pocao-energia-maior':   { name: 'Poção de Energia Maior', shape: 'bottle', stat: 'energy', pct: 0.5, rar: 'uncommon', val: 2, col: 0x3f8fe8 },
     'pocao-energia-suprema': { name: 'Poção de Energia Suprema', shape: 'jar', stat: 'energy', pct: 1, rar: 'rare', val: 4, col: 0x3f8fe8 },
     // Poções temporárias: não enchem barra nenhuma. O primeiro clique gasta 1 e liga o efeito por `mins` minutos de jogo; daí em diante o clique
-    // só desliga e religa (buffClick): desligada, ou fora dos slots da barra, o tempo para de correr e fica guardado.
-    // `from` é o tipo dos selvagens que as deixam cair (BUFF_DROP); os totens também vendem, bem mais caro que as outras.
-    'pocao-trovao':          { name: 'Poção do Trovão', shape: 'bottle', stat: 'buff', buff: 'atk', pct: 0.5, mins: 30, from: 'Elétrico', rar: 'epic', val: 300, col: 0xf5c518 },
-    'pocao-ventos':          { name: 'Poção dos Ventos', shape: 'bottle', stat: 'buff', buff: 'speed', pct: 0.5, mins: 30, from: 'Voador', rar: 'epic', val: 300, col: 0x9be8d8 },
+    // só desliga e religa (buffClick): desligada, o tempo para de correr e fica guardado. Não precisam estar num slot da barra:
+    // ligam-se com um clique no próprio Baú, e a tela mostra um ícone de cada efeito ligado.
+    // Cada uma vem em três tamanhos (BUFF_SIZES), que só mudam o tempo ligado: pequena 30 min, média 1 h e grande 2 h. O frasco acompanha o tamanho.
+    // `from` é o tipo dos selvagens que deixam cair a pequena (BUFF_DROP); os totens vendem os três tamanhos, bem mais caro que as outras.
   };
-  for (const [id, p] of Object.entries(POTIONS)) ITEMS[id] = { name: p.name, shape: p.shape, rar: p.rar, val: p.val, col: p.col, bonus: {}, pot: { stat: p.stat, pct: p.pct, buff: p.buff, mins: p.mins, from: p.from } };
+  // [sufixo do id, palavra do nome, frasco, minutos, multiplicador do valor]. A pequena fica com o id sem sufixo (é a que já existia).
+  const BUFF_SIZES = [['', 'Pequena', 'vial', 30, 1], ['-media', 'Média', 'bottle', 60, 2], ['-grande', 'Grande', 'jar', 120, 4]];
+  // [id, nome, efeito, tipo de quem deixa cair, cor]. Trovão: +50% de força · Ventos: +50% de velocidade · Escudo Forte: +50% de defesa.
+  const BUFF_POTS = [['pocao-trovao', 'Poção do Trovão', 'atk', 'Elétrico', 0xf5c518], ['pocao-ventos', 'Poção dos Ventos', 'speed', 'Voador', 0x9be8d8], ['pocao-escudo', 'Poção Escudo Forte', 'def', 'Metal', 0xc3cede]];
+  for (const [id, name, buff, from, col] of BUFF_POTS) BUFF_SIZES.forEach(([suf, word, shape, mins, k], i) => {
+    POTIONS[id + suf] = { name: name + ' ' + word, shape, stat: 'buff', buff, pct: 0.5, mins, from, drop: !i, rar: 'epic', val: 300 * k, col };
+  });
+  const BUFF_KEYS = BUFF_POTS.map(b => b[2]);          // os efeitos temporários que existem: atk, speed, def
+  for (const [id, p] of Object.entries(POTIONS)) ITEMS[id] = { name: p.name, shape: p.shape, rar: p.rar, val: p.val, col: p.col, bonus: {}, pot: { stat: p.stat, pct: p.pct, buff: p.buff, mins: p.mins, from: p.from, drop: p.drop } };
   // ---------- cristal de captura: o item que se lança para capturar um selvagem ----------
   // Cada arremesso gasta 1 (acerte ou não). Fica no Baú como qualquer item: os totens vendem em pacotes (SHOP), os selvagens deixam cair
   // alguns (CAP_DROP) e pode ser negociado com outro jogador ou anunciado no mercado. Conta nova (e conta de antes de o item existir) ganha CAP_START.
@@ -626,7 +695,7 @@
   // O preço na tabela é o dos outros totens; quem cobra é sempre shopCost.
   const SHOP = [['pocao-vida', 100, 150], ['pocao-vida-maior', 200, 500], ['pocao-vida-suprema', 600, 2500],
                 ['pocao-energia', 100, 150], ['pocao-energia-maior', 200, 500], ['pocao-energia-suprema', 600, 2500],
-                ['pocao-trovao', 1, 1500], ['pocao-trovao', 3, 4000], ['pocao-ventos', 1, 1500], ['pocao-ventos', 3, 4000],
+                ...BUFF_POTS.flatMap(([id]) => [[id, 1, 1500], [id + '-media', 1, 2800], [id + '-grande', 1, 5000]]),
                 [CAP_ITEM, 100, 600], [CAP_ITEM, 200, 1200], [CAP_ITEM, 400, 2400]];
   const CAP_PRICE = { own: 1, other: 6 };
   const ownTotem = (totemType, spId) => { const sp = SPECIES[spId]; return !!sp && (sp.types || [sp.type]).includes(totemType); };
@@ -635,15 +704,16 @@
   // Potes pequenos que os selvagens deixam cair (da poção simples, vida ou energia): a chance depende do nível de quem derrotou.
   // É generosa até o nível 15 (no começo todos precisam de ajuda), cai um pouco até o 20 e depois fica menor, e assim se mantém.
   const POT_DROP = { chance: lv => lv <= 15 ? 0.35 : lv <= 20 ? 0.22 : 0.12, sizes: [[6, 60], [10, 30], [18, 10]] };
+  const POT_START = POT_DROP.sizes[0][0];              // toda conta começa com um pote pequeno de Poção de Vida e outro de Poção de Energia (cliques de cada)
   const BAR_SLOTS = 4, POT_COOLDOWN = 800;             // slots de uso na barra (teclas 5 a 8) · intervalo mínimo entre dois cliques de poção (ms)
-  // Poções temporárias: caem de selvagens do tipo certo (Trovão: Elétrico · Ventos: Voador). É raro; lendários sempre deixam 2.
+  // Poções temporárias: a pequena cai de selvagens do tipo certo (Trovão: Elétrico · Ventos: Voador · Escudo Forte: Metal). É raro; lendários sempre deixam 2.
   // Um clique numa poção temporária, dado o tempo ligado que resta (left) e o tempo guardado em pausa (off), em ms:
   // ligada -> pausa (guarda o que resta); em pausa -> religa; sem tempo nenhum -> gasta 1 e liga por addMs.
   const buffClick = (left, off, addMs) => left > 0 ? { left: 0, off: left, spend: false, tog: 'off' } : off > 0 ? { left: off, off: 0, spend: false, tog: 'on' } : { left: addMs, off: 0, spend: true, tog: 'new' };
   const BUFF_MAX = 120 * 60e3, BUFF_DROP = 0.06;      // tempo máximo acumulado de um efeito (ms) · chance por abate
   function buffRoll(spId, legend, r = Math.random) {
     const sp = SPECIES[spId], types = sp ? sp.types || [sp.type] : [], out = [];
-    for (const [id, p] of Object.entries(POTIONS)) if (p.buff && types.includes(p.from) && (legend || r() < BUFF_DROP)) out.push([id, legend ? 2 : 1]);
+    for (const [id, p] of Object.entries(POTIONS)) if (p.buff && p.drop && types.includes(p.from) && (legend || r() < BUFF_DROP)) out.push([id, legend ? 2 : 1]);
     return out;
   }
   function potionRoll(level, r = Math.random) {
@@ -790,7 +860,7 @@
   const totemNear = (x, y, z) => TOTEMS().find(t => Math.hypot(t.x - x, t.z - z) <= TOTEM_RANGE && Math.abs(t.y - y) <= 8) || null;
   const totemTakes = (t, key) => { const it = itemOf(key); return !!it && !it.pot && !it.tool && (!it.type || it.type === t.type); };
 
-  const F = { SEA, seaDist, inSea, BEACON, beaconOn, POTIONS, CAP_ITEM, CAP_START, CAP_DROP, crystalRoll, SHOP, CAP_PRICE, ownTotem, shopCost, POT_DROP, BAR_SLOTS, POT_COOLDOWN, potionRoll, BUFF_MAX, BUFF_DROP, buffClick, buffRoll, isPotion, GEM_MAX_LV, LV_BONUS, refineCost, keyOf, parseKey, isItem, itemOf, itemName, itemBonus, itemVal, TOTEMS, TOTEM_RANGE, totemNear, totemTakes, ITEMS, TYPE_ITEMS, RARITIES, ITEM_MAX, LOOT, lootRoll, STATS, GEM_SLOTS, GEM_PLACES, GEM_PLACE_NAMES, GEM_SET, gemKind, gemFits, gemPlace, canUse, cleanGems, gemBonus, WORLD, LIMIT, SPAWN, MAX_LIVES, ARENAS, BATTLE, OPEN, limitOf, biomeW, biomeAt, setArena, waterY, heightA, groundYA, arenaMult, flora, floraChunk, CHUNK, FOOD, FRUIT_TREES, lerp, smooth, height, groundY,
+  const F = { VILLAGE, villageMask, villageH, villageZone, villagePools, SEA, seaDist, inSea, BEACON, beaconOn, POTIONS, CAP_ITEM, CAP_START, CAP_DROP, crystalRoll, SHOP, CAP_PRICE, ownTotem, shopCost, POT_DROP, POT_START, BAR_SLOTS, POT_COOLDOWN, potionRoll, BUFF_MAX, BUFF_DROP, BUFF_KEYS, BUFF_SIZES, buffClick, buffRoll, isPotion, GEM_MAX_LV, LV_BONUS, refineCost, keyOf, parseKey, isItem, itemOf, itemName, itemBonus, itemVal, TOTEMS, TOTEM_RANGE, totemNear, totemTakes, ITEMS, TYPE_ITEMS, RARITIES, ITEM_MAX, LOOT, lootRoll, STATS, GEM_SLOTS, GEM_PLACES, GEM_PLACE_NAMES, GEM_SET, gemKind, gemFits, gemPlace, canUse, cleanGems, gemBonus, WORLD, LIMIT, SPAWN, MAX_LIVES, ARENAS, BATTLE, OPEN, limitOf, biomeW, biomeAt, setArena, waterY, heightA, groundYA, arenaMult, flora, floraChunk, CHUNK, FOOD, FRUIT_TREES, lerp, smooth, height, groundY,
               BASIC, battleBonus, battlePerks, SPECIES, STARTERS, FIRST, LIBRARY, RECORDS, PENDING, register, HABITATS, RARITY, LAIR, lairOf, LEGENDS, ZONES, RELIEFS, reliefAt, homesOf, heightOfSize, envOf, zoneFit, typeMultSp, fbm, habitatOf, swims, flies, ceilOf, mediumAt, needsAir, airUse, AIR, sheetAt, lastSheet: () => lastSheet, ashBand, VOLCANO, volcanoNear, RIVER, LAKES, CAVE, CAVE_BIOMES, caveFloor, caveHead, caveBiome, caveSpace, caveMouth, MOUTH_CELL, AQ_DEPTH, findWater, SLOTS, MOVES, typeMult, maxHp, xpNeed, resolve, CATCH, catchChance, rootOf, minLevel };
   root.FERALIS = F;
   if (typeof module !== 'undefined' && module.exports) module.exports = F;

@@ -161,8 +161,28 @@
   .uslot u { position: absolute; right: 2px; top: 2px; padding: 0 3px; border-radius: 6px; font: 700 9.5px/13px system-ui, sans-serif; text-decoration: none; color: #1a1300; background: var(--c); }
   @keyframes bglow { 0%, 100% { box-shadow: 0 0 7px var(--c), 0 0 14px color-mix(in srgb, var(--c) 55%, transparent); } 50% { box-shadow: 0 0 13px var(--c), 0 0 28px var(--c); } }
   @keyframes btwink { 0% { opacity: .15; } 100% { opacity: 1; } }
-  .pbbuff { bottom: calc(max(18px, env(safe-area-inset-bottom)) + 48px); border-color: var(--c, #fff); } .pbbuff.none { display: none; } #pbAtk { right: 258px; } #pbSpd { right: 212px; }
+  /* efeitos temporários ligados: um ícone pequeno de cada um, acima dos slots de poção, com o tempo que resta (em pausa, fica apagado) */
+  #useslots { position: relative; } #buffhud { position: absolute; left: 0; bottom: calc(100% + 12px); display: flex; gap: 8px; }
+  .bchip { all: unset; position: relative; box-sizing: border-box; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; cursor: pointer; border: 1.5px solid #fff; background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--c) 40%, transparent), rgba(0,0,0,.6) 78%); animation: bglow 1.8s ease-in-out infinite; }
+  .bchip svg { width: 22px; height: 22px; pointer-events: none; } .bchip u { position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%); padding: 0 4px; border-radius: 6px; font: 700 9.5px/13px system-ui, sans-serif; text-decoration: none; white-space: nowrap; color: #1a1300; background: var(--c); }
+  .bchip.paused { animation: none; border-style: dashed; border-color: rgba(255,255,255,.55); } .bchip.paused svg { opacity: .5; } .bchip.paused u { background: #2a3242; color: #ffd98a; }
+  /* no Baú, a poção temporária ligada brilha na cor dela */
+  .slot.ghost { border-style: dashed; } .slot.ghost i { color: #ffd98a; }
+  .slot.bon { border-color: #fff; animation: bglow 1.8s ease-in-out infinite; } .slot.boff { border-style: dashed; border-color: #ffd98a; }
+  .pbbuff { bottom: calc(max(18px, env(safe-area-inset-bottom)) + 48px); border-color: var(--c, #fff); } .pbbuff.none { display: none; } #pbAtk { right: 258px; } #pbSpd { right: 212px; } #pbShd { right: 304px; }
   .pbbuff.on { animation: bglow 1.8s ease-in-out infinite; border-color: #fff; }
+  /* tela do evento: aparece ao entrar no jogo enquanto um evento está ativo (arte em cima, recompensas e botão embaixo) */
+  #evt { position: fixed; inset: 0; z-index: 70; display: none; align-items: center; justify-content: center; background: rgba(6,9,20,.84); }
+  #evt.show { display: flex; animation: evtin .35s ease-out; } @keyframes evtin { 0% { opacity: 0; } }
+  #evtbox { width: min(1040px, 94vw); max-height: 96vh; overflow-y: auto; box-sizing: border-box; color: #eef2f5; background: #111a36; border: 1px solid #e2b95a; border-radius: 14px; box-shadow: 0 18px 60px rgba(0,0,0,.7), 0 0 40px rgba(226,185,90,.25); }
+  #evtart { display: block; width: 100%; max-height: 66vh; object-fit: contain; background: #0b1126; border-radius: 13px 13px 0 0; }
+  #evtinfo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 10px 16px 14px; }
+  #evtinfo h2 { margin: 0; font-size: 17px; color: #ffd98a; } #evtuntil { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 9px; color: #1a1300; background: #ffd98a; }
+  #evttext { flex: 1 1 100%; margin: 0; font-size: 13px; color: #cfd8ea; } #evtnote { flex: 1 1 260px; font-size: 12.5px; color: #9be8b0; }
+  #evtperks { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 6px; }
+  #evtperks span { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px 3px 5px; border-radius: 10px; font-size: 12.5px; font-weight: 700; background: rgba(255,255,255,.08); border: 1px solid rgba(255,255,255,.2); } #evtperks svg { width: 24px; height: 24px; } #evtperks b { padding-left: 5px; color: #ffd98a; }
+  #evtgo { all: unset; cursor: pointer; margin-left: auto; padding: 9px 22px; border-radius: 10px; font-weight: 800; font-size: 14px; color: #1a1300; background: linear-gradient(#ffe29a, #e2b95a); box-shadow: 0 4px 14px rgba(0,0,0,.5); } #evtgo:hover, #evtgo:focus-visible { filter: brightness(1.1); outline: 2px solid #fff; }
+  body.touch #evtart { max-height: 58vh; } body.touch #evtinfo { padding: 6px 12px 10px; gap: 5px 10px; }
   #totembtn { all: unset; position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); z-index: 6; display: none; cursor: pointer; padding: 8px 14px; border-radius: 10px; font-weight: 700; font-size: 13px; color: #fff; background: rgba(18,22,30,.92); border: 1px solid var(--c, #c9a44a); box-shadow: 0 6px 18px rgba(0,0,0,.5); }
   /* lojinha do jogador: botão perto da bancada, atalho "minha lojinha" e a janela (grade de itens à esquerda, detalhe à direita) */
   #stallbtn { all: unset; position: fixed; left: 50%; bottom: 128px; transform: translateX(-50%); z-index: 6; display: none; cursor: pointer; padding: 8px 14px; border-radius: 10px; font-weight: 700; font-size: 13px; color: #fff; background: rgba(18,22,30,.92); border: 1px solid #e0a04a; box-shadow: 0 6px 18px rgba(0,0,0,.5); }
@@ -694,10 +714,11 @@
   <div id="stbar"><b id="sttitle"></b><span id="stcoins"></span><button id="stclosex" title="Fechar">✕</button></div>
   <div id="stbody"><div id="stgrid" class="qgrid"></div><div id="stside"></div></div>
 </div>
+<div id="evt" role="dialog" aria-modal="true" aria-labelledby="evtname"><div id="evtbox"><img id="evtart" alt=""><div id="evtinfo"><h2 id="evtname"></h2><span id="evtuntil"></span><p id="evttext"></p><div id="evtperks"></div><span id="evtnote"></span><button id="evtgo">Jogar</button></div></div></div>
 <div id="shop" role="dialog" aria-label="Loja do totem">
   <div id="shbar"><b id="shtitle"></b><span id="shcoins"></span><button id="shclose" title="Fechar">✕</button></div>
   <div id="shlist"></div>
-  <p id="shfoot">Toque num item para ver o que ele faz. Cada clique gasta 1 da poção. Arraste a poção do Baú para um dos slots 5 a 8 da barra e use pela tecla do número. Para refinar uma joia, arraste-a do Baú e solte no totem.</p>
+  <p id="shfoot">Toque num item para ver o que ele faz. Cada clique gasta 1 da poção. Poções de vida e de energia: arraste do Baú para um dos slots 5 a 8 da barra e use pela tecla do número. Poções temporárias: clique nelas no próprio Baú para ligar. Para refinar uma joia, arraste-a do Baú e solte no totem.</p>
 </div>
 <div id="fallen" role="dialog" aria-label="Você foi derrotado"><div><h3>Você foi derrotado</h3><p>Escolha onde retornar. Em <b id="fallSecs">8</b> s você volta para a base.</p>
   <div class="opts"><button id="fallHere">Retornar aqui<small id="fallCost"></small></button><button id="fallBase">Retornar na base<small>Não gasta XP · perto de onde sua criatura nasceu</small></button></div></div></div>
@@ -777,7 +798,7 @@
 <div id="pad"><div id="joy"><i></i></div>
   <div id="act" title="Toque: ataque básico · para cima: pular/subir · para baixo: descer/mergulhar/cavar"><i>⚔</i></div>
   <button class="pb" id="pbDef" title="Defesa">🛡</button><button class="pb" id="pbCap" title="Mira de captura" aria-label="Mira de captura"><svg viewBox="0 0 48 60" aria-hidden="true"><polygon points="24,2 42,18 42,40 24,58 6,40 6,18" fill="#2ad4c0"/><polygon points="24,2 6,18 6,40 24,58 16,40 16,18" fill="#7ff3e6"/><polygon points="24,2 16,18 16,40 24,58 32,40 32,18" fill="#d4fffa"/><polygon points="24,2 32,18 32,40 24,58 42,40 42,18" fill="#1b9d8f"/><path d="M6 18H42M6 40H42" stroke="rgba(255,255,255,.55)" stroke-width="1"/><polygon points="24,2 42,18 42,40 24,58 6,40 6,18" fill="none" stroke="#f2fffd" stroke-width="2" stroke-linejoin="round"/><path d="M11 21V36" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".8"/></svg><b class="capn">0</b></button>
-  <button class="pb pbpot" id="pbHp" data-stat="hp" title="Poção de vida" aria-label="Poção de vida"></button><button class="pb pbpot" id="pbEn" data-stat="energy" title="Poção de energia" aria-label="Poção de energia"></button><button class="pb pbpot pbbuff none" id="pbAtk" data-stat="atk" title="Poção do Trovão" aria-label="Poção do Trovão"></button><button class="pb pbpot pbbuff none" id="pbSpd" data-stat="speed" title="Poção dos Ventos" aria-label="Poção dos Ventos"></button></div>
+  <button class="pb pbpot" id="pbHp" data-stat="hp" title="Poção de vida" aria-label="Poção de vida"></button><button class="pb pbpot" id="pbEn" data-stat="energy" title="Poção de energia" aria-label="Poção de energia"></button><button class="pb pbpot pbbuff none" id="pbAtk" data-stat="atk" title="Poção do Trovão" aria-label="Poção do Trovão"></button><button class="pb pbpot pbbuff none" id="pbSpd" data-stat="speed" title="Poção dos Ventos" aria-label="Poção dos Ventos"></button><button class="pb pbpot pbbuff none" id="pbShd" data-stat="def" title="Poção Escudo Forte" aria-label="Poção Escudo Forte"></button></div>
 <button id="quickbtn" title="Som, zoom e controles">🔊</button>
 <div id="quick"><label>Volume <input type="range" id="qVol" min="0" max="1" step="0.05"></label>
   <label>Música <input type="range" id="qMus" min="0" max="1" step="0.05"></label>
@@ -1702,6 +1723,87 @@ function setOpenExtras(m) {                               // totens, covis e tú
   if (m.tun) { let pv = null; for (const n of m.tun) pv = addTunNode(n, pv); }
 }
 
+// ---------- Vila principal: o pátio pavimentado, os espelhos d'água, as pontes e o Centro de Combate ----------
+// A forma de tudo vem de S.VILLAGE (shared.js), que também é o chão para o jogo: aqui só se desenha por cima dela.
+// O terreno comum é desenhado afundado sob o pátio (paintGround), então o que aparece é o que este grupo traz.
+let paveTex = null;
+function pavementTexture() {                              // cimento claro com as juntas das placas quase apagadas: 8 m de piso por repetição, placas de 2 m
+  if (paveTex) return paveTex;
+  const N = 512, T = N / 4, cv = document.createElement('canvas'); cv.width = cv.height = N; const c = cv.getContext('2d');
+  let s = 4242; const r = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+  c.fillStyle = '#b3b6b9'; c.fillRect(0, 0, N, N);
+  for (let j = 0; j < 4; j++) for (let i = -1; i < 4; i++) {      // cada placa com um tom um nada diferente; as fileiras são desencontradas
+    const v = r() - 0.5; c.fillStyle = v > 0 ? `rgba(255,255,255,${v * 0.09})` : `rgba(0,0,0,${-v * 0.09})`;
+    c.fillRect(i * T + (j % 2 ? T / 2 : 0), j * T, T, T);
+  }
+  for (let i = 0; i < 9000; i++) { c.fillStyle = r() < 0.5 ? 'rgba(255,255,255,.05)' : 'rgba(0,0,0,.06)'; c.fillRect(r() * N, r() * N, 1 + r() * 2, 1 + r() * 2); }      // grão do cimento
+  for (let i = 0; i < 26; i++) { const g = c.createRadialGradient(0, 0, 0, 0, 0, 1); g.addColorStop(0, 'rgba(60,64,70,.07)'); g.addColorStop(1, 'rgba(60,64,70,0)'); c.save(); c.translate(r() * N, r() * N); c.scale(20 + r() * 50, 12 + r() * 30); c.fillStyle = g; c.fillRect(-1, -1, 2, 2); c.restore(); }      // manchas de uso
+  const joint = (x0, y0, x1, y1) => { c.strokeStyle = 'rgba(52,56,62,.3)'; c.lineWidth = 2; c.beginPath(); c.moveTo(x0, y0); c.lineTo(x1, y1); c.stroke(); c.strokeStyle = 'rgba(255,255,255,.14)'; c.lineWidth = 1; c.beginPath(); c.moveTo(x0 + 1.5, y0 + 1.5); c.lineTo(x1 + 1.5, y1 + 1.5); c.stroke(); };
+  for (let j = 0; j < 4; j++) { joint(0, j * T, N, j * T); for (let i = 0; i < 4; i++) { const x = i * T + (j % 2 ? T / 2 : 0); joint(x, j * T, x, j * T + T); } }
+  paveTex = new THREE.CanvasTexture(cv); paveTex.wrapS = paveTex.wrapT = THREE.RepeatWrapping; paveTex.colorSpace = THREE.SRGBColorSpace; paveTex.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return paveTex;
+}
+// Malha em grade: f(i, j) devolve [x, y, z] do ponto da linha i e coluna j; com wrap, a última coluna se liga à primeira.
+function gridGeo(rows, cols, wrap, f) {
+  const pos = new Float32Array(rows * cols * 3), idx = [];
+  for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) pos.set(f(i, j), (i * cols + j) * 3);
+  for (let i = 0; i < rows - 1; i++) for (let j = 0, n = wrap ? cols : cols - 1; j < n; j++) { const a = i * cols + j, b = i * cols + (j + 1) % cols, c = a + cols, d = b + cols; idx.push(a, c, b, b, c, d); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
+function makeVillage() {
+  const V = S.VILLAGE, g = new THREE.Group(), TAU = Math.PI * 2;
+  const add = (geo, mat, shadow) => { const m = new THREE.Mesh(geo, mat); m.castShadow = !!shadow; m.receiveShadow = true; g.add(m); return m; };
+  const white = new THREE.MeshStandardMaterial({ color: 0xf3f5f8, roughness: 0.5, metalness: 0.05 });
+  const glass = new THREE.MeshStandardMaterial({ color: 0x10243a, emissive: 0x3b8fc4, emissiveIntensity: 0.5, roughness: 0.2, metalness: 0.4 });
+  const led = new THREE.MeshBasicMaterial({ color: 0xcdeeff, side: THREE.DoubleSide });
+  const stone = new THREE.MeshStandardMaterial({ color: 0xe2e4e7, roughness: 0.85, flatShading: true, side: THREE.DoubleSide });
+  // ---- piso: um disco do tamanho do pátio, com um furo para cada espelho d'água ----
+  const pools = S.villagePools(), shape = new THREE.Shape();
+  shape.absarc(V.x, -V.z, V.R, 0, TAU, false);
+  for (const P of pools) shape.holes.push(new THREE.Path(P.map(p => new THREE.Vector2(p[0], -p[1]))));
+  const pg = new THREE.ShapeGeometry(shape, 96); pg.rotateX(-Math.PI / 2);
+  { const p = pg.attributes.position, uv = pg.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / 8, p.getZ(i) / 8); }
+  const pave = add(pg, new THREE.MeshStandardMaterial({ map: pavementTexture(), roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+  pave.position.y = V.y + 0.04;
+  // ---- borda dos espelhos d'água: uma guia de pedra clara em volta e a parede que desce até o fundo ----
+  for (const P of pools) {
+    let area = 0; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; area += a[0] * b[1] - b[0] * a[1]; }
+    const sg = area > 0 ? 1 : -1, n = P.length, out = P.map((p, i) => {      // para fora do espelho, sobre o piso
+      const a = P[(i + n - 1) % n], b = P[(i + 1) % n], dx = b[0] - a[0], dz = b[1] - a[1], d = Math.hypot(dx, dz) || 1;
+      return [p[0] + sg * dz / d * 0.5, p[1] - sg * dx / d * 0.5];
+    });
+    const top = V.y + 0.2, prof = [[0, V.bottom - 0.2], [0, top], [1, top], [1, V.y]];      // perfil: parede, tampo da guia e o degrau de fora
+    add(gridGeo(prof.length, n, true, (i, j) => { const q = prof[i][0] ? out[j] : P[j]; return [q[0], prof[i][1], q[1]]; }), stone);
+  }
+  // ---- Centro de Combate: três cascas brancas sobrepostas, cada uma com a parede de vidro recuada sob a beirada e um fio de luz ----
+  const NS = 160, ss = [0, 0.12, 0.25, 0.38, 0.5, 0.62, 0.72, 0.81, 0.88, 0.94, 0.98, 1], th = j => j / NS * TAU;
+  const at = (r, y, t) => [V.x + Math.sin(t) * r, y, V.z + Math.cos(t) * r];
+  V.layers.forEach((L, k) => {
+    const lip = t => V.y + V.eave(k, t) - 0.45;
+    add(gridGeo(ss.length + 2, NS, true, (i, j) => { const t = th(j), F = V.foot(k, t);
+      return i < ss.length ? at(F * ss[i], V.y + V.roof(k, t, ss[i]), t) : i === ss.length ? at(F, lip(t), t) : at(F * 0.9, lip(t), t); }), white, true);
+    add(gridGeo(2, NS, true, (i, j) => { const t = th(j); return at(V.foot(k, t) * 0.9, i ? V.y - 0.3 : lip(t), t); }), glass);
+    add(gridGeo(2, NS, true, (i, j) => { const t = th(j); return at(V.foot(k, t) * 1.004, lip(t) + (i ? 0.1 : 0.3), t); }), led);
+  });
+  { const L = V.layers[2], eye = add(new THREE.SphereGeometry(1, 28, 14), new THREE.MeshStandardMaterial({ color: 0x1b4f7a, emissive: 0x58c4ff, emissiveIntensity: 0.85, roughness: 0.15, metalness: 0.3 }));      // claraboia: o "olho" de vidro no alto
+    eye.scale.set(4.4, 0.8, 2.1); eye.rotation.y = 0.5; eye.position.set(V.x + 1.2, V.y + L.base + L.wall + L.rise - 0.5, V.z - 0.5); eye.receiveShadow = false; }
+  // ---- pontes: tabuleiro em arco sobre a água, corrimão e um arco alto de cada lado, com tirantes finos ----
+  for (const R of V.roads) if (R.bridge) {
+    const b = new THREE.Group(); b.position.set(V.x, 0, V.z); b.rotation.y = R.a; g.add(b);
+    const N = 32, hw = R.w / 2, al = i => R.a0 + (R.a1 - R.a0) * i / N, dy = i => V.y + V.deck(R, al(i));
+    const sec = [[-hw, 0.02], [hw, 0.02], [hw, -0.3], [0, -0.55], [-hw, -0.3]];      // seção do tabuleiro: plano em cima, quilha suave embaixo
+    const deck = new THREE.Mesh(gridGeo(N + 1, sec.length, true, (i, j) => [sec[j][0], dy(i) + sec[j][1], al(i)]), white); deck.castShadow = deck.receiveShadow = true; b.add(deck);
+    for (const sd of [-1, 1]) {
+      const x = sd * (hw - 0.18), rail = [], bow = [];
+      for (let i = 0; i <= N; i++) { const t = i / N; rail.push(new THREE.Vector3(x, dy(i) + 0.95, al(i))); bow.push(new THREE.Vector3(x, dy(i) + 0.95 * Math.min(1, t * 9, (1 - t) * 9) + 2.1 * Math.sin(Math.PI * t) ** 1.5, al(i))); }
+      for (const [pts, rad] of [[rail, 0.05], [bow, 0.085]]) { const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 48, rad, 6), white); m.castShadow = true; b.add(m); }
+      for (let i = 1; i < N; i += 2) { const h = bow[i].y - dy(i), m = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, h, 5), white); m.position.set(x, dy(i) + h / 2, al(i)); b.add(m); }
+    }
+  }
+  return g;
+}
+
 function buildWorld(a) {
   chunkSys = null; clearTunnels();
   Object.assign(BOOT, { water: Q.water !== 0.4, clouds: Q.clouds > 0 });      // com o que este mapa foi montado
@@ -1735,6 +1837,8 @@ function buildWorld(a) {
         rk.r += k * RK[b].r; rk.g += k * RK[b].g; rk.b += k * RK[b].b;
       }
       pos.setY(i, hh);
+      const vil = A.open && S.villageMask(x, z) >= 1, vsunk = vil && Math.hypot(x - S.VILLAGE.x, z - S.VILLAGE.z) < S.VILLAGE.R - 3;
+      if (vsunk) pos.setY(i, S.VILLAGE.bottom);      // sob o pátio da vila o terreno desenhado desce até o fundo dos espelhos d'água: o que se vê ali é o piso, o prédio e as pontes (makeVillage)
       c.lerp(sh, 1 - smooth(WATER_Y + 0.1, WATER_Y + 0.7, hh));
       c.multiplyScalar(1 - 0.28 * smooth(WATER_Y - 1.5, WATER_Y - 14, hh));     // o fundo escurece um pouco com a profundidade (sem esconder os detalhes)
       c.lerp(rk, smooth(rockLo, rockHi, hh));
@@ -1743,6 +1847,7 @@ function buildWorld(a) {
       if (sheet === 'ice') c.setRGB(0.74 + 0.12 * r, 0.88 + 0.07 * r, 0.98);       // lago congelado
       else if (sheet === 'lava') c.setRGB(1, 0.3 + 0.28 * r, 0.04);              // lago de lava
       else if (sheet === 'dry') c.copy(sh).multiplyScalar(0.78 + 0.16 * r);      // leito seco
+      if (vil) { if (vsunk) c.setRGB(0.05, 0.085, 0.13); else c.setRGB(0.66, 0.67, 0.68); }      // fundo escuro: a água vira espelho · cimento na beirada do pátio
       colors.set([c.r, c.g, c.b], i * 3);
     }
     geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
@@ -1760,6 +1865,7 @@ function buildWorld(a) {
   const wseg = Math.round((endless ? 190 : 110) * Q.water);
   water = new THREE.Mesh(new THREE.PlaneGeometry(size, size, wseg, wseg).rotateX(-Math.PI / 2), waterMaterial(A));
   water.position.y = WATER_Y; world.add(water);
+  if (A.open) world.add(makeVillage());
 
   const freeSpot = minH => {
     for (let k = 0; k < 40; k++) {
@@ -1855,7 +1961,7 @@ function buildWorld(a) {
       const pr = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
       for (let i = 0; i < 3; i++) {                        // pedras
         const x = (cx + pr()) * CH, z = (cz + pr()) * CH, sc = 0.4 + pr() * 0.9, rx = pr() * 3, ry = pr() * 3;
-        if (height(x, z) < WATER_Y - 0.2 || Math.hypot(x - S.SPAWN.x, z - S.SPAWN.z) < 7) continue;
+        if (height(x, z) < WATER_Y - 0.2 || Math.hypot(x - S.SPAWN.x, z - S.SPAWN.z) < 7 || S.villageMask(x, z) > 0.35) continue;
         const rock = mesh(new THREE.IcosahedronGeometry(sc, 0), setOf(S.biomeAt(x, z)).rock, x, height(x, z) + sc * 0.2, z);
         rock.scale.y = 0.7; rock.rotation.set(rx, ry, 0); rock.castShadow = rock.receiveShadow = true;
         g.add(rock); obs.push({ x, z, r: sc * 0.85 });
@@ -1925,7 +2031,9 @@ function mapColor(A, x, z, L) {
     if (sheet === 'ice') c = [205, 234, 248]; else if (sheet === 'lava') c = [255, 112, 32]; else if (sheet === 'ash') c = [52, 46, 50];
     if (!A.endless && Math.hypot(x, z) > L - 6) c = rockC;
     if (sheet === 'lava') ; else if (hh > 26 && !(A.open && S.biomeAt(x, z) === 4)) c = [236, 242, 246]; else if (hh > 12) c = rockC;       // serras: pedra e neve (o vulcão não tem neve)
-    const k = hh < WATER_Y ? 1 : hh > 12 ? Math.min(1.1, 0.75 + (hh - 12) * 0.02) : Math.min(1.15, Math.max(0.8, 0.95 + hh * 0.03));
+    let k = hh < WATER_Y ? 1 : hh > 12 ? Math.min(1.1, 0.75 + (hh - 12) * 0.02) : Math.min(1.15, Math.max(0.8, 0.95 + hh * 0.03));
+    const vz = A.open ? S.villageZone(x, z) : null;      // vila principal: piso de cimento, espelhos d'água e o prédio branco no meio
+    if (vz) { c = vz === 'water' ? [38, 66, 96] : vz === 'hall' ? [240, 243, 247] : vz === 'bridge' ? [226, 229, 233] : [172, 175, 179]; k = 1; }
     mapC[0] = c[0] * k; mapC[1] = c[1] * k; mapC[2] = c[2] * k; return mapC;
   }
 }
@@ -2580,11 +2688,81 @@ const defMat = new THREE.MeshBasicMaterial({ color: 0x7fd4ff, transparent: true,
 const safeMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide });
 
 let meDeep = false;                                    // a sua criatura está no subterrâneo?
+// ---------- efeitos das poções ----------
+// Poção de vida ou de energia: uma aura da cor dela sobe pelo personagem e se dissipa depressa (fxPotion).
+// Poção temporária ligada: um círculo de runas da cor dela gira devagar em volta do personagem, pouco acima do chão. Cada efeito
+// ligado tem o seu círculo, empilhados e girando em sentidos alternados; o giro e a altura oscilam, então eles se tocam e se cruzam.
+const POT_FX = { hp: 0xff4a3d, energy: 0x4aa8ff };
+const potAuraGeo = new THREE.CylinderGeometry(1, 0.82, 1, 28, 1, true).translate(0, 0.5, 0), runeGeo = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2), runeTex = {};
+let potAuraTex = null;
+function potAuraTexture() {                                   // forte junto ao chão, some em cima, com fiapos verticais
+  if (potAuraTex) return potAuraTex;
+  const cv = document.createElement('canvas'); cv.width = 64; cv.height = 128; const c = cv.getContext('2d'), g = c.createLinearGradient(0, 0, 0, 128);
+  g.addColorStop(0, 'rgba(255,255,255,0)'); g.addColorStop(0.55, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,.95)'); c.fillStyle = g; c.fillRect(0, 0, 64, 128);
+  c.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 9; i++) { c.fillStyle = `rgba(0,0,0,${0.25 + 0.3 * ((i * 37) % 10) / 10})`; c.fillRect((i * 23) % 64, 0, 2 + (i * 5) % 4, 128); }
+  potAuraTex = new THREE.CanvasTexture(cv); potAuraTex.wrapS = THREE.RepeatWrapping; potAuraTex.repeat.x = 3;
+  return potAuraTex;
+}
+function fxPotion(e, color) {
+  if (!e || e.gone || !e.group.visible) return;
+  const h = S.SPECIES[e.species]?.h || 1.5, r = 0.55 + 0.42 * h, g = new THREE.Group(), cols = [];
+  for (let i = 0; i < 2; i++) {
+    const m = new THREE.Mesh(potAuraGeo, new THREE.MeshBasicMaterial({ color, map: potAuraTexture(), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+    m.userData = { r: r * (1 + i * 0.4), h: h * (1.3 - i * 0.25), k: i ? 0.55 : 1, dir: i ? -1 : 1 }; g.add(m); cols.push(m);
+  }
+  e.group.add(g);
+  addTimed(0.8, (k, dt) => {
+    const o = Math.min(1, k * 8) * (1 - k) ** 1.6;      // acende num instante e se desfaz
+    for (const m of cols) { const u = m.userData; m.material.opacity = 0.5 * o * u.k; m.position.y = k * h * 0.5; m.rotation.y += dt * 2.4 * u.dir; m.scale.set(u.r * (1 + 0.35 * k), u.h * (1 + 0.25 * k), u.r * (1 + 0.35 * k)); }
+  }, () => { e.group.remove(g); for (const m of cols) m.material.dispose(); });
+}
+function runeTexture(k) {                                  // dois aros e uma volta de runas entre eles; cada poção tem as suas
+  if (runeTex[k]) return runeTex[k];
+  const N = 512, cv = document.createElement('canvas'); cv.width = cv.height = N; const c = cv.getContext('2d');
+  let s = 977 + S.BUFF_KEYS.indexOf(k) * 7919; const r = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+  c.translate(N / 2, N / 2); c.strokeStyle = c.fillStyle = '#fff'; c.lineCap = c.lineJoin = 'round'; c.shadowColor = '#fff'; c.shadowBlur = 6;
+  const ring = (rad, w, a = 1) => { c.globalAlpha = a; c.lineWidth = w; c.beginPath(); c.arc(0, 0, rad * N, 0, 6.2832); c.stroke(); };
+  c.globalAlpha = 0.17; c.beginPath(); c.arc(0, 0, 0.475 * N, 0, 6.2832); c.arc(0, 0, 0.352 * N, 0, 6.2832, true); c.fill();      // a faixa das runas, de leve
+  ring(0.475, 9); ring(0.448, 2.5, 0.75); ring(0.352, 6); ring(0.328, 2.5, 0.65);
+  const n = 16, P = [[-1, -1], [0, -1], [1, -1], [-1, 0], [0, 0], [1, 0], [-1, 1], [0, 1], [1, 1]];      // cada runa: traços entre pontos de uma grade 3×3
+  for (let i = 0; i < n; i++) {
+    c.save(); c.rotate(i / n * 6.2832); c.translate(0, -0.402 * N); c.globalAlpha = 1;
+    if (i % 4 === 0) { c.beginPath(); c.arc(0, 0, 0.016 * N, 0, 6.2832); c.fill(); }      // um ponto a cada quatro casas
+    else { c.lineWidth = 6; c.beginPath(); let p = P[Math.floor(r() * 9)]; c.moveTo(p[0] * 0.026 * N, p[1] * 0.034 * N); for (let j = 0, m = 3 + Math.floor(r() * 3); j < m; j++) { p = P[Math.floor(r() * 9)]; c.lineTo(p[0] * 0.026 * N, p[1] * 0.034 * N); } c.stroke(); }
+    c.restore();
+  }
+  for (let i = 0; i < 48; i++) { c.save(); c.rotate(i / 48 * 6.2832); c.globalAlpha = 0.8; c.lineWidth = 3.5; c.beginPath(); c.moveTo(0, -0.328 * N); c.lineTo(0, -(i % 4 ? 0.312 : 0.29) * N); c.stroke(); c.restore(); }      // régua de traços por dentro
+  const t = runeTex[k] = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  return t;
+}
+const entBuffs = b => { const o = {}, t = performance.now(); for (const k in b || {}) if (b[k] > 0) o[k] = t + b[k]; return o; };      // de "falta tanto" para "acaba em"
+function updateRunes(e, dt, t) {
+  const now = performance.now(), on = e.dead || !e.group.visible ? [] : S.BUFF_KEYS.filter(k => e === me ? buffLeft(k) > 0 : e.bf[k] > now);
+  if (!on.length && !e.runes) return;
+  e.runes ??= {};
+  const h = S.SPECIES[e.species]?.h || 1.5, R = 0.95 + 0.5 * h; let left = 0;
+  for (const k of S.BUFF_KEYS) {
+    let m = e.runes[k]; const i = on.indexOf(k);
+    if (i < 0) { if (m) { m.material.opacity -= dt * 2; if (m.material.opacity <= 0) { e.group.remove(m); m.material.dispose(); delete e.runes[k]; } else left++; } continue; }
+    if (!m) {
+      m = e.runes[k] = new THREE.Mesh(runeGeo, new THREE.MeshBasicMaterial({ color: S.ITEMS[PAD_POT[k]].col, map: runeTexture(k), transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
+      m.userData.a = Math.random() * 6.2832; m.renderOrder = 2; e.group.add(m);
+    }
+    left++;
+    const dir = i % 2 ? -1 : 1, ph = i * 2.1 + S.BUFF_KEYS.indexOf(k);
+    m.material.opacity = Math.min(0.55, m.material.opacity + dt * 1.2);
+    m.userData.a += dir * dt * (0.34 + 0.09 * Math.sin(t * 0.43 + ph) + 0.04 * Math.sin(t * 1.1 + ph * 2));      // gira devagar, com uma leve variação de ritmo
+    m.rotation.set(0.04 * Math.sin(t * 0.7 + ph), m.userData.a - e.group.rotation.y, 0.04 * Math.cos(t * 0.55 + ph * 1.7));
+    m.position.set(0.05 * R * Math.sin(t * 0.5 + ph), 0.22 + i * 0.14 + 0.07 * Math.sin(t * 0.9 + ph * 1.3), 0.05 * R * Math.cos(t * 0.41 + ph * 0.7));      // a altura de cada um oscila: vizinhos se tocam e se cruzam
+    m.scale.setScalar(R * (1 + 0.06 * i + 0.03 * Math.sin(t * 0.6 + ph)));
+  }
+  if (!left) e.runes = null;
+}
 class Ent {
   constructor(d, kind) {
     Object.assign(this, { id: d.id, kind, name: d.name || '', x: d.x, z: d.z, f: d.f || 0, hp: d.hp, maxHp: d.maxHp,
       level: d.level, dead: !!d.dead, fierce: !!d.fz, legend: !!d.lg, def: false, speed: 0, air: false, species: null, inst: null, tok: 0, spawnT: 9, deadT: 0, gone: false });
-    this.y = d.y ?? groundY(d.x, d.z);
+    this.y = d.y ?? groundY(d.x, d.z); this.bf = entBuffs(d.bf);
     this.tx = this.x; this.tz = this.z; this.ty = this.y; this.tf = this.f;
     this.group = new THREE.Group(); scene.add(this.group);
     this.shield = new THREE.Mesh(shieldGeo, defMat); this.shield.position.y = 0.14; this.shield.visible = false;
@@ -2684,6 +2862,7 @@ class Ent {
     else { this.deadT = 0; this.group.visible = !this.far && (this.kind === 'me' || !meDeep || this.deepE); }      // de dentro da terra não se vê quem está na superfície
     this.group.position.set(this.x, this.y, this.z);
     this.group.rotation.y = this.f;
+    updateRunes(this, dt, t);
     const ringOn = (this.def || this.safe) && !this.dead;
     this.shield.visible = ringOn;
     if (ringOn) { this.shield.material = this.def ? defMat : safeMat; this.shield.scale.setScalar(1 + Math.sin(t * 6) * 0.07); }
@@ -2869,6 +3048,8 @@ let fallT = 0;
 const closeFall = () => { clearInterval(fallT); $('fallen').classList.remove('show'); };
 for (const [id, here] of [['fallHere', true], ['fallBase', false]]) $(id).addEventListener('click', () => { sendMsg({ t: 'return', here }); closeFall(); });
 const handlers = {
+  pfx(m) { const e = ents.get(m.id); if (e) fxPotion(e, POT_FX[m.stat] || POT_FX.hp); },      // outro jogador tomou uma poção de vida ou de energia
+  bf(m) { const e = ents.get(m.id); if (!e || e === me) return; e.bf = entBuffs(m.bf); if (m.fx && S.ITEMS[PAD_POT[m.fx]]) fxPotion(e, S.ITEMS[PAD_POT[m.fx]].col); },      // ligou ou pausou uma temporária
   welcome(m) {
     buildWorld(m.arena); setOpenExtras(m); setFoods(m.foods); my.lives = m.lives; my.battle = m.battle | 0;
     for (const w of m.wilds) ents.set(w.id, new Ent(w, w.r ? 'rival' : 'wild'));
@@ -2876,10 +3057,10 @@ const handlers = {
       const e = new Ent(p, p.id === m.id ? 'me' : 'player'); ents.set(p.id, e);
       if (p.id === m.id) me = e;
     }
-    my.coins = m.coins | 0; $('baufoot').textContent = '🪙 ' + my.coins; my.items = m.items || {}; my.bar = m.bar || []; setBuffs(m.buffs, m.buffsOff); renderBar(); setStalls(m.stalls); setMarket(m.market);
+    my.coins = m.coins | 0; $('baufoot').textContent = '🪙 ' + my.coins; my.items = m.items || {}; my.bar = m.bar || []; my.buffId = m.buffId || {}; setBuffs(m.buffs, m.buffsOff); renderBar(); setStalls(m.stalls); setMarket(m.market);
     my.xp = m.xp; my.need = m.need; my.mons = m.mons || {}; myBase = m.base || myBase; rememberLast(myBase); my.dex = m.dex || {};
     state.x = me.x; state.z = me.z; state.y = me.y; state.facing = me.f;
-    joined = true; endPromo(); closeHome(); refreshArenaHud(); maybeOnboard();
+    joined = true; endPromo(); closeHome(); refreshArenaHud(); maybeOnboard(); showEvents(m.events);
     me.refresh(); refreshOnline(); markRoster(); renderGems();
     log('Selvagens só revidam se você atacar ou tentar capturar. Fique entre os últimos da rodada para subir de arena.');
     arenaHint();
@@ -3036,7 +3217,6 @@ const handlers = {
   },
   bar(m) {
     my.bar = m.bar || []; if (m.buffs) setBuffs(m.buffs, m.buffsOff);
-    for (const k of m.paused || []) log(`A poção saiu da barra: o efeito de ${BUFF_TEXT[k]} parou, com ${buffTime(buffOff(k))} guardados.`);
     renderBar();
   },
   stall(m) { onStall(m); }, stallv(m) { onStallView(m); },      // lojinhas: uma abriu, mudou ou fechou · o estoque da que estou vendo         // os slots de uso mudaram
@@ -3051,11 +3231,12 @@ const handlers = {
     if (!m.ok) { setAim(false); log('Você está sem Cristais de Captura.'); }
   },
   used(m) {                                               // um clique de poção foi gasto
-    my.items = m.items || {}; sfx('eat'); if (m.buffs) setBuffs(m.buffs, m.buffsOff);
-    const i = (my.bar || []).indexOf(m.id); renderBar(); if (i >= 0) { uslots[i].classList.add('used'); }
+    my.items = m.items || {}; sfx('eat'); if (m.buffId) my.buffId = m.buffId; if (m.buffs) setBuffs(m.buffs, m.buffsOff);
+    if (me && m.tog !== 'off') fxPotion(me, m.buff ? S.ITEMS[m.id].col : POT_FX[m.stat]);
+    const i = (my.bar || []).indexOf(m.id); if (bauOpen) renderBau(); else renderBar(); if (i >= 0) { uslots[i].classList.add('used'); }
     if (m.buff) log(m.tog === 'off' ? `${S.ITEMS[m.id].name} desligada: o tempo parou, com ${buffTime(buffOff(m.buff))} guardados. Clique de novo para religar.`
       : `${S.ITEMS[m.id].name} ${m.tog === 'on' ? 'religada' : 'ativa'}: ${BUFF_TEXT[m.buff]} (restam ${Math.ceil(buffLeft(m.buff) / 60e3)} min).`);
-    if (me) dmgText(me, m.buff ? (m.tog === 'off' ? 'em pausa' : m.buff === 'atk' ? '+50% força' : '+50% velocidade') : m.stat === 'hp' ? '+ vida' : '+ energia', m.stat === 'hp' ? 'loot bad' : 'loot rare');
+    if (me) dmgText(me, m.buff ? (m.tog === 'off' ? 'em pausa' : m.buff === 'atk' ? '+50% força' : m.buff === 'def' ? '+50% defesa' : '+50% velocidade') : m.stat === 'hp' ? '+ vida' : '+ energia', m.stat === 'hp' ? 'loot bad' : 'loot rare');
     if (shopFor) renderShop(); if (bauOpen) renderBau();
   },
   trade(m) {                                              // a mesa de negociação, como o servidor a vê (abre a janela na primeira vez)
@@ -3612,6 +3793,9 @@ function renderBau() {
     const id = own[i], it = id && S.itemOf(id), lv = it && S.parseKey(id).lv;
     h += it ? `<button class="slot has${id === bauSel ? ' sel' : ''}${bauFresh.has(id) ? ' fresh' : ''}" data-id="${id}" style="--rc:${RAR_COL[it.rar]}" aria-label="${S.itemName(id)}, ${items[id]}">${itemIcon(it)}${lv ? `<u>+${lv}</u>` : ''}<i>${items[id]}</i></button>` : '<div class="slot"></div>';
   }
+  // Poção temporária em uso cujo último clique já foi gasto: continua à mostra no Baú enquanto houver tempo (ligado ou em pausa),
+  // para ligar e desligar. Não é um item: não se arrasta, não se vende nem se troca.
+  for (const id of buffGhosts()) { const it = S.ITEMS[id]; h += `<button class="slot has ghost${id === bauSel ? ' sel' : ''}" data-id="${id}" data-ghost="1" style="--rc:${RAR_COL[it.rar]}" aria-label="${it.name}, em uso">${itemIcon(it)}<i>em uso</i></button>`; }
   $('baugrid').innerHTML = h;
   $('baufoot').textContent = '🪙 ' + (my.coins | 0); renderBar();
   bauInfo(bauSel); renderGems();
@@ -3622,28 +3806,56 @@ function bauInfo0(id) {
   el.classList.toggle('none', !it);
   el.innerHTML = it && it.tool ? `<b>${it.name}</b><em style="color:${RAR_COL[it.rar]}">${S.RARITIES[it.rar]}</em><span class="q">×${n}</span><span style="flex:1 1 100%">${TOOL_TEXT}</span>`
     : it && it.cap ? `<b>${it.name}</b><em style="color:${RAR_COL[it.rar]}">${S.RARITIES[it.rar]}</em><span class="q">×${n}</span><span style="flex:1 1 100%">${CAP_TEXT}. Nos totens custa ${S.CAP_PRICE.own} moeda cada no do tipo da sua criatura e ${S.CAP_PRICE.other} nos outros; também cai dos selvagens e pode ser negociado.</span>`
-    : it && it.pot ? `<b>${it.name}</b><em style="color:${RAR_COL[it.rar]}">${S.RARITIES[it.rar]}</em><span class="q">${n} clique${n === 1 ? '' : 's'}</span><span style="flex:1 1 100%">${potText(it)}. Arraste para um slot 5 a 8 da barra.</span>`
+    : it && it.pot ? `<b>${it.name}</b><em style="color:${RAR_COL[it.rar]}">${S.RARITIES[it.rar]}</em><span class="q">${n > 0 ? n + (n === 1 ? ' clique' : ' cliques') : 'em uso'}</span><span style="flex:1 1 100%">${potText(it)}. ${it.pot.buff ? 'Clique nela aqui no Baú para ligar (vai para um slot livre da barra) ou desligar; na barra, o clique desliga e tira do slot.' : 'Arraste para um slot 5 a 8 da barra.'}</span>`
     : it ? `<b>${S.itemName(id)}</b><em style="color:${RAR_COL[it.rar]}">${S.RARITIES[it.rar]}</em>` +
     (it.type ? `<span class="tchip${typeInk(it.type)}" style="background:${typeColor(it.type)}">${it.type}</span>` : '<span class="tchip plain">Qualquer tipo</span>') + `<span class="q">nível ${lv}/${S.GEM_MAX_LV} · vale ${S.itemVal(id)} · ×${n}</span><span style="flex:1 1 100%">Joia: <em style="color:#d9ccff">${bonusText(S.itemBonus(id))}</em> · ${it.type ? 'só para o tipo ' + it.type : 'serve a qualquer criatura'}</span>`
     : Object.keys(my.items || {}).length ? 'Arraste uma joia para a janela de Joias (ou toque nela e depois no octógono).' : 'O baú está vazio. Derrote selvagens para encontrar pedras, cristais e gemas.';
 }
 const CAP_TEXT = 'Cada lançamento na mira de captura gasta 1';
-const BUFF_TEXT = { atk: '+50% de força', speed: '+50% de velocidade ao correr, voar e nadar' };
-const potText = it => it.pot.buff ? `Temporária: ${BUFF_TEXT[it.pot.buff]} por ${it.pot.mins} minutos. O clique liga e desliga; desligada ou fora da barra, o tempo para` : `Cada clique recupera ${Math.round(it.pot.pct * 100)}% da ${it.pot.stat === 'hp' ? 'vida' : 'energia'}`;
-// Quem deixa cair uma poção temporária: os selvagens do tipo dela (com alguns nomes de exemplo).
+const BUFF_TEXT = { atk: '+50% de força', speed: '+50% de velocidade ao correr, voar e nadar', def: '+50% de defesa' };
+const potText = it => it.pot.buff ? `Temporária: ${BUFF_TEXT[it.pot.buff]} por ${it.pot.mins >= 60 ? it.pot.mins / 60 + (it.pot.mins > 60 ? ' horas' : ' hora') : it.pot.mins + ' minutos'}. O clique liga e desliga; desligada, o tempo para` : `Cada clique recupera ${Math.round(it.pot.pct * 100)}% da ${it.pot.stat === 'hp' ? 'vida' : 'energia'}`;
+// Quem deixa cair uma poção temporária (só a pequena cai): os selvagens do tipo dela (com alguns nomes de exemplo).
 const dropText = it => { const t = it.pot.from, ex = Object.values(S.SPECIES).filter(s => !s.legend && (s.types || [s.type]).includes(t)).slice(0, 3).map(s => s.name);
   return `Também cai, raramente, ao abater selvagens do tipo ${t}${ex.length ? ' (como ' + ex.join(', ') + ')' : ''}; os lendários desse tipo sempre deixam 2`; };
 // Efeitos temporários ligados: my.buffs[k] = instante (performance.now) em que acaba.
 // Em pausa (desligado com um clique, ou com a poção fora da barra): my.buffsOff[k] = tempo guardado, em ms.
+const buffGhosts = () => S.BUFF_KEYS.filter(k => buffLeft(k) > 0 || buffOff(k) > 0).map(k => (my.buffId || {})[k]).filter(id => id && S.isPotion(id) && !((my.items || {})[id] > 0));
 function setBuffs(b, off) { my.buffs = {}; const t = performance.now(); for (const k in b || {}) if (b[k] > 0) my.buffs[k] = t + b[k]; my.buffsOff = { ...(off || {}) }; }
 const buffOff = k => (my.buffsOff || {})[k] || 0;
 const buffLeft = k => Math.max(0, ((my.buffs || {})[k] || 0) - performance.now());
 const buffTime = ms => ms >= 60e3 ? Math.ceil(ms / 60e3) + 'm' : Math.ceil(ms / 1000) + 's';
 setInterval(() => {                                       // a cada segundo: atualiza o tempo nos slots e avisa quando um efeito acaba
   if (!my.buffs) return; let any = false;
-  for (const k in my.buffs) { any = true; if (my.buffs[k] <= performance.now()) { delete my.buffs[k]; log(`O efeito de ${BUFF_TEXT[k]} acabou.`); } }
-  if (any) renderBar();
+  for (const k in my.buffs) { any = true; if (my.buffs[k] <= performance.now()) { delete my.buffs[k]; log(`O efeito de ${BUFF_TEXT[k]} acabou.`); buffEnded(k); } }
+  if (any || document.querySelector('.bchip')) renderBar();
 }, 1000);
+// Ícones na tela dos efeitos ligados (ou em pausa) cuja poção não está num slot da barra, e o brilho das poções temporárias no Baú. Um clique no ícone liga e desliga.
+const BUFF_NAME = { atk: 'Poção do Trovão', speed: 'Poção dos Ventos', def: 'Poção Escudo Forte' };
+const buffhud = document.createElement('div'); buffhud.id = 'buffhud'; $('useslots').appendChild(buffhud);
+const inBar = k => (my.bar || []).some(id => id && S.isPotion(id) && S.ITEMS[id].pot.buff === k);
+function renderBuffs() {
+  buffhud.innerHTML = S.BUFF_KEYS.map(k => { const left = buffLeft(k), off = left ? 0 : buffOff(k); if ((!left && !off) || inBar(k)) return '';      // com a poção num slot da barra, o brilho do slot já avisa const it = S.ITEMS[PAD_POT[k]];
+    return `<button class="bchip${left ? '' : ' paused'}" data-k="${k}" style="--c:${hex(it.col)}" title="${BUFF_NAME[k]} ${left ? 'ativa' : 'em pausa'}: ${BUFF_TEXT[k]}, ${left ? 'faltam ' + buffTime(left) + '. Clique para pausar' : buffTime(off) + ' guardados. Clique para religar'}." aria-label="${BUFF_NAME[k]} ${left ? 'ativa' : 'em pausa'}">${itemIcon(it)}<u>${left ? buffTime(left) : '⏸ ' + buffTime(off)}</u></button>`; }).join('');
+  for (const b of $('baugrid').children) { const it = b.dataset.id && S.itemOf(b.dataset.id), k = it && it.pot && it.pot.buff; if (!k) continue;
+    b.style.setProperty('--c', hex(it.col)); b.classList.toggle('bon', buffLeft(k) > 0); b.classList.toggle('boff', !buffLeft(k) && buffOff(k) > 0); }
+}
+// O tempo de um efeito acabou: a poção que não tem mais cliques sai do slot da barra, e o Baú é redesenhado (ela some de lá também).
+function buffEnded(k) {
+  (my.bar || []).forEach((id, i) => { if (id && S.isPotion(id) && S.ITEMS[id].pot.buff === k && !((my.items || {})[id] > 0)) sendMsg({ t: 'bar', slot: i, id: null }); });
+  if (bauOpen) renderBau();
+}
+// Clique (ou tecla) num slot da barra. Poção temporária ligada: desliga e sai do slot (volta a ficar só no Baú); o resto usa a poção.
+function slotUse(i) {
+  const id = (my.bar || [])[i], k = id && S.isPotion(id) ? S.ITEMS[id].pot.buff : null, on = !!k && buffLeft(k) > 0;
+  if (usePot(i) && on) sendMsg({ t: 'bar', slot: i, id: null });
+}
+// Clique numa poção temporária no Baú: liga e, havendo slot livre na barra, vai para ele; se já estava ligada, desliga.
+function bauUse(id) {
+  const k = S.ITEMS[id].pot.buff, turnOn = !(buffLeft(k) > 0), bar = my.bar || [];
+  if (!usePot(id) || !turnOn || bar.includes(id)) return;
+  for (let i = 0; i < S.BAR_SLOTS; i++) if (!bar[i]) return sendMsg({ t: 'bar', slot: i, id });
+}
+buffhud.addEventListener('pointerdown', e => { const b = e.target.closest('.bchip'); if (b) { e.preventDefault(); e.stopPropagation(); usePot(PAD_POT[b.dataset.k]); } });      // pointerdown: o ícone é redesenhado a cada segundo
 // Avistamentos: quem percebe uma espécie nova por perto é o navegador, que já tem a lista do que está em volta. Ele avisa o servidor
 // (uma espécie por vez, no máximo um aviso a cada 350 ms), que confere e registra. Sem resposta, tenta de novo depois de 8 s, e a
 // cada falha espera o dobro (até 5 min): uma espécie que o servidor nunca confirma não fica gerando tráfego.
@@ -3662,7 +3874,8 @@ setInterval(() => {
 const slotId = e => e.target.closest?.('.slot.has')?.dataset.id || null;
 $('baubtn').addEventListener('click', () => { $('baubtn').blur(); openBau(!bauOpen); });
 $('bauclose').addEventListener('click', () => openBau(false));
-$('baugrid').addEventListener('click', e => { const id = slotId(e); if (!id || dragDone) return; bauSel = bauSel === id ? null : id; for (const b of $('baugrid').children) b.classList.toggle('sel', b.dataset.id === bauSel); bauInfo(bauSel); renderGems(); e.target.closest('.slot').blur(); });
+$('baugrid').addEventListener('click', e => { const id = slotId(e); if (!id || dragDone) return; if (S.isPotion(id) && S.ITEMS[id].pot.buff) bauUse(id);      // poção temporária: o clique no Baú liga (e leva para um slot livre) ou desliga
+  bauSel = bauSel === id ? null : id; for (const b of $('baugrid').children) b.classList.toggle('sel', b.dataset.id === bauSel); bauInfo(bauSel); renderGems(); e.target.closest('.slot').blur(); });
 $('baugrid').addEventListener('pointerover', e => { if (e.pointerType === 'mouse') bauInfo(slotId(e) || bauSel); });
 $('baugrid').addEventListener('pointerleave', () => bauInfo(bauSel));
 
@@ -3749,13 +3962,13 @@ function renderBar() {
     b.title = it ? `${it.name} (tecla ${i + 5}): ${potText(it).toLowerCase()}. Restam ${n} cliques.${left ? ' Em funcionamento: faltam ' + buffTime(left) + '. Clique para desligar e parar o tempo.' : off ? ' Em pausa: ' + buffTime(off) + ' guardados. Clique para religar.' : ''} Botão direito tira do slot.` : `Slot ${i + 5}: arraste uma poção do Baú para cá.`;
     b.setAttribute('aria-label', it ? `${it.name}, ${n} cliques, tecla ${i + 5}` : `Slot ${i + 5} vazio`);
   });
-  renderPadPots();
+  renderPadPots(); renderBuffs();
 }
 // No toque há um botão por tipo de poção (vida e energia): usa a que estiver num slot da barra ou, na falta, a mais fraca que houver no Baú.
-const potKind = it => it.pot.buff || it.pot.stat, PAD_POT = { hp: 'pocao-vida', energy: 'pocao-energia', atk: 'pocao-trovao', speed: 'pocao-ventos' }, POT_WORD = { hp: 'de vida', energy: 'de energia', atk: 'do Trovão', speed: 'dos Ventos' };
+const potKind = it => it.pot.buff || it.pot.stat, PAD_POT = { hp: 'pocao-vida', energy: 'pocao-energia', atk: 'pocao-trovao', speed: 'pocao-ventos', def: 'pocao-escudo' }, POT_WORD = { hp: 'de vida', energy: 'de energia', atk: 'do Trovão', speed: 'dos Ventos', def: 'Escudo Forte' };
 function potFor(stat) {
   const items = my.items || {}, ok = id => S.isPotion(id) && potKind(S.ITEMS[id]) === stat && items[id] > 0;
-  return (my.bar || []).find(ok) || Object.keys(S.POTIONS).filter(ok).sort((a, b) => S.ITEMS[a].pot.pct - S.ITEMS[b].pot.pct)[0] || null;
+  return (my.bar || []).find(ok) || Object.keys(S.POTIONS).filter(ok).sort((a, b) => S.ITEMS[a].pot.pct - S.ITEMS[b].pot.pct || (S.ITEMS[a].pot.mins | 0) - (S.ITEMS[b].pot.mins | 0))[0] || null;
 }
 function renderPadPots() {
   for (const b of document.querySelectorAll('.pbpot')) {
@@ -3766,7 +3979,7 @@ function renderPadPots() {
   }
 }
 function usePot(i) {
-  const stat = typeof i === 'string' ? i : null; let id = stat ? potFor(stat) : (my.bar || [])[i];
+  const direct = typeof i === 'string' && S.isPotion(i), stat = typeof i === 'string' && !direct ? i : null; let id = direct ? i : stat ? potFor(stat) : (my.bar || [])[i];      // i: o slot da barra, o tipo (toque) ou a própria poção (Baú e ícone do efeito)
   const running = k => !!k && (buffLeft(k) > 0 || buffOff(k) > 0);      // efeito temporário ligado ou em pausa: o clique só liga e desliga, sem gastar
   if (stat && !id && running(S.ITEMS[PAD_POT[stat]].pot.buff)) id = PAD_POT[stat];
   if (stat && !id && me && !me.dead) return log(`Você está sem poção ${POT_WORD[stat]}. Os totens vendem mais.`);
@@ -3774,11 +3987,35 @@ function usePot(i) {
   if (!((my.items || {})[id] > 0) && !running(S.ITEMS[id].pot.buff)) return log(`Acabou a ${S.ITEMS[id].name}. Os totens vendem mais.`);
   const t = performance.now(); if (t - potT < S.POT_COOLDOWN) return; potT = t;
   sendMsg({ t: 'use', id });
+  return true;                                             // o pedido saiu (quem chama decide o que fazer com o slot)
 }
 for (const b of document.querySelectorAll('.pbpot')) b.addEventListener('pointerdown', e => { e.preventDefault(); usePot(b.dataset.stat); });
-$('useslots').addEventListener('click', e => { const b = e.target.closest('.uslot'); if (b) { b.blur(); usePot(+b.dataset.i); } });
+$('useslots').addEventListener('click', e => { const b = e.target.closest('.uslot'); if (b) { b.blur(); slotUse(+b.dataset.i); } });
 $('useslots').addEventListener('contextmenu', e => { const b = e.target.closest('.uslot'); if (!b) return; e.preventDefault(); if ((my.bar || [])[+b.dataset.i]) sendMsg({ t: 'bar', slot: +b.dataset.i, id: null }); });
 renderBar();
+// ---------- eventos: a tela que aparece ao entrar no jogo enquanto um evento está ativo ----------
+// O catálogo e as regras ficam no servidor (events.js); aqui chega a lista dos ativos: { id, name, text, art, until, xp, coins, gifts, got }.
+// Cada evento aparece uma vez por visita; com mais de um ativo, fechar um mostra o seguinte.
+let evtQ = [], evtOpen = null; const evtSeen = new Set(), evtPct = v => '+' + Math.round(v * 100) + '%';
+const evtDay = ms => new Date(ms).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' });
+function showEvents(list) {
+  for (const e of list || []) if (!evtSeen.has(e.id)) {
+    evtSeen.add(e.id); evtQ.push(e);
+    log(`${e.name} até ${evtDay(e.until)}${e.xp ? ': ' + evtPct(e.xp) + ' de XP' : ''}${e.coins ? (e.xp ? ' e ' : ': ') + evtPct(e.coins) + ' de moedas' : ''}.`);
+    if (e.got) log(`Presente do evento no Baú: ${e.gifts.map(g => S.itemName(g[0])).join(', ')}.`);
+  }
+  if (!evtOpen) nextEvent();
+}
+function nextEvent() {
+  const e = evtOpen = evtQ.shift() || null; $('evt').classList.toggle('show', !!e); if (!e) return;
+  const art = $('evtart'); art.style.display = e.art ? '' : 'none'; art.onerror = () => { art.style.display = 'none'; }; art.alt = e.name; if (e.art) art.src = e.art;
+  $('evtname').textContent = e.name; $('evtuntil').textContent = 'até ' + evtDay(e.until); $('evttext').textContent = e.text || '';
+  $('evtperks').innerHTML = (e.gifts || []).map(([id, n]) => { const it = S.itemOf(id); return it ? `<span>${itemIcon(it)}${S.itemName(id)}${n > 1 ? ' ×' + n : ''}</span>` : ''; }).join('')
+    + (e.xp ? `<span><b>${evtPct(e.xp)}</b> de XP</span>` : '') + (e.coins ? `<span><b>${evtPct(e.coins)}</b> de moedas</span>` : '');
+  $('evtnote').textContent = e.got ? 'Os presentes já estão no seu Baú.' : (e.gifts || []).length ? 'Você já recebeu os presentes deste evento.' : '';
+  $('evtgo').textContent = evtQ.length ? 'Próximo' : 'Jogar'; $('evtgo').focus();
+}
+$('evtgo').addEventListener('click', () => { $('evtgo').blur(); nextEvent(); });
 let shopFor = null;                                        // tipo do totem cuja loja está aberta
 let buyAsk = null;                                         // confirmação de compra aberta: { i, totem, st: 'ask' | 'wait' }
 function openShop(o) {
@@ -3794,7 +4031,7 @@ function renderShop() {
   $('shcoins').textContent = '🪙 ' + have;
   const mine = S.ownTotem(shopFor, me && me.species);
   $('shlist').innerHTML = S.SHOP.map((offer, i) => { const [id, n] = offer, it = S.ITEMS[id], cost = S.shopCost(offer, shopFor, me && me.species);
-    const own = (my.items || {})[id] | 0, tip = `${it.cap ? CAP_TEXT + (mine ? `. Este totem é do tipo da sua criatura: ${S.CAP_PRICE.own} moeda cada` : `. Aqui sai por ${S.CAP_PRICE.other} moedas cada; no totem do tipo da sua criatura, ${S.CAP_PRICE.own}`) : potText(it)}. Você tem ${own}.` + (it.pot && it.pot.buff ? `<em>${dropText(it)}.</em>` : '');
+    const own = (my.items || {})[id] | 0, tip = `${it.cap ? CAP_TEXT + (mine ? `. Este totem é do tipo da sua criatura: ${S.CAP_PRICE.own} moeda cada` : `. Aqui sai por ${S.CAP_PRICE.other} moedas cada; no totem do tipo da sua criatura, ${S.CAP_PRICE.own}`) : potText(it)}. Você tem ${own}.` + (it.pot && it.pot.drop ? `<em>${dropText(it)}.</em>` : '');
     return `<div class="shrow${shopTip === i ? ' tip' : ''}" data-i="${i}" style="--rc:${RAR_COL[it.rar]}"><span class="ic">${itemIcon(it)}</span><b>${it.name}</b><small>${n} ${it.cap ? 'unidades' : n === 1 ? 'clique' : 'cliques'}</small><button data-i="${i}"${have < cost ? ' disabled title="Moedas insuficientes"' : ''}>🪙 ${cost}</button><p>${tip}</p></div>`; }).join('');
   shopTipSync();
 }
@@ -4242,7 +4479,7 @@ rfEl.addEventListener('pointerdown', e => { if (e.target === rfEl) closeRefine(f
 // Arrastar: o item sai do slot do Baú como um ícone que segue o ponteiro (mouse ou dedo) e é solto sobre a janela de Joias ou sobre um totem.
 let drag = null, dragDone = false;
 const playerNear = () => { for (const e of ents.values()) if (e.kind === 'player' && e !== me && !e.dead && Math.hypot(e.x - state.x, e.z - state.z) < 30) return true; return false; };
-$('baugrid').addEventListener('pointerdown', e => { const id = slotId(e); if (!id || e.button) return; drag = { id, x: e.clientX, y: e.clientY, pid: e.pointerId, ghost: null, from: e.target.closest('.slot') }; });
+$('baugrid').addEventListener('pointerdown', e => { const id = slotId(e); if (!id || e.button || e.target.closest('.slot').dataset.ghost) return; drag = { id, x: e.clientX, y: e.clientY, pid: e.pointerId, ghost: null, from: e.target.closest('.slot') }; });
 addEventListener('pointermove', e => {
   if (!drag || e.pointerId !== drag.pid) return;
   if (!drag.ghost) {
@@ -4405,6 +4642,7 @@ const keys = new Set();
 addEventListener('keydown', e => {
   if (!joined) return;
   if (e.target.tagName === 'INPUT' && e.target.closest('#trade, #mkt')) { if (e.code === 'Escape' || e.code === 'Enter') e.target.blur(); return; }      // digitando um valor na negociação
+  if (evtOpen) { if (e.code === 'Escape' || e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); nextEvent(); } return; }      // tela do evento: só fechar
   if ($('onb').classList.contains('show')) { if (e.code === 'Escape') endOnb(); else if (e.code === 'Enter' || e.code === 'Space') $('onbNext').click(); return; }
   if (QS.doneOpen) { if (e.code === 'Escape' || e.code === 'Enter' || e.code === 'Space') { e.preventDefault(); closeQuestDone(); } return; }      // prêmio na tela: só fechar
   if (QS.open) { if (e.code === 'Escape' || (e.code === 'KeyN' && !e.repeat)) closeQuest(); return; }      // carta aberta: o jogo não recebe teclas
@@ -4422,7 +4660,7 @@ addEventListener('keydown', e => {
   if (e.code === 'KeyG' && !e.repeat) openGems(!gemsOpen);
   if (e.code === 'KeyL' && !e.repeat) { if (stallV) closeStall(); else if (stallNear) sendMsg({ t: 'stview', owner: stallNear.s.owner }); }
   if (e.code === 'KeyN' && !e.repeat) questKey();
-  if (/^(Digit|Numpad)[5-8]$/.test(e.code) && !e.repeat) usePot(+e.code.slice(-1) - 5);      // slots de uso: poções
+  if (/^(Digit|Numpad)[5-8]$/.test(e.code) && !e.repeat) slotUse(+e.code.slice(-1) - 5);      // slots de uso: poções
   if (e.code === 'KeyT' && !e.repeat && (totemNearNow || shopFor)) openShop(shopFor ? null : totemNearNow);
   if (e.code === 'KeyI' && !e.repeat) openBau(!bauOpen);                 // o Baú é uma janela: o jogo continua com ela aberta
   if (e.code === 'Escape') { if (mk.card) { mk.card = null; renderCard(); } else if (mk.open) openMkt(false); else if (shopFor) openShop(null); else if (bauOpen) openBau(false); else if (gemsOpen) openGems(false); else if (aiming || dexOpen) { setAim(false); openDex(false); } else openMenu(); }
