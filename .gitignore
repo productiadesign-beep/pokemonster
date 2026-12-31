@@ -9,3 +9,6 @@ pokeapi_cache.json
 assets/imported/
 # planilhas e caches de trabalho
 *.xlsx
+
+# pastas de trabalho do Claude Code (worktrees de outras branches)
+.claude/

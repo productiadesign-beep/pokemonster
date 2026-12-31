@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guardião do Bosque — visualizador</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0d1422; color: #dce8ff; font: 14px/1.4 system-ui, sans-serif; overflow: hidden; }
+  canvas { display: block; }
+  #ui { position: fixed; left: 12px; top: 12px; width: 220px; max-height: calc(100% - 24px); overflow: auto; background: rgba(13, 20, 34, .82); border: 1px solid #2a3b5e; border-radius: 10px; padding: 10px; }
+  h1 { font-size: 15px; margin: 0 0 2px; } p { margin: 0 0 8px; color: #8fa6cf; font-size: 12px; }
+  button { display: block; width: 100%; margin: 3px 0; padding: 6px 8px; text-align: left; background: #17233b; color: inherit; border: 1px solid #2a3b5e; border-radius: 6px; cursor: pointer; font: inherit; }
+  button:hover { background: #1f3052; } button.on { background: #1f6fe0; border-color: #58cdfb; }
+  .row { display: flex; gap: 4px; } .row button { text-align: center; }
+  #info { position: fixed; right: 12px; bottom: 10px; color: #8fa6cf; font-size: 12px; text-align: right; }
+</style>
+<script type="importmap">{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js", "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/" } }</script>
+</head>
+<body>
+<div id="ui">
+  <h1>Guardião do Bosque</h1>
+  <p>Dragão de Água · Lendário</p>
+  <div class="row"><button id="bWire">Malha</button><button id="bBones">Ossos</button><button id="bSpin">Girar</button></div>
+  <div class="row"><button data-cam="front">Frente</button><button data-cam="side">Lado</button><button data-cam="back">Trás</button><button data-cam="top">Cima</button></div>
+  <div id="clips"></div>
+</div>
+<div id="info"></div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+
+const Q = new URLSearchParams(location.search);
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio)); renderer.setSize(innerWidth, innerHeight); renderer.shadowMap.enabled = true;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x0d1422); scene.fog = new THREE.Fog(0x0d1422, 40, 110);
+const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.1, 300);
+const controls = new OrbitControls(camera, renderer.domElement); controls.target.set(0, 2.6, -0.3); controls.enableDamping = true;
+// luz parecida com a do jogo: hemisférica + sol, sem mapa de ambiente
+scene.add(new THREE.HemisphereLight(0xcfe6ff, 0x3a4a3a, 1.25));
+const sun = new THREE.DirectionalLight(0xffffff, 2.2); sun.position.set(9, 18, 12); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16, near: 1, far: 60 }); scene.add(sun);
+const rim = new THREE.DirectionalLight(0x58cdfb, 0.9); rim.position.set(-10, 6, -12); scene.add(rim);
+const ground = new THREE.Mesh(new THREE.CircleGeometry(40, 64), new THREE.MeshStandardMaterial({ color: 0x2c3d33, roughness: 1 }));
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+const grid = new THREE.GridHelper(40, 40, 0x3d5a80, 0x24364f); grid.position.y = 0.01; scene.add(grid);
+
+const CAMS = { front: [0, 3.2, 15], side: [16, 3.2, -0.3], back: [0, 4.5, -17], top: [0.01, 22, -0.3], hero: [9.5, 4.8, 11], head: [2.8, 4.6, 7.4] };
+const setCam = k => { camera.position.set(...CAMS[k]); if (k === 'head') controls.target.set(0, 4.2, 3.6); else controls.target.set(0, 2.6, -0.3); controls.update(); };
+setCam(Q.get('cam') || 'hero');
+
+const gltf = await new GLTFLoader().loadAsync('guardiao-bosque.glb?v=' + Date.now());
+const model = gltf.scene; scene.add(model);
+let tris = 0; const mats = new Set();
+model.traverse(o => { if (o.isMesh) { o.castShadow = true; o.frustumCulled = false; tris += o.geometry.index.count / 3; mats.add(o.material); } });
+const skel = new THREE.SkeletonHelper(model); skel.visible = false; scene.add(skel);
+const mixer = new THREE.AnimationMixer(model), actions = {}; let current = null, paused = false, spin = false;
+const ONCE = new Set(['Takeoff', 'Land', 'Roar', 'Bite_Attack', 'Tail_Whip', 'Water_Torrent', 'Whirlpool', 'Water_Wall', 'Heavy_Attack_Recover', 'Stagger', 'Defeat']);
+const box = document.getElementById('clips');
+for (const clip of gltf.animations) {
+  const a = actions[clip.name] = mixer.clipAction(clip);
+  if (ONCE.has(clip.name)) { a.setLoop(THREE.LoopOnce, 1); a.clampWhenFinished = true; }
+  const b = document.createElement('button'); b.textContent = clip.name.replace(/_/g, ' '); b.dataset.clip = clip.name; b.onclick = () => play(clip.name); box.appendChild(b);
+}
+function play(name) {
+  const next = actions[name]; if (!next) return;
+  next.reset().play(); if (current && current !== next) current.crossFadeTo(next, 0.25, false); current = next;
+  for (const b of box.children) b.classList.toggle('on', b.dataset.clip === name);
+}
+// depois de uma ação única, volta ao parado (a derrota fica no chão)
+mixer.addEventListener('finished', e => { const n = e.action.getClip().name; if (n === 'Defeat') return; play(n === 'Takeoff' ? 'Fly' : 'Idle_Breathing'); });
+play(Q.get('clip') || 'Idle_Breathing');
+if (Q.has('t')) { paused = true; mixer.setTime(0); current.time = Number(Q.get('t')); mixer.update(0); }
+const tog = (id, fn) => document.getElementById(id).onclick = e => e.currentTarget.classList.toggle('on', fn());
+tog('bWire', () => { let on; for (const m of mats) on = m.wireframe = !m.wireframe; return on; });
+tog('bBones', () => skel.visible = !skel.visible);
+tog('bSpin', () => spin = !spin);
+for (const b of document.querySelectorAll('[data-cam]')) b.onclick = () => setCam(b.dataset.cam);
+if (Q.has('ui')) document.getElementById('ui').style.display = 'none';
+if (Q.has('xray')) { for (const m of mats) { m.transparent = true; m.opacity = 0.35; m.depthWrite = false; } skel.visible = true; skel.material.depthTest = false; }
+if (Q.has('wire')) document.getElementById('bWire').click();
+if (Q.has('bones')) document.getElementById('bBones').click();
+document.getElementById('info').textContent = `${gltf.animations.length} clipes · ${model.getObjectByProperty('isSkinnedMesh', true).skeleton.bones.length} ossos · ${Math.round(tris).toLocaleString('pt-BR')} triângulos`;
+addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+const clock = new THREE.Clock();
+renderer.setAnimationLoop(() => { const dt = Math.min(0.05, clock.getDelta()); if (!paused) mixer.update(dt); if (spin) model.rotation.y += dt * 0.5; controls.update(); renderer.render(scene, camera); });
+window.viewer = { play, setCam, mixer, model, actions, pause: v => paused = v, seek: (name, t) => { paused = true; play(name); current.time = t; mixer.update(0); } };
+document.title = 'Guardião do Bosque — pronto';
+</script>
+</body>
+</html>
