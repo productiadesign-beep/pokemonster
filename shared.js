@@ -598,7 +598,8 @@
     'pocao-energia':         { name: 'Poção de Energia', shape: 'vial', stat: 'energy', pct: 0.25, rar: 'common', val: 1, col: 0x3f8fe8 },
     'pocao-energia-maior':   { name: 'Poção de Energia Maior', shape: 'bottle', stat: 'energy', pct: 0.5, rar: 'uncommon', val: 2, col: 0x3f8fe8 },
     'pocao-energia-suprema': { name: 'Poção de Energia Suprema', shape: 'jar', stat: 'energy', pct: 1, rar: 'rare', val: 4, col: 0x3f8fe8 },
-    // Poções temporárias: não enchem barra nenhuma. Cada clique liga o efeito por `mins` minutos de jogo (clicar de novo soma tempo, até BUFF_MAX).
+    // Poções temporárias: não enchem barra nenhuma. O primeiro clique gasta 1 e liga o efeito por `mins` minutos de jogo; daí em diante o clique
+    // só desliga e religa (buffClick): desligada, ou fora dos slots da barra, o tempo para de correr e fica guardado.
     // `from` é o tipo dos selvagens que as deixam cair (BUFF_DROP); os totens também vendem, bem mais caro que as outras.
     'pocao-trovao':          { name: 'Poção do Trovão', shape: 'bottle', stat: 'buff', buff: 'atk', pct: 0.5, mins: 30, from: 'Elétrico', rar: 'epic', val: 300, col: 0xf5c518 },
     'pocao-ventos':          { name: 'Poção dos Ventos', shape: 'bottle', stat: 'buff', buff: 'speed', pct: 0.5, mins: 30, from: 'Voador', rar: 'epic', val: 300, col: 0x9be8d8 },
@@ -634,6 +635,9 @@
   const POT_DROP = { chance: lv => lv <= 15 ? 0.35 : lv <= 20 ? 0.22 : 0.12, sizes: [[6, 60], [10, 30], [18, 10]] };
   const BAR_SLOTS = 4, POT_COOLDOWN = 800;             // slots de uso na barra (teclas 5 a 8) · intervalo mínimo entre dois cliques de poção (ms)
   // Poções temporárias: caem de selvagens do tipo certo (Trovão: Elétrico · Ventos: Voador). É raro; lendários sempre deixam 2.
+  // Um clique numa poção temporária, dado o tempo ligado que resta (left) e o tempo guardado em pausa (off), em ms:
+  // ligada -> pausa (guarda o que resta); em pausa -> religa; sem tempo nenhum -> gasta 1 e liga por addMs.
+  const buffClick = (left, off, addMs) => left > 0 ? { left: 0, off: left, spend: false, tog: 'off' } : off > 0 ? { left: off, off: 0, spend: false, tog: 'on' } : { left: addMs, off: 0, spend: true, tog: 'new' };
   const BUFF_MAX = 120 * 60e3, BUFF_DROP = 0.06;      // tempo máximo acumulado de um efeito (ms) · chance por abate
   function buffRoll(spId, legend, r = Math.random) {
     const sp = SPECIES[spId], types = sp ? sp.types || [sp.type] : [], out = [];
@@ -784,7 +788,7 @@
   const totemNear = (x, y, z) => TOTEMS().find(t => Math.hypot(t.x - x, t.z - z) <= TOTEM_RANGE && Math.abs(t.y - y) <= 8) || null;
   const totemTakes = (t, key) => { const it = itemOf(key); return !!it && !it.pot && !it.tool && (!it.type || it.type === t.type); };
 
-  const F = { SEA, seaDist, inSea, BEACON, beaconOn, POTIONS, CAP_ITEM, CAP_START, CAP_DROP, crystalRoll, SHOP, CAP_PRICE, ownTotem, shopCost, POT_DROP, BAR_SLOTS, POT_COOLDOWN, potionRoll, BUFF_MAX, BUFF_DROP, buffRoll, isPotion, GEM_MAX_LV, LV_BONUS, refineCost, keyOf, parseKey, isItem, itemOf, itemName, itemBonus, itemVal, TOTEMS, TOTEM_RANGE, totemNear, totemTakes, ITEMS, TYPE_ITEMS, RARITIES, ITEM_MAX, LOOT, lootRoll, STATS, GEM_SLOTS, GEM_PLACES, GEM_PLACE_NAMES, GEM_SET, gemKind, gemFits, gemPlace, canUse, cleanGems, gemBonus, WORLD, LIMIT, SPAWN, MAX_LIVES, ARENAS, BATTLE, OPEN, limitOf, biomeW, biomeAt, setArena, waterY, heightA, groundYA, arenaMult, flora, floraChunk, CHUNK, FOOD, FRUIT_TREES, lerp, smooth, height, groundY,
+  const F = { SEA, seaDist, inSea, BEACON, beaconOn, POTIONS, CAP_ITEM, CAP_START, CAP_DROP, crystalRoll, SHOP, CAP_PRICE, ownTotem, shopCost, POT_DROP, BAR_SLOTS, POT_COOLDOWN, potionRoll, BUFF_MAX, BUFF_DROP, buffClick, buffRoll, isPotion, GEM_MAX_LV, LV_BONUS, refineCost, keyOf, parseKey, isItem, itemOf, itemName, itemBonus, itemVal, TOTEMS, TOTEM_RANGE, totemNear, totemTakes, ITEMS, TYPE_ITEMS, RARITIES, ITEM_MAX, LOOT, lootRoll, STATS, GEM_SLOTS, GEM_PLACES, GEM_PLACE_NAMES, GEM_SET, gemKind, gemFits, gemPlace, canUse, cleanGems, gemBonus, WORLD, LIMIT, SPAWN, MAX_LIVES, ARENAS, BATTLE, OPEN, limitOf, biomeW, biomeAt, setArena, waterY, heightA, groundYA, arenaMult, flora, floraChunk, CHUNK, FOOD, FRUIT_TREES, lerp, smooth, height, groundY,
               BASIC, battleBonus, battlePerks, SPECIES, STARTERS, FIRST, LIBRARY, RECORDS, PENDING, register, HABITATS, RARITY, LAIR, lairOf, LEGENDS, ZONES, RELIEFS, reliefAt, homesOf, heightOfSize, envOf, zoneFit, typeMultSp, fbm, habitatOf, swims, flies, ceilOf, mediumAt, needsAir, airUse, AIR, sheetAt, lastSheet: () => lastSheet, ashBand, VOLCANO, volcanoNear, RIVER, LAKES, CAVE, CAVE_BIOMES, caveFloor, caveHead, caveBiome, caveSpace, caveMouth, MOUTH_CELL, AQ_DEPTH, findWater, SLOTS, MOVES, typeMult, maxHp, xpNeed, resolve, CATCH, catchChance, rootOf, minLevel };
   root.FERALIS = F;
   if (typeof module !== 'undefined' && module.exports) module.exports = F;

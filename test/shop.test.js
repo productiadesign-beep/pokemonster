@@ -43,3 +43,13 @@ test('cada poção tem um frasco: tubo de ensaio, garrafa ou jarro, conforme a f
     if (!p.buff) assert.equal(p.shape, { 0.25: 'vial', 0.5: 'bottle', 1: 'jar' }[p.pct], id);
   }
 });
+
+test('poção temporária: o clique liga, pausa e religa, e só gasta quando não há tempo nenhum', () => {
+  const add = 30 * 60e3;
+  assert.deepEqual(S.buffClick(0, 0, add), { left: add, off: 0, spend: true, tog: 'new' });
+  assert.deepEqual(S.buffClick(12 * 60e3, 0, add), { left: 0, off: 12 * 60e3, spend: false, tog: 'off' });
+  assert.deepEqual(S.buffClick(0, 12 * 60e3, add), { left: 12 * 60e3, off: 0, spend: false, tog: 'on' });
+  // ligar, pausar e religar não cria nem perde tempo
+  let st = S.buffClick(0, 0, add); st = S.buffClick(st.left - 5 * 60e3, st.off, add); st = S.buffClick(st.left, st.off, add);
+  assert.equal(st.left, 25 * 60e3); assert.equal(st.spend, false);
+});

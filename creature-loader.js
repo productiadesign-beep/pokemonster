@@ -349,6 +349,7 @@ export function createCreatureLoader({ THREE, GLTFLoader, SkeletonUtils, records
   function withMotion(inst, rig, h, auto) {
     const qa = new THREE.Quaternion(); let gait = 0, atk = 0, flap = 0, pose = 0, wingT = Math.random() * 6, stepT = 0, slT = Math.random() * 6, slA = 0;
     const nWings = auto ? auto.list.filter(e => e.kind === 'wing').length : 0, fu = inst.flapU, wu = inst.waveU;
+    const qi = new THREE.Quaternion(), qd = new THREE.Quaternion(), qp = new THREE.Quaternion(), va = new THREE.Vector3(), vb = new THREE.Vector3(), vt = new THREE.Vector3();
     const turn = (b, axis, ang) => { if (ang) b.bone.quaternion.premultiply(qa.setFromAxisAngle(axis, ang)); };
     function bones(dt, t, loco, th, once, q) {                // th = fase da passada; q = progresso 0..1 da ação única
       const target = p.fly ? 0 : loco === 'run' ? 0.85 : loco === 'walk' ? 0.5 : 0;   // voando: pernas e braços parados
@@ -357,8 +358,10 @@ export function createCreatureLoader({ THREE, GLTFLoader, SkeletonUtils, records
       const breathe = Math.sin(t * 2.2), fly = inst.fly || p.float ? 1 : 0;
       // postura de voo: o corpo se estica — pernas juntas e para trás, braços recolhidos, cabeça erguida olhando à frente e cauda
       // estendida. Quanto maior e mais pesado o voador (p.big) e quanto mais rápido (p.stretch), mais esticado.
+      // Devagar, cabeça e cauda só acompanham em parte a inclinação do corpo; em velocidade a cabeça aponta para a frente, na linha
+      // do voo, e a cauda fica esticada para trás, tensa: alinhada, mais reta e quase sem balançar.
       pose += ((p.fly ? 1 : 0) - pose) * (1 - Math.exp(-dt * 5));
-      const big = p.big || 0, pb = pose * (0.3 + 0.7 * big), st = p.stretch || 0, lean = pose * (p.lean || 0);
+      const big = p.big || 0, pb = pose * (0.3 + 0.7 * big), st = p.stretch || 0, lean = pose * (p.lean || 0), taut = pose * st;
       for (const b of auto.list) {
         b.bone.quaternion.copy(b.rest);
         const sw = Math.sin(th + b.phase * Math.PI) * gait;
@@ -366,7 +369,11 @@ export function createCreatureLoader({ THREE, GLTFLoader, SkeletonUtils, records
         else if (b.kind === 'arm') {
           if (b.relax) { turn(b, b.F, b.relax + b.side * breathe * 0.03); turn(b, b.L, sw * 0.7 - atk * 1.2 + pb * (0.3 + 0.25 * st)); }
           else turn(b, b.L, sw);                                 // "braço" apontando para baixo = perna dianteira
-        } else if (b.kind === 'tail') { turn(b, b.U, Math.sin(t * (2.5 + gait * 6) - b.depth * 0.7) * (0.12 + gait * 0.12)); if (lean && b.depth < 5) turn(b, b.L, -lean * 0.11); }
+        } else if (b.kind === 'tail') {
+          if (taut && b.depth) b.bone.quaternion.slerp(qi, 0.45 * taut);      // tensa: os ossos se alinham ao anterior
+          turn(b, b.U, Math.sin(t * (2.5 + gait * 6) - b.depth * 0.7) * (0.12 + gait * 0.12) * (1 - 0.85 * taut));
+          if (lean && b.depth < 5) turn(b, b.L, -lean * 0.11);
+        }
         else if (b.kind === 'wing') {                            // no ar bate forte; no chão a asa-braço fecha e as demais só respiram
           flap += ((fly ? 1 : 0) - flap) * (1 - Math.exp(-dt * 6)) / Math.max(1, nWings);
           // no chão as asas ficam paradas e recolhidas: caem junto ao corpo e varrem para trás (a asa-braço das aves usa o próprio descanso)
@@ -376,7 +383,39 @@ export function createCreatureLoader({ THREE, GLTFLoader, SkeletonUtils, records
         }
         else if (b.kind === 'feeler') turn(b, b.F, (b.side || 1) * Math.sin(t * (p.float ? 5 : 1.7) + b.phase) * (p.float ? 0.22 : 0.05));   // nadadeiras, orelhas, antenas
         else if (b.kind === 'snake') turn(b, b.ax, Math.sin(slT + b.ord * 0.62) * (0.035 + 0.12 * slA));      // onda que corre da cabeça para a cauda
-        else if (b.kind === 'head') turn(b, b.L, breathe * 0.04 + atk * 0.3 - lean * 0.55);
+        else if (b.kind === 'head') turn(b, b.L, breathe * 0.04 * (1 - taut) + atk * 0.3 - lean * (0.55 + 0.45 * st));
+      }
+    }
+    // Postura de voo em velocidade, para qualquer esqueleto (com ou sem clipes próprios), feita no espaço do mundo depois da animação:
+    // a cauda gira na base até a reta que vai dela à ponta apontar para trás, na linha do voo (um pouco acima do horizonte); e, nos
+    // modelos animados por clipe (nos outros quem cuida é bones()), o pescoço desfaz a inclinação do corpo para o focinho apontar à frente.
+    // Tudo proporcional à velocidade (p.stretch): devagar ou parado no ar, nada muda.
+    let fp = 0, aim = null; const ax = new THREE.Vector3();
+    function flightAim(dt) {
+      fp += ((p.fly ? 1 : 0) - fp) * (1 - Math.exp(-dt * 5));
+      const st = fp * (p.stretch || 0), par = inst.root.parent;
+      if (st < 0.02 || !par) return;
+      if (!aim) {
+        aim = { tails: [], neck: [] };
+        inst.root.traverse(o => {
+          if (!o.isBone) return; const k = kindOf(o);
+          if (k === 'tail' && kindOf(o.parent) !== 'tail') { let t = o; for (let c; (c = t.children.find(q => q.isBone && kindOf(q) === 'tail')); ) t = c; if (t !== o) aim.tails.push([o, t]); }
+          else if (k === 'head' && !auto && aim.neck.length < 5 && !/sub/i.test(o.name) && (aim.neck.length ? aim.neck[aim.neck.length - 1] === o.parent : kindOf(o.parent) !== 'head')) aim.neck.push(o);
+        });
+      }
+      const lean = p.lean || 0;
+      if (aim.neck.length && lean) {
+        ax.set(1, 0, 0).applyQuaternion(par.getWorldQuaternion(qp));
+        for (const b of aim.neck) { qd.setFromAxisAngle(ax, -lean * st * 0.95 / aim.neck.length); b.parent.getWorldQuaternion(qp); b.quaternion.premultiply(qp).premultiply(qd).premultiply(qp.invert()); }
+      }
+      for (const [root, tip] of aim.tails) {
+        root.updateWorldMatrix(true, true);
+        va.setFromMatrixPosition(root.matrixWorld); vb.setFromMatrixPosition(tip.matrixWorld).sub(va);
+        if (vb.lengthSq() < 1e-10) continue;
+        vt.set(0, 0.1, -1).normalize().applyQuaternion(par.getWorldQuaternion(qp));
+        qd.copy(qi).slerp(qa.setFromUnitVectors(vb.normalize(), vt), st);
+        root.parent.getWorldQuaternion(qp);
+        root.quaternion.premultiply(qp).premultiply(qd).premultiply(qp.invert());
       }
     }
     const p = inst.proc = { loco: 'idle', once: null, t: 0, ph: Math.random() * 6.28, clock: 0, float: false, fly: false, big: 0, stretch: 0, lean: 0 };   // float: nadando ou voando; fly: voando (o jogo informa)
@@ -410,6 +449,7 @@ export function createCreatureLoader({ THREE, GLTFLoader, SkeletonUtils, records
       else if (p.once === 'jump') { g.sy = 1.12; g.sxz = 0.94; if (p.t > 0.5) p.once = null; }
       if (fu) { fu.uFlapT.value += dt * (9 - 4 * (p.big || 0)); fu.uFlapA.value += ((p.float ? 0.5 : 0) - fu.uFlapA.value) * (1 - Math.exp(-dt * 6)); }
       if (auto) bones(dt, t, loco, stepT, p.once, Math.min(1, p.t / 0.42));
+      flightAim(dt);
       for (const key in cur) cur[key] += (g[key] - cur[key]) * k;
       rig.position.set(cur.x, cur.y, cur.z); rig.rotation.set(cur.rx, 0, cur.rz); rig.scale.set(cur.sxz, cur.sy, cur.sxz);
     };

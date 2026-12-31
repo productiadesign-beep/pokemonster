@@ -471,7 +471,7 @@ function persist(p) {
   // lugar onde o jogador está no Mundo Aberto: ao voltar ao jogo ele reaparece ali (derrotado, volta ao acampamento)
   if (p.arena === OPEN && !p.dead && num(p.x) && num(p.z)) p.openPos = { x: r1(p.x), z: r1(p.z), y: r1(p.y || 0), f: r2(p.f || 0) };
   else if (p.arena === OPEN && p.dead) p.openPos = null;
-  saved[p.name] = { base: p.base, mons: p.mons, dex: p.dex, arena: battleOf(p), lives: p.lives, titles: p.titles || 0, coins: p.coins | 0, items: p.items || {}, cap0: 1, sale: p.sale ? { ...p.sale, sid: undefined } : undefined, saleAt: p.saleAt || undefined, bar: p.bar && p.bar.some(Boolean) ? p.bar : undefined, buffs: (b => Object.keys(b).length ? b : undefined)(buffsLeft(p)), heat: p.heat && Object.keys(p.heat).length ? p.heat : undefined, st: p.st, avatar: p.avatar, created: p.created, pos: p.openPos || null, uid: p.uid || undefined, q: Q.save(p), stall: stalls.get(p.name) || undefined, kit: p.kit || undefined }; save();
+  saved[p.name] = { base: p.base, mons: p.mons, dex: p.dex, arena: battleOf(p), lives: p.lives, titles: p.titles || 0, coins: p.coins | 0, items: p.items || {}, cap0: 1, sale: p.sale ? { ...p.sale, sid: undefined } : undefined, saleAt: p.saleAt || undefined, bar: p.bar && p.bar.some(Boolean) ? p.bar : undefined, buffs: (b => Object.keys(b).length ? b : undefined)(buffsLeft(p)), buffsOff: p.buffsOff && Object.keys(p.buffsOff).length ? p.buffsOff : undefined, heat: p.heat && Object.keys(p.heat).length ? p.heat : undefined, st: p.st, avatar: p.avatar, created: p.created, pos: p.openPos || null, uid: p.uid || undefined, q: Q.save(p), stall: stalls.get(p.name) || undefined, kit: p.kit || undefined }; save();
 }
 function markDex(p, sp, st) {
   if ((p.dex[sp] || 0) >= st) return;
@@ -780,20 +780,32 @@ function setBar(p, m) {                                    // põe uma poção n
   const i = m.slot, id = m.id == null ? null : String(m.id);
   if (!Number.isInteger(i) || i < 0 || i >= S.BAR_SLOTS || (id && !S.isPotion(id))) return;
   if (id) for (let k = 0; k < S.BAR_SLOTS; k++) if (p.bar[k] === id) p.bar[k] = null;      // cada poção em um slot só
-  p.bar[i] = id; persist(p);
-  send(p.ws, { t: 'bar', bar: p.bar });
+  const had = barBuffs(p.bar);
+  p.bar[i] = id;
+  const has = barBuffs(p.bar), paused = [...had].filter(k => !has.has(k) && pauseBuff(p, k));      // a poção temporária saiu da barra: o tempo dela para
+  persist(p);
+  send(p.ws, { t: 'bar', bar: p.bar, buffs: buffsLeft(p), buffsOff: p.buffsOff, paused });
 }
 // p.buffs = { atk, speed }: até quando (now()) vale cada efeito temporário. Na conta fica o tempo que resta, então só o tempo de jogo conta.
 const loadBuffs = b => { const o = {}, t = now(); for (const k of ['atk', 'speed']) { const ms = b && +b[k]; if (ms > 1000) o[k] = t + Math.min(S.BUFF_MAX, ms); } return o; };
 const buffsLeft = p => { const o = {}, t = now(); for (const k in p.buffs || {}) if (p.buffs[k] > t) o[k] = p.buffs[k] - t; return o; };
 const buffOn = (p, k) => !!p.buffs && p.buffs[k] > now();
+// p.buffsOff = { atk, speed }: tempo (ms) guardado de um efeito em pausa. Pausa-se com um clique na poção ou tirando-a dos slots da barra.
+const loadBuffsOff = (b, on) => { const o = {}; for (const k of ['atk', 'speed']) { const ms = b && +b[k]; if (ms > 1000 && !(on && on[k])) o[k] = Math.min(S.BUFF_MAX, ms); } return o; };
+function pauseBuff(p, k, t = now()) { const left = (p.buffs[k] || 0) - t; delete p.buffs[k]; if (left > 1000) { p.buffsOff[k] = left; return true; } return false; }
+const barBuffs = bar => new Set(bar.filter(Boolean).map(id => S.ITEMS[id].pot.buff).filter(Boolean));
 function usePotion(p, m) {                                 // um clique de poção
   const id = String(m.id), it = S.isPotion(id) ? S.ITEMS[id] : null, t = now();
-  if (!it || p.dead || !(p.items[id] > 0) || t - (p.lastPot || 0) < S.POT_COOLDOWN) return;
-  if (it.pot.buff) {                                        // temporária: liga (ou estende) o efeito
-    const k = it.pot.buff, left = Math.max(0, (p.buffs[k] || 0) - t), add = it.pot.mins * 60e3;
-    if (left + add > S.BUFF_MAX) return send(p.ws, { t: 'note', text: `${it.name}: o efeito já está acumulado em ${Math.round(left / 60e3)} min (o máximo é ${S.BUFF_MAX / 60e3}).` });
-    p.buffs[k] = t + left + add;
+  if (!it || p.dead || t - (p.lastPot || 0) < S.POT_COOLDOWN) return;
+  let tog;
+  if (it.pot.buff) {                                        // temporária: o clique liga, pausa e religa; só gasta 1 quando não há tempo nenhum
+    const k = it.pot.buff, c = S.buffClick(Math.max(0, (p.buffs[k] || 0) - t), p.buffsOff[k] || 0, it.pot.mins * 60e3);
+    if (c.spend && !(p.items[id] > 0)) return;
+    tog = c.tog;
+    if (c.left > 0) p.buffs[k] = t + c.left; else delete p.buffs[k];
+    if (c.off > 0) p.buffsOff[k] = c.off; else delete p.buffsOff[k];
+    if (!c.spend) { p.lastPot = t; persist(p); return send(p.ws, { t: 'used', id, stat: it.pot.stat, buff: k, tog, items: p.items, buffs: buffsLeft(p), buffsOff: p.buffsOff }); }
+  } else if (!(p.items[id] > 0)) { return;
   } else if (it.pot.stat === 'hp') {
     if (p.hp >= p.maxHp) return send(p.ws, { t: 'note', text: 'A vida já está cheia.' });
     p.hp = Math.min(p.maxHp, p.hp + Math.ceil(p.maxHp * it.pot.pct));
@@ -804,7 +816,7 @@ function usePotion(p, m) {                                 // um clique de poç�
   p.lastPot = t;
   if (--p.items[id] <= 0) delete p.items[id];
   persist(p);
-  send(p.ws, { t: 'used', id, stat: it.pot.stat, buff: it.pot.buff, items: p.items, buffs: buffsLeft(p) });
+  send(p.ws, { t: 'used', id, stat: it.pot.stat, buff: it.pot.buff, tog, items: p.items, buffs: buffsLeft(p), buffsOff: p.buffsOff });
   if (it.pot.stat === 'hp') broadcastA(p.arena, statsMsg(p));
 }
 
@@ -1509,7 +1521,7 @@ wss.on('connection', ws => {
             x: S.SPAWN.x + rnd(-2, 2), z: S.SPAWN.z + rnd(-2, 2), y: 0, f: Math.PI, def: false, dead: false, lastAtk: 0, safeUntil: now() + 4000, energy: 100, inRound: false, wantDef: false, air: S.AIR.max, titles: (old && old.titles) | 0,
             st: Object.assign(newStats(), old && old.st), avatar: old ? old.avatar | 0 : pendingAvatar, created: (old && old.created) || now() };
       p.bx = mon.bx | 0; p.uid = uid || (old && old.uid) || null; p.coins = Math.max(0, (old && old.coins) | 0); p.items = cleanItems(old && old.items); if (!old || !old.cap0) p.items[S.CAP_ITEM] = Math.min(S.ITEM_MAX, (p.items[S.CAP_ITEM] | 0) + S.CAP_START);      // os primeiros cristais de captura, uma vez por conta
-      p.heat = cleanHeat(old && old.heat); p.bar = cleanBar(old && old.bar); p.buffs = loadBuffs(old && old.buffs); p.q = Q.load(old && old.q); p.qNo = new Set();
+      p.heat = cleanHeat(old && old.heat); p.bar = cleanBar(old && old.bar); p.buffs = loadBuffs(old && old.buffs); p.buffsOff = loadBuffsOff(old && old.buffsOff, p.buffs); p.q = Q.load(old && old.q); p.qNo = new Set();
       // Bancada de Vendas: quem já passou do nível da missão que a entrega (3) antes de ela existir ganha a sua uma vez, ao entrar.
       p.kit = !!(old && old.kit); if (!p.kit && level > 3) { p.kit = true; if (!stalls.has(name)) p.items[STALL.item] = (p.items[STALL.item] | 0) + 1; }
       { const st = stalls.get(name); if (st && st.till > 0) { const got = st.till; st.till = 0; p.coins += got; setTimeout(() => send(ws, { t: 'note', text: `Sua lojinha vendeu enquanto você estava fora: +${got} moedas na carteira.` }), 3000); } }      // o caixa da loja entra na carteira
@@ -1520,7 +1532,7 @@ wss.on('connection', ws => {
       p.maxHp = hpMax(p); p.hp = p.maxHp;
       persist(p);
       players.set(p.id, p);
-      send(ws, { t: 'welcome', id: p.id, you: pubPlayer(p), xp: p.xp, need: S.xpNeed(level, p.base), mons: p.mons, base: p.base, dex: p.dex, arena, lives, coins: p.coins, items: p.items, bar: p.bar, buffs: buffsLeft(p), stalls: [...stalls.values()].map(pubStall), battle: battleArena, market: { sales: [...market.values()].map(pubSale), log: marketLog, wait: marketWait(p), fee: TRADE.fee },
+      send(ws, { t: 'welcome', id: p.id, you: pubPlayer(p), xp: p.xp, need: S.xpNeed(level, p.base), mons: p.mons, base: p.base, dex: p.dex, arena, lives, coins: p.coins, items: p.items, bar: p.bar, buffs: buffsLeft(p), buffsOff: p.buffsOff, stalls: [...stalls.values()].map(pubStall), battle: battleArena, market: { sales: [...market.values()].map(pubSale), log: marketLog, wait: marketWait(p), fee: TRADE.fee },
                  players: inArena(arena).map(pubPlayer), wilds: [...wilds[arena].values()].map(pubWild), foods: foodList(arena), ...openExtras(arena) });
       broadcastA(arena, { t: 'pjoin', p: pubPlayer(p) }, p);
       sendRound(p);
