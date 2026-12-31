@@ -187,7 +187,9 @@ function broadcastA(arena, msg, except) {                      // só para quem 
 }
 const inArena = a => [...players.values()].filter(p => p.arena === a);
 
-const pubPlayer = p => ({ id: p.id, name: p.name, sp: p.sp, x: p.x, z: p.z, y: p.y, f: p.f, hp: p.hp, maxHp: p.maxHp, level: p.level, dead: p.dead, bf: p.buffs ? buffsLeft(p) : undefined });      // bf: efeitos temporários ligados (os outros veem os círculos de runas)
+// cx = condições de combate que a criatura tem agora (S.FX, bits): quem está por perto vê os ícones e as partículas. Só vai quando há alguma.
+const cxOf = (e, key = 'cx') => { const m = S.fxMask(e.cond, now()); return m ? { [key]: m } : null; };
+const pubPlayer = p => ({ id: p.id, name: p.name, sp: p.sp, x: p.x, z: p.z, y: p.y, f: p.f, hp: p.hp, maxHp: p.maxHp, level: p.level, dead: p.dead, bf: p.buffs ? buffsLeft(p) : undefined, ...cxOf(p) });      // bf: efeitos temporários ligados (os outros veem os círculos de runas)
 // Selvagens agressivos: uma parte deles (FIERCE.share, sorteada a cada vez que o selvagem aparece) ataca sem ser provocada quem chega a menos de FIERCE.range.
 // Depois de desistir (o alvo fugiu, morreu ou o tempo acabou) fica FIERCE.calm ms sem atacar de novo. Em volta do acampamento do Mundo Aberto (FIERCE.camp) ninguém é atacado.
 // Insistência na perseguição, sorteada cada vez que o selvagem aparece (w.grit, pelo peso w de cada faixa). ms = por quanto tempo persegue depois da última provocação;
@@ -203,7 +205,7 @@ const GRIT = [
 const gritRoll = () => { let k = Math.random() * GRIT.reduce((a, g) => a + g.w, 0); for (let i = 0; i < GRIT.length; i++) if ((k -= GRIT[i].w) < 0) return i; return 1; };
 const provoke = (w, by, t = now()) => { w.aggro = by; w.aggroUntil = t + GRIT[w.grit ?? 1].ms; };
 const FIERCE = { share: 0.2, range: 11, calm: 8000, camp: 30 };
-const pubWild = w => ({ lg: w.legend ? 1 : 0, fz: w.fierce ? 1 : 0, id: w.id, sp: w.sp, x: w.x, z: w.z, y: r2(w.y), f: w.f, hp: w.hp, maxHp: w.maxHp, level: w.level, dead: w.dead, r: w.kind === 'rival' ? 1 : 0, name: w.name });
+const pubWild = w => ({ lg: w.legend ? 1 : 0, fz: w.fierce ? 1 : 0, id: w.id, sp: w.sp, x: w.x, z: w.z, y: r2(w.y), f: w.f, hp: w.hp, maxHp: w.maxHp, level: w.level, dead: w.dead, r: w.kind === 'rival' ? 1 : 0, name: w.name, ...cxOf(w) });
 const statsMsg = (p, extra) => ({ t: 'stats', id: p.id, sp: p.sp, level: p.level, xp: p.xp, need: S.xpNeed(p.level, p.sp), hp: p.hp, maxHp: p.maxHp, ...extra });
 
 // ---------- selvagens ----------
@@ -304,7 +306,7 @@ function waterSpot(w) {
 }
 function placeWild(w, caveFor) {
   const A = S.ARENAS[w.arena];
-  w.cave = false; w.wet = false;
+  w.cave = false; w.wet = false; S.fxClear(w);               // nasce de novo: sem condição nenhuma
   if (w.arena === OPEN && w.kind === 'wild') {                 // quem está no subterrâneo recebe selvagens de caverna
     const unders = caveFor ? [caveFor] : openPlayers().filter(isUnder);
     const crowded = q => { let n = 0; for (const o of wilds[OPEN].values()) if (o.cave && !o.dead && o !== w && Math.hypot(o.x - q.x, o.z - q.z) < 130) n++; return n >= 16; };
@@ -610,7 +612,7 @@ function moveToArena(p, to, reason, at) {
   if (from === OPEN && to !== OPEN && !p.dead && num(p.x) && num(p.z)) p.openPos = { x: r1(p.x), z: r1(p.z), y: r1(p.y || 0), f: r2(p.f || 0) };
   if (to !== from) broadcastA(from, { t: 'pleave', id: p.id }, p);
   const wasDead = p.dead;
-  p.arena = to; p.dead = false; p.hp = p.maxHp; p.def = false; p.wantDef = false; p.inRound = false;
+  p.arena = to; p.dead = false; p.hp = p.maxHp; p.def = false; p.wantDef = false; p.inRound = false; S.fxClear(p);
   spawnAt(p, to); p.f = Math.PI; p.air = S.AIR.max;
   if (at) { p.x = at.x; p.z = at.z; p.y = at.y; }               // volta ao lugar em que caiu (ver finishFall)
   if (to === OPEN && from !== OPEN && !wasDead) restorePos(p);
@@ -737,19 +739,24 @@ const gemsOf = p => p.kind === 'player' ? S.gemBonus(p.mons[p.base] && p.mons[p.
 const hpMax = p => Math.round(S.maxHp(p.sp, p.level) * (1 + gemsOf(p).hp));
 
 // ---------- combate ----------
-function damage(src, tgt, power) {
+// Um golpe de src acertou tgt. fx = os efeitos do golpe (S.moveFxOf; null se não tem): só valem quando o dano é maior que zero, isto é,
+// nunca num golpe esquivado, absorvido pela defesa ou barrado pela proteção de chegada. Toda a regra está em shared.js (fxHit).
+function damage(src, tgt, power, fx) {
   if (tgt.held || tgt.dead) return;                            // preso num cristal de captura
   if (tgt.kind === 'player' && (now() < tgt.safeUntil || !players.has(tgt.id))) return;   // proteção ao chegar na arena
   if (src.kind === 'rival') power *= 0.75;                     // rivais batem um pouco mais fraco que jogadores
-  const a = S.SPECIES[src.sp], d = S.SPECIES[tgt.sp];
+  const t = now(), a = S.SPECIES[src.sp], d = S.SPECIES[tgt.sp];
   const sk = src.kind === 'player' ? S.battlePerks(src.bx) : null, tk = tgt.kind === 'player' ? S.battlePerks(tgt.bx) : null;      // experiência de batalha
-  const atk = a.atk * (1 + 0.12 * (src.level - 1)) * (1 + (sk ? sk.atk : 0)) * (1 + gemsOf(src).atk) * (sk && buffOn(src, 'atk') ? 1.5 : 1);      // Poção do Trovão: +50% de força
-  const def = d.def * (1 + 0.10 * (tgt.level - 1)) * (1 + gemsOf(tgt).def) * (tk && buffOn(tgt, 'def') ? 1.5 : 1);      // Poção Escudo Forte: +50% de defesa
+  const sm = S.fxMask(src.cond, t), tm = S.fxMask(tgt.cond, t);      // condições de combate de cada um (queimadura, escudo, paralisia)
+  const atk = S.attackOf(a.atk, src.level, (1 + (sk ? sk.atk : 0)) * (1 + gemsOf(src).atk) * (sk && buffOn(src, 'atk') ? 1.5 : 1) * S.fxAtkMul(sm));      // Poção do Trovão: +50% de força · queimado causa menos dano (FX_BURN_ATK)
+  const def = S.defenseOf(d.def, tgt.level, (1 + gemsOf(tgt).def) * (tk && buffOn(tgt, 'def') ? 1.5 : 1));      // Poção Escudo Forte: +50% de defesa
   // ambiente: quem está fora do seu clima, região ou meio bate mais fraco e apanha mais; em casa é o contrário
   const eff = S.typeMultSp(a.type, tgt.sp), am = S.envOf(src.sp, src.arena, src.x, src.y || 0, src.z).m, dm = S.envOf(tgt.sp, tgt.arena, tgt.x, tgt.y || 0, tgt.z).m;
   const blk = !!tgt.def;
   const cr = !!sk && Math.random() < sk.crit, dg = !!tk && !blk && Math.random() < tk.dodge;
-  let dmg = Math.max(1, Math.round(atk * power * eff * am / dm * 12 / (12 + def) * rnd(0.85, 1.15) * (cr ? 1.5 : 1)));
+  let dmg = S.damageOf(atk, def, power, { eff, env: am / dm, roll: rnd(0.85, 1.15), crit: cr });      // clima e região: quem bate favorecido em relação a quem apanha
+  const shield = S.fxDefMul(tm);
+  if (shield !== 1) dmg = Math.max(1, Math.round(dmg * shield));           // com o escudo do golpe levantado, quem o tem leva menos dano (FX_SHIELD_DEF)
   if (dg) dmg = 0;                                             // esquivou
   else if (blk) {                                                   // defesa ligada: o golpe gasta energia, não vida
     const cost = dmg * 0.8;
@@ -758,20 +765,28 @@ function damage(src, tgt, power) {
       dmg = Math.max(1, Math.round((cost - tgt.energy) / 0.8));
       tgt.energy = 0; tgt.def = false; tgt.defLock = true;
     }
-    tgt.lastSpend = now();
+    tgt.lastSpend = t;
   }
   tgt.hp = Math.max(0, tgt.hp - dmg);
-  tgt.lastHurt = now();
+  tgt.lastHurt = t;
   if (tgt.kind === 'wild') provoke(tgt, src);      // selvagem só revida quem o provocou
   const duel = tgt.duel, won = tgt.hp <= 0 && duel && foeOf(tgt) === src;      // em duelo ninguém cai: quem zera a vida apenas perde
   if (won) tgt.hp = 1;
-  broadcastA(tgt.arena, { t: 'hit', src: src.id, tgt: tgt.id, dmg, hp: tgt.hp, eff, am, dm, blk, cr: cr && !dg ? 1 : 0, dg: dg ? 1 : 0 });
+  // Golpes com efeito (shared.js fxHit): acertou com dano, o golpe aplica o que tem — status, dreno, escudo já aceso em useMove — e o
+  // empurrão depende do terreno. A mensagem hit leva tudo para quem assiste: fx (o que o alvo recebeu), woke, thaw, heal, res e push,
+  // e as condições de cada um (cx do alvo, sx de quem bateu) para os ícones e as partículas.
+  const out = dmg > 0 && fx ? S.fxHit(tgt, src, fx, dmg, t, Math.random) : null;
+  if (out && out.push && tgt.hp > 0) pushAway(src, tgt, out.push, t);
+  broadcastA(tgt.arena, { t: 'hit', src: src.id, tgt: tgt.id, dmg, hp: tgt.hp, eff, am, dm, blk, cr: cr && !dg ? 1 : 0, dg: dg ? 1 : 0,
+                          ...(out ? { fx: out.got, ...(out.woke ? { woke: 1 } : null), ...(out.thaw ? { thaw: 1 } : null), ...(out.heal ? { heal: out.heal } : null), ...(out.res ? { res: out.res } : null), ...(out.push ? { push: out.push } : null) } : null),
+                          ...(cxOf(tgt) || null), ...(cxOf(src, 'sx') || null) });      // cx: condições do alvo · sx: de quem bateu (dreno, escudo)
+  if (out && out.heal && src.kind === 'player' && players.has(src.id)) broadcastA(src.arena, { t: 'hp', id: src.id, hp: src.hp });      // dreno: a barra de quem bateu acompanha
   if (won) endDuel(duel, src, 'ko');
   else if (tgt.hp <= 0) kill(tgt, src);
 }
 
 function kill(tgt, by) {
-  tgt.dead = true;
+  tgt.dead = true; S.fxClear(tgt);
   broadcastA(tgt.arena, { t: 'die', tgt: tgt.id, by: by.id });
   if (tgt.kind === 'wild') {
     tgt.respawnAt = now() + 8000;
@@ -817,6 +832,39 @@ function giveLoot(p, list, from) {
 const Q = require('./quests.js')(S, { send, players, giveXp, giveLoot, persist });
 // ---------- eventos: presentes de entrada e bônus por período (o catálogo e as regras ficam em events.js) ----------
 const EV = require('./events.js')(S);
+// Empurrão: o alvo desliza para longe de quem bateu, na direção do golpe. Selvagem se move no servidor, meio metro de cada vez e
+// só enquanto o lugar servir a ele (peixe não sai da água, na caverna precisa de teto) e, nas arenas, até a borda. A posição de um
+// jogador vem do navegador, então chega como recado e o próprio cliente se desloca.
+function pushAway(src, tgt, dist, t) {
+  const dx0 = tgt.x - src.x, dz0 = tgt.z - src.z, d0 = Math.hypot(dx0, dz0);
+  const dx = d0 > 0.01 ? dx0 / d0 : Math.sin(src.f), dz = d0 > 0.01 ? dz0 / d0 : Math.cos(src.f);
+  if (tgt.kind !== 'player') {
+    const a = tgt.arena, A = S.ARENAS[a], fish = S.habitatOf(tgt.sp) === 'aquatic', top = Math.min(S.SPECIES[tgt.sp].h, 3) * 0.75 + 0.4, L = a === OPEN ? Infinity : S.limitOf(a) - 2;
+    for (let left = dist; left > 0; left -= 0.5) {
+      const nx = tgt.x + dx * 0.5, nz = tgt.z + dz * 0.5;
+      if (Math.hypot(nx, nz) > L || (tgt.cave ? S.caveHead(nx, nz) < top : fish && S.heightA(a, nx, nz) >= A.waterY - S.AQ_DEPTH)) break;
+      tgt.x = nx; tgt.z = nz;
+    }
+    return;
+  }
+  if (tgt.safeUntil > t) return;                                // protegido não é arrastado (o golpe não lhe fez nada)
+  tgt.pushUntil = t + 600;                                      // durante o empurrão o cliente manda a posição, mesmo dormindo ou congelado
+  send(tgt.ws, { t: 'push', dx: r2(dx), dz: r2(dz), d: dist });
+}
+// Dano contínuo (queimadura, envenenamento), uma vez por segundo. O abate é de quem aplicou o status, jogador ou selvagem da mesma arena;
+// só quando esse alguém já saiu do jogo é que fica com o ambiente.
+const DOT_ENV = { burn: { id: 'burn', kind: 'env' }, poison: { id: 'poison', kind: 'env' } };
+function dotBite(tgt, t) {
+  return (k, dmg, byId) => {
+    const by = players.get(byId) || wilds[tgt.arena].get(byId) || DOT_ENV[k];
+    tgt.hp = Math.max(0, tgt.hp - dmg); tgt.lastHurt = t;
+    const duel = tgt.duel, won = tgt.hp <= 0 && duel;         // em duelo ninguém cai: perde quem zera a vida (vence quem aplicou, se for o oponente)
+    if (won) tgt.hp = 1;
+    broadcastA(tgt.arena, { t: 'hit', src: k, tgt: tgt.id, dmg, hp: tgt.hp, eff: 1, am: 1, blk: false });
+    if (won) return endDuel(duel, foeOf(tgt) === by ? by : foeOf(tgt), 'ko'), false;
+    if (tgt.hp <= 0) return kill(tgt, by), false;
+  };
+}
 
 // ---------- poções: loja dos totens, slots da barra e uso ----------
 // p.bar = as poções postas nos slots 5 a 8 da barra (da conta, como o Baú). Usar gasta 1 clique do Baú e recupera a fração da poção.
@@ -945,7 +993,7 @@ function startDuel(a, b) {
   const t = now(), d = { a, b, startAt: t + DUEL_COUNT, endsAt: t + DUEL_COUNT + DUEL_MS, hp: [a.hp, b.hp] };
   duels.add(d); a.duel = b.duel = d;
   for (const [p, q] of [[a, b], [b, a]]) {
-    p.hp = p.maxHp; p.energy = 100; p.def = false; p.wantDef = false;
+    p.hp = p.maxHp; p.energy = 100; p.def = false; p.wantDef = false; S.fxClear(p);      // o duelo começa limpo: nenhuma condição de antes vale
     send(p.ws, { t: 'duel', st: 'start', foe: q.id, name: q.name, in: DUEL_COUNT, dur: DUEL_MS });
     broadcastA(p.arena, statsMsg(p));
   }
@@ -953,7 +1001,7 @@ function startDuel(a, b) {
 function endDuel(d, winner, why) {
   if (!duels.delete(d)) return;
   const ps = [d.a, d.b];
-  ps.forEach(p => { p.duel = null; });
+  ps.forEach(p => { p.duel = null; S.fxClear(p); });           // acabou o duelo: as condições que apareceram nele vão embora junto
   if (winner && players.has(winner.id)) { winner.bx = (winner.bx | 0) + 1; winner.st.duels = (winner.st.duels | 0) + 1; }
   ps.forEach((p, i) => {
     if (!players.has(p.id)) return;
@@ -1323,7 +1371,8 @@ function aim(src, range, minDot, vr) {                         // alvo mais pró
   return best;
 }
 function useMove(src, idx, prefId) {
-  const slot = idx === S.BASIC.id ? S.BASIC : S.SLOTS[idx], arena = src.arena;
+  const slot = idx === S.BASIC.id ? S.BASIC : S.SLOTS[idx], arena = src.arena, fx = S.moveFxOf(src.sp, idx);      // fx: efeitos do golpe (o básico não tem)
+  if (fx && S.fxUse(src, fx, now())) broadcastA(arena, { t: 'fx', id: src.id, fx: ['shield'], ...(cxOf(src) || null) });      // escudo: vale ao usar, acerte ou não
   let pref = null, locked = false;                             // alvo travado pelo jogador: vale se estiver ao alcance, sem exigir estar de frente
   if (prefId) {
     const e = candidates(src).find(c => c.id === prefId);
@@ -1338,14 +1387,14 @@ function useMove(src, idx, prefId) {
   const wide = src.kind === 'player' && !locked;
   if (slot.kind === 'melee') {
     broadcastA(arena, wide ? { t: 'atk', src: src.id, m: idx, ar: MELEE_AREA } : { t: 'atk', src: src.id, m: idx });
-    if (wide) { for (const e of candidates(src)) if (Math.hypot(e.x - src.x, e.z - src.z) <= MELEE_AREA && vnear(src, e, VREACH.melee)) damage(src, e, slot.power); }
+    if (wide) { for (const e of candidates(src)) if (Math.hypot(e.x - src.x, e.z - src.z) <= MELEE_AREA && vnear(src, e, VREACH.melee)) damage(src, e, slot.power, fx); }
     else {
       const tg = locked ? pref : aim(src, 2.9, 0.3, VREACH.melee);      // com alvo travado, só ele (e só se estiver ao alcance)
-      if (tg) damage(src, tg, slot.power);
+      if (tg) damage(src, tg, slot.power, fx);
     }
   } else if (slot.kind === 'area') {
     broadcastA(arena, { t: 'atk', src: src.id, m: idx });
-    for (const e of candidates(src)) if (Math.hypot(e.x - src.x, e.z - src.z) <= slot.radius && vnear(src, e, VREACH.area)) damage(src, e, slot.power);
+    for (const e of candidates(src)) if (Math.hypot(e.x - src.x, e.z - src.z) <= slot.radius && vnear(src, e, VREACH.area)) damage(src, e, slot.power, fx);
   } else {                                                     // projétil: o dano chega junto com o efeito
     const tg = locked ? pref : aim(src, slot.range, 0.75, VREACH.proj);
     const ar = wide ? Math.max(slot.splash || 0, PROJ_AREA) : 0;
@@ -1356,27 +1405,27 @@ function useMove(src, idx, prefId) {
     if (ar) setTimeout(() => {                                   // sem alvo travado: explode onde chega e atinge todos em volta
       if (src.arena !== arena || src.dead) return;
       const hit = tg && tg.arena === arena && !tg.dead, ix = hit ? tg.x : ex, iz = hit ? tg.z : ez, at = hit ? tg : { y: ey };
-      for (const e of candidates(src)) if (e === tg ? hit : Math.hypot(e.x - ix, e.z - iz) <= ar && vnear(at, e, VREACH.area)) damage(src, e, slot.power);
+      for (const e of candidates(src)) if (e === tg ? hit : Math.hypot(e.x - ix, e.z - iz) <= ar && vnear(at, e, VREACH.area)) damage(src, e, slot.power, fx);
     }, dl);
     else if (tg) setTimeout(() => {
       if (src.arena !== arena || tg.arena !== arena || tg.dead) return;      // alguém trocou de arena no meio do caminho
       const ix = tg.x, iz = tg.z;
-      damage(src, tg, slot.power);
+      damage(src, tg, slot.power, fx);
       if (slot.splash) for (const e of candidates(src))
-        if (e !== tg && Math.hypot(e.x - ix, e.z - iz) <= slot.splash && vnear(tg, e, VREACH.area)) damage(src, e, slot.power * 0.5);
+        if (e !== tg && Math.hypot(e.x - ix, e.z - iz) <= slot.splash && vnear(tg, e, VREACH.area)) damage(src, e, slot.power * 0.5, fx);      // a explosão leva o efeito do golpe também
     }, dl);
   }
 }
 function playerAttack(p, idx, tid) {
-  const slot = idx === S.BASIC.id ? S.BASIC : S.SLOTS[idx], t = now();
-  if (!slot || p.dead || p.def || p.level < slot.unlock) return;
+  const slot = idx === S.BASIC.id ? S.BASIC : S.SLOTS[idx], t = now(), cm = S.fxMask(p.cond, t);
+  if (!slot || p.dead || p.def || p.level < slot.unlock || !S.fxCanAct(cm)) return;      // dormindo, congelado ou atordoado: não age e não gasta
   p.cds ||= [0, 0, 0, 0];
   if (slot === S.BASIC) idx = 4;                               // o básico tem o seu próprio intervalo (posição 4 de p.cds)
   const send9 = slot === S.BASIC ? S.BASIC.id : idx;
   if (t < (p.cds[idx] || 0) || t - p.lastAtk < 300) return;
   if (p.energy < slot.cost) return;
   p.energy -= slot.cost; if (slot.cost) p.lastSpend = t;
-  p.cds[idx] = t + slot.cd * 1000 - 60; p.lastAtk = t;
+  p.cds[idx] = t + slot.cd * 1000 * S.fxCdMul(cm) - 60; p.lastAtk = t;      // paralisado: a recarga é mais longa (FX_PARA_CD)
   p.safeUntil = 0;                                             // atacar encerra a proteção de chegada
   useMove(p, send9, tid);
 }
@@ -1416,7 +1465,14 @@ setInterval(() => {
         continue;
       }
       if (w.held) continue;
-      w.cd -= DT; w.cd2 -= DT; w.cd3 -= DT;
+      const cm = S.fxMask(w.cond, t), ck = S.fxCdMul(cm);
+      w.cd -= DT / ck; w.cd2 -= DT / ck; w.cd3 -= DT / ck;      // paralisado: as recargas correm mais devagar (FX_PARA_CD)
+      if (second && w.cond && (S.fxTick(w, t, dotBite(w, t)), w.dead)) continue;      // queimadura e envenenamento tiram vida a cada segundo
+      if (!S.fxCanAct(cm)) {                                     // dormindo, congelado ou atordoado: não ataca, não persegue, não passeia e não se irrita
+        if (w.aggro) w.aggroUntil += DT * 1000;                  // o tempo da perseguição não corre enquanto isso
+        wildVertical(w, a, w.aggro && w.aggro.arena === a ? w.aggro : null);
+        continue;
+      }
       const rival = w.kind === 'rival', hab = rival ? 'land' : S.habitatOf(w.sp);
       let target = null, td = 1e9, slow = 0;
       if (rival) {                                             // rival: caça o lutador mais próximo
@@ -1468,6 +1524,7 @@ setInterval(() => {
           }
         } else w.f = Math.atan2(gx - w.x, gz - w.z);
       }
+      speed *= S.fxSpeedMul(cm);                                 // paralisado: mais lento (FX_PARA_SPEED)
       if (speed > 0) {
         const d = Math.hypot(gx - w.x, gz - w.z) || 1, step = Math.min(d, speed * DT);
         const nx = w.x + (gx - w.x) / d * step, nz = w.z + (gz - w.z) / d * step;
@@ -1513,6 +1570,7 @@ setInterval(() => {
           broadcastA(a, { t: 'hit', src: 'lava', tgt: p.id, dmg, hp: p.hp, eff: 1, am: 1, blk: false });
           if (p.hp <= 0) kill(p, LAVA);
         }
+        if (p.cond && !p.dead) { S.fxTick(p, t, dotBite(p, t)); if (p.dead) continue; }      // queimadura e envenenamento: o abate é de quem aplicou
       }
       if (!p.dead && p.hp < p.maxHp && t - (p.lastHurt || 0) > 5000 && t - (p.lastRegen || 0) > 1000) {   // regeneração fora de combate
         p.lastRegen = t; p.hp = Math.min(p.maxHp, p.hp + Math.ceil(p.maxHp * 0.04));
@@ -1535,12 +1593,16 @@ function sendState(a, here, t) {
   const ws = [];
   for (const w of wilds[a].values()) {
     if (w.dead) continue;
-    const s = JSON.stringify([w.id, r2(w.x), r2(w.z), r2(w.f), r2(w.y)]);
+    let s = JSON.stringify([w.id, r2(w.x), r2(w.z), r2(w.f), r2(w.y)]);
+    const cx = w.cond && S.fxMask(w.cond, t);
+    if (cx) s = s.slice(0, -1) + ',' + cx + ']';               // com alguma condição de combate, ela vai como último campo (sem nenhuma, nada muda)
     if (s !== w.pubS) { w.pubS = s; w.pubN = ++stateSeq; }
     ws.push(w);
   }
   for (const p of here) {
-    const s = JSON.stringify([p.id, r2(p.x), r2(p.z), r2(p.y), r2(p.f), p.def ? 1 : 0, t < p.safeUntil ? 1 : 0, Math.round(p.energy), Math.round(p.air)]);
+    let s = JSON.stringify([p.id, r2(p.x), r2(p.z), r2(p.y), p.f, p.def ? 1 : 0, t < p.safeUntil ? 1 : 0, Math.round(p.energy), Math.round(p.air)]);
+    const cx = p.cond && S.fxMask(p.cond, t);
+    if (cx) s = s.slice(0, -1) + ',' + cx + ']';
     if (s !== p.pubS) { p.pubS = s; p.pubN = ++stateSeq; }
   }
   for (const p of here) {
@@ -1645,7 +1707,9 @@ wss.on('connection', ws => {
     if (m.t === 'pos') {
       if (p.dead || !num(m.x) || !num(m.z) || !num(m.y) || !num(m.f)) return;
       const L = S.ARENAS[p.arena].endless ? 1e7 : S.limitOf(p.arena), d = Math.hypot(m.x, m.z), k = d > L ? L / d : 1;
-      p.x = m.x * k; p.z = m.z * k; p.y = Math.max(-90, Math.min(160, m.y)); p.f = m.f; p.wantDef = !!m.d;
+      // dormindo, congelado ou atordoado não anda: o cliente manda a posição, mas o servidor só a aceita enquanto vale o empurrão de um golpe
+      if (now() < (p.pushUntil || 0) || S.fxCanAct(S.fxMask(p.cond, now()))) { p.x = m.x * k; p.z = m.z * k; }
+      p.y = Math.max(-90, Math.min(160, m.y)); p.f = m.f; p.wantDef = !!m.d;
     } else if (m.t === 'dig') {                               // um escavador abriu mais um trecho de túnel: fica para sempre
       const t = now();
       if (p.arena !== OPEN || p.dead || S.habitatOf(p.sp) !== 'burrow' || !num(m.x) || !num(m.y) || !num(m.z)) return;
@@ -1694,7 +1758,7 @@ wss.on('connection', ws => {
       if (!w || w.kind !== 'wild' || w.dead || w.held || p.dead || !(p.capUntil > t)) return;
       if (Math.hypot(w.x - p.x, w.z - p.z) > 28) return;
       p.capUntil = 0; w.held = true;
-      const chance = S.catchChance(w.hp, w.maxHp, w.level, w.legend, p.level);
+      const chance = S.catchChance(w.hp, w.maxHp, w.level, w.legend, p.level, S.fxCatchMul(S.fxMask(w.cond, t)));      // dormindo ou congelado vale o dobro, paralisado 30% a mais
       broadcastA(arena, { t: 'capstart', tgt: w.id, by: p.id });
       setTimeout(() => {
         w.held = false;
@@ -1750,7 +1814,7 @@ wss.on('connection', ws => {
       const ratio = p.hp / p.maxHp;
       persist(p);                                              // guarda o progresso da criatura que sai
       const mon = p.mons[m.id];                                // e carrega o da que entra
-      p.base = m.id; p.level = mon.level; p.xp = mon.xp; p.bx = mon.bx | 0; p.cds = [0, 0, 0, 0];
+      p.base = m.id; p.level = mon.level; p.xp = mon.xp; p.bx = mon.bx | 0; p.cds = [0, 0, 0, 0]; S.fxClear(p);      // as condições são da criatura: trocar de criatura as deixa para trás
       p.sp = S.resolve(p.base, p.level);
       p.maxHp = hpMax(p); p.hp = Math.max(1, Math.round(p.maxHp * ratio));
       persist(p);

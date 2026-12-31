@@ -5,7 +5,7 @@ const S = require('../shared.js');
 
 const MAX_HP = 1000;
 // chance em pontos percentuais, com a vida do selvagem dada como fração (1 = cheia)
-const pct = (life, level, vs, legend) => S.catchChance(MAX_HP * life, MAX_HP, level, legend, vs) * 100;
+const pct = (life, level, vs, legend, mask = 0) => S.catchChance(MAX_HP * life, MAX_HP, level, legend, vs, S.fxCatchMul(mask)) * 100;
 // os valores das tabelas são arredondados para o inteiro mais próximo
 const near = (got, want, what) => assert.ok(Math.abs(got - want) <= 0.5 + 1e-9, `${what}: esperado ${want}%, veio ${got.toFixed(2)}%`);
 
@@ -71,9 +71,19 @@ test('lendários: curva própria, de 2% a 30%, sem olhar o nível', () => {
   for (const level of [32, 36, 40]) for (const vs of [1, 20, 40]) assert.equal(pct(0.3, level, vs, true), pct(0.3, 32, 40, true));
 });
 
-test('a mira e o servidor fazem a mesma chamada (vida, nível, lendário, nível de quem lança)', () => {
+test('a mira e o servidor fazem a mesma chamada (vida, nível, lendário, nível de quem lança e as condições do selvagem)', () => {
   const fs = require('node:fs'), path = require('node:path');
   const read = f => fs.readFileSync(path.join(__dirname, '..', f), 'utf8');
-  assert.match(read('server.js'), /S\.catchChance\(w\.hp, w\.maxHp, w\.level, w\.legend, p\.level\)/);
-  assert.match(read('index.html'), /S\.catchChance\(hoverWild\.hp, hoverWild\.maxHp, hoverWild\.level, hoverWild\.legend, \(me \|\| hoverWild\)\.level\)/);
+  assert.match(read('server.js'), /S\.catchChance\(w\.hp, w\.maxHp, w\.level, w\.legend, p\.level, S\.fxCatchMul\(S\.fxMask\(w\.cond, t\)\)\)/);
+  assert.match(read('index.html'), /S\.catchChance\(hoverWild\.hp, hoverWild\.maxHp, hoverWild\.level, hoverWild\.legend, \(me \|\| hoverWild\)\.level, S\.fxCatchMul\(hoverWild\.cx \|\| 0\)\)/);
+});
+
+test('dormindo ou congelado dobra a chance; paralisado dá 30% a mais; sempre dentro do teto', () => {
+  const base = pct(0.3, 20, 20);
+  assert.ok(Math.abs(pct(0.3, 20, 20, false, S.FX.sleep) - Math.min(95, base * 2)) < 1e-9);
+  assert.ok(Math.abs(pct(0.3, 20, 20, false, S.FX.freeze) - Math.min(95, base * 2)) < 1e-9);
+  assert.ok(Math.abs(pct(0.3, 20, 20, false, S.FX.para) - Math.min(95, base * 1.3)) < 1e-9);
+  assert.equal(pct(0.3, 20, 20, false, S.FX.burn), base);
+  near(pct(0.5, 36, 10, true, S.FX.sleep), 28, 'lendário pela metade, dormindo');   // 14% × 2
+  near(pct(0.1, 36, 10, true, S.FX.sleep), 30, 'lendário dormindo continua preso no teto de 30%');
 });
