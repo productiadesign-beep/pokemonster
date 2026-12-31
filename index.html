@@ -2990,6 +2990,7 @@ const handlers = {
   },
   atk(m) {
     const e = ents.get(m.src); if (!e) return;
+    monFight(e);
     if (e !== me && e.inst && !e.dead) playOnce(e.inst, 'attack');
     const slot = S.SLOTS[m.m] || S.SLOTS[0], type = S.SPECIES[e.species].type;
     if (slot.kind === 'melee') { fxMelee(e, type); if (m.ar) burst(e.x, e.y, e.z, EL[type].c[0], m.ar); }      // sem alvo travado: o golpe pega em volta
@@ -2999,6 +3000,7 @@ const handlers = {
   hit(m) {
     const e = ents.get(m.tgt); if (!e) return;
     e.hp = m.hp; e.refresh();
+    if (m.dmg > 0 && m.hp > 0 && ents.has(m.src)) monFight(e);      // golpe de outra criatura (lava e falta de ar não contam)
     dmgText(e, m.dg ? 'esquivou' : m.blk ? (m.dmg ? '🛡 quebrou · ' + m.dmg : '🛡 bloqueado') : m.cr ? 'crítico! ' + m.dmg : m.dmg, (e === me ? 'mine ' : '') + (m.eff > 1 ? 'strong' : m.eff < 1 ? 'weak' : ''));
     if (m.src === me?.id && m.eff > 1) log('Super eficaz!');
     if (m.src === me?.id && m.eff < 1) log('Pouco eficaz…');
@@ -3467,6 +3469,8 @@ function showDex(key) {
   const e = dexItems.find(x => x.key === key), acts = $('dexacts'), use = $('dexuse'), det = $('dexdet');
   if (!e) { setPreview(null); dexText.innerHTML = '<h2>Bestiário</h2><p>Nenhuma criatura para mostrar.</p>'; acts.hidden = true; dexMore.hidden = true; return; }
   const id = e.sp, sp = S.SPECIES[id], st = e.own ? 2 : my.dex[id] || 0;
+  if (st && dexVoice !== key) voicePlay(id, id, 'calm', 0, 0, 0, true);      // abrir o cartão toca a voz da criatura
+  dexVoice = key;
   dexEl.style.setProperty('--tc', st ? typeColor(sp.type) : '#3a4654');
   setPreview(id); $('dexcanvas').classList.toggle('shadow', !st);
   const mon = e.own && my.mons[e.own], next = mon && sp.evolves;
@@ -4721,6 +4725,17 @@ if (new URLSearchParams(location.search).has('debug')) window.feralisDebug = {
   probe: () => { const i = me.inst, r = i.root, g = r.children[0]; let leg = null, wing = null; g.traverse(o => { if (o.isBone && !leg && /thigh/i.test(o.name)) leg = o; if (o.isBone && !wing && /feeler|wing/i.test(o.name)) wing = o; });
     const f = v => +v.toFixed(3); return { x: f(state.x), z: f(state.z), y: f(state.y), mx: f(me.x), mz: f(me.z), ry: f(r.position.y), rx: f(r.rotation.x), gy: f(g.position.y), grx: f(g.rotation.x), leg: leg ? f(leg.quaternion.x) : null, wing: wing ? f(wing.quaternion.z) : null, loco: i.proc.loco, cur: i.cur?.getClip().name || null, mode: state.mode, sp: me.species }; },
   lockOf: () => lock ? lock.id : null,
+  voice: (sp, mode, x, z) => x == null ? voicePlay(sp, sp, mode || 'calm', 0, 0, 0, true) : voicePlay(sp, sp, mode || 'calm', x, state.y, z),      // toca a voz de uma espécie (colada ou num ponto do mundo)
+  voices: () => ({ n: MONS.n, live: MONS.live.length, last: MONS.last, fight: [...ents.values()].filter(e => performance.now() < (e.fightUntil || 0)).length }),
+  voiceTest: async () => {                                  // renderiza cada voz fora do tempo real e mede o pico e a duração
+    const out = {};
+    for (const type in VOICES) for (const mode of ['calm', 'fight']) for (const rate of [0.6, 1, 1.6]) {
+      const C = new OfflineAudioContext(1, 44100 * 3, 44100), dur = voiceSynth(C, VOICES[type][mode], rate, C.destination, 0.01), d = (await C.startRendering()).getChannelData(0);
+      let pk = 0, bad = 0, sq = 0; for (let i = 0; i < d.length; i++) { const v = Math.abs(d[i]); if (!(v >= 0)) bad++; if (v > pk) pk = v; sq += v * v; }
+      (out[type] = out[type] || []).push([mode, rate, +dur.toFixed(2), +pk.toFixed(2), +Math.sqrt(sq / (dur * 44100)).toFixed(3), bad]);
+    }
+    return out;
+  },
   music: () => ({ want: musicWanted(), cur: MUSIC.cur, ctx: actx && actx.state, bus: buses.mus && +buses.mus.gain.value.toFixed(3), tracks: Object.entries(MUSIC.live).map(([k, T]) => [k, +T.gain.gain.value.toFixed(2), 'vez:' + T.act, ...T.parts.map(P => [+P.g.gain.value.toFixed(2), P.el.paused ? 'pausado' : 'tocando', +P.el.currentTime.toFixed(1)])]) }),      // estado da música de fundo
   musicEnd: sec => { const T = MUSIC.live[MUSIC.cur], el = T && T.parts[T.act].el; if (el && el.duration) el.currentTime = el.duration - sec; return el ? el.duration : null; },
   around: () => [...ents.values()].filter(e => e !== me && !e.dead && e.species).map(e => [e.id, e.species, Math.round(e.x), Math.round(e.z), (my.dex || {})[e.species] || 0, e.group.visible ? 1 : 0]),      // criaturas carregadas em volta e o que o Bestiário já sabe delas
@@ -4917,6 +4932,7 @@ const MUSIC = {
   tracks: { 0: 'campina-verde.mp3', 1: 'deserto.mp3', 2: 'pantano.mp3', 3: 'pico-gelado.mp3', 4: 'cratera-de-magma.mp3' },      // índice do bioma (S.ARENAS) -> arquivo
   live: {}, cur: null, gesture: false, up: null, down: null,
 };
+let dexVoice = null;                                       // último cartão do Bestiário que tocou a voz
 function musicWanted() {                                   // qual faixa deveria estar tocando agora
   if (!joined || document.hidden || !(cfg.vol > 0) || !(cfg.mus > 0)) return null;
   const b = S.ARENAS[curArena].open ? S.biomeAt(state.x, state.z) : curArena;
@@ -4975,6 +4991,138 @@ function musicTick() {
 setInterval(musicTick, 400);
 document.addEventListener('visibilitychange', musicTick);
 for (const ev of ['pointerdown', 'keydown', 'touchend']) addEventListener(ev, () => { MUSIC.gesture = true; musicTick(); }, { capture: true, passive: true });
+// ---------- vozes dos monstros: dois sons por tipo (calmo e em luta), com profundidade ----------
+// Cada tipo tem uma voz calma, que a criatura solta de vez em quando, e uma de luta (rugido), ao atacar ou ser atingida.
+// Profundidade: quanto mais longe de você, mais baixo e mais abafado o som (os agudos somem com a distância), e ele vem do lado
+// em que a criatura está na tela. Quem está perto se destaca; quem está longe vira fundo. Criatura grande soa mais grave e mais
+// longa, pequena mais aguda, e cada indivíduo tem um desvio próprio, então dois da mesma espécie não soam iguais.
+// Os sons de agora são provisórios, sintetizados (VOICES). Para trocar por arquivos: pôr "<tipo>-calmo.mp3" e "<tipo>-luta.mp3"
+// em MONS.dir (tipo sem acento e em minúsculas: dragao, agua, eletrico…) e acrescentar o tipo em MONS.files. Uma espécie pode
+// ter par próprio: MONS.species = { 'id-da-especie': 'nome-do-par' }.
+const MONS = {
+  dir: 'assets/sfx/monstros/', files: [], species: {},
+  range: 70, near: 5, roll: 1.6,                           // some além de "range" metros · até "near" metros toca cheio · "roll": quão rápido cai com a distância
+  max: 3, maxFight: 4,                                     // vozes calmas e de luta ao mesmo tempo
+  calm: [18, 42], fight: [6, 12], roar: 3000, roarMe: 5000,   // segundos entre vozes de uma criatura (calma · em luta) · ms entre rugidos (dos outros · do seu)
+  fightFor: 7000,                                          // ms que a criatura segue "em luta" depois do último golpe
+  live: [], buf: {}, noise: null, n: { calm: 0, fight: 0 },
+};
+// voz sintetizada: d duração (s) · w onda · f pontos de frequência (Hz) ao longo do som · vib [vezes por segundo, fração do tom] ·
+// fm [razão, índice] timbre metálico/elétrico · n quanto de ruído · nf [frequência, largura] do ruído · lp corte dos agudos · rep repetições · g volume
+const VOICES = {
+  'Planta':   { calm: { d: 0.35, w: 'sine', f: [520, 640, 560], vib: [9, 0.02] },                 fight: { d: 0.5, w: 'sawtooth', f: [300, 360, 220], n: 0.25, nf: [2500, 1.2], lp: 2600 } },
+  'Água':     { calm: { d: 0.16, w: 'sine', f: [400, 900], rep: 2 },                              fight: { d: 0.55, w: 'sine', f: [650, 420, 250], n: 0.45, nf: [1200, 0.8] } },
+  'Terra':    { calm: { d: 0.5, w: 'triangle', f: [110, 90], n: 0.15, nf: [300, 1] },             fight: { d: 0.75, w: 'square', f: [95, 120, 60], n: 0.5, nf: [250, 0.8], lp: 900 } },
+  'Fogo':     { calm: { d: 0.4, w: 'sawtooth', f: [240, 200], n: 0.3, nf: [1800, 1.5], lp: 1800 }, fight: { d: 0.85, w: 'sawtooth', f: [200, 420, 150], n: 0.6, nf: [1500, 0.8], vib: [22, 0.06], lp: 2400 } },
+  'Gelo':     { calm: { d: 0.28, w: 'sine', f: [1200, 1500], vib: [14, 0.03] },                   fight: { d: 0.5, w: 'triangle', f: [950, 700, 400], n: 0.3, nf: [5000, 2] } },
+  'Voador':   { calm: { d: 0.18, w: 'sine', f: [1400, 2000, 1500], rep: 2 },                      fight: { d: 0.45, w: 'sawtooth', f: [1100, 1900, 900], vib: [28, 0.06], lp: 5000 } },
+  'Veneno':   { calm: { d: 0.4, w: 'square', f: [180, 150], vib: [6, 0.05], n: 0.25, nf: [3500, 2], lp: 1200 }, fight: { d: 0.6, w: 'sawtooth', f: [160, 200, 110], n: 0.8, nf: [4000, 1.5], lp: 1500 } },
+  'Fantasma': { calm: { d: 0.9, w: 'sine', f: [420, 380], vib: [5, 0.06] },                       fight: { d: 1.0, w: 'sine', f: [300, 700, 250], vib: [7, 0.1] } },
+  'Sombra':   { calm: { d: 0.7, w: 'triangle', f: [150, 130], vib: [3, 0.04] },                   fight: { d: 0.8, w: 'sawtooth', f: [130, 260, 90], n: 0.3, nf: [700, 1], lp: 1400 } },
+  'Psíquico': { calm: { d: 0.5, w: 'sine', f: [880, 990], fm: [2, 0.5] },                         fight: { d: 0.5, w: 'sine', f: [700, 1400, 900], fm: [3.01, 2] } },
+  'Neutro':   { calm: { d: 0.3, w: 'triangle', f: [380, 320] },                                   fight: { d: 0.5, w: 'sawtooth', f: [330, 500, 260], lp: 2600 } },
+  'Elétrico': { calm: { d: 0.1, w: 'square', f: [900, 1300], rep: 2, lp: 4000 },                  fight: { d: 0.4, w: 'square', f: [700, 1800, 600], fm: [7, 3], n: 0.2, nf: [6000, 2], lp: 5000 } },
+  'Inseto':   { calm: { d: 0.35, w: 'sawtooth', f: [600, 620], vib: [45, 0.08], lp: 3000 },       fight: { d: 0.5, w: 'sawtooth', f: [500, 700, 520], vib: [60, 0.15], lp: 3500 } },
+  'Luta':     { calm: { d: 0.25, w: 'triangle', f: [220, 180] },                                  fight: { d: 0.45, w: 'sawtooth', f: [260, 380, 200], n: 0.25, nf: [900, 1], lp: 2200 } },
+  'Metal':    { calm: { d: 0.35, w: 'square', f: [310, 300], fm: [3.5, 1], lp: 3000 },            fight: { d: 0.6, w: 'square', f: [250, 230, 200], fm: [2.7, 4], n: 0.3, nf: [3000, 2], lp: 3500 } },
+  'Dragão':   { calm: { d: 0.8, w: 'sawtooth', f: [95, 80], vib: [18, 0.05], lp: 600 },           fight: { d: 1.3, w: 'sawtooth', f: [110, 190, 70], vib: [24, 0.1], n: 0.5, nf: [600, 0.7], lp: 1600, g: 1.2 } },
+  'Fada':     { calm: { d: 0.3, w: 'sine', f: [1300, 1700, 1500], vib: [10, 0.03], rep: 2 },      fight: { d: 0.4, w: 'triangle', f: [1100, 1900, 1400], vib: [16, 0.06] } },
+};
+const voiceSlug = type => type.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+function voiceNoise(ctx) {                                 // 1 s de ruído branco, criado uma vez por contexto de áudio
+  if (ctx.feralisNoise) return ctx.feralisNoise;
+  const b = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate), d = b.getChannelData(0);
+  for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  return ctx.feralisNoise = b;
+}
+// toca uma voz sintetizada em "out", a partir do instante t; devolve quanto dura
+function voiceSynth(ctx, V, rate, out, t) {
+  const dur = V.d / Math.sqrt(rate), rep = V.rep || 1, gap = dur * 0.35;      // criatura grande (rate baixo): som mais longo
+  let dst = out;
+  if (V.lp) { const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = V.lp * Math.max(0.7, rate); lp.connect(out); dst = lp; }
+  for (let r = 0; r < rep; r++) {
+    const t0 = t + r * (dur + gap), f0 = V.f[0] * rate;
+    const o = ctx.createOscillator(), g = ctx.createGain(); o.type = V.w;
+    o.frequency.setValueCurveAtTime(new Float32Array(V.f.map(v => v * rate)), t0, dur);
+    g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.5 * (V.g || 1), t0 + Math.min(0.03, dur * 0.2)); g.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
+    o.connect(g); g.connect(dst); o.start(t0); o.stop(t0 + dur + 0.03);
+    if (V.vib) { const l = ctx.createOscillator(), lg = ctx.createGain(); l.frequency.value = V.vib[0]; lg.gain.value = V.vib[1] * f0; l.connect(lg); lg.connect(o.frequency); l.start(t0); l.stop(t0 + dur + 0.03); }
+    if (V.fm) { const m = ctx.createOscillator(), mg = ctx.createGain(); m.frequency.value = f0 * V.fm[0]; mg.gain.value = V.fm[1] * f0; m.connect(mg); mg.connect(o.frequency); m.start(t0); m.stop(t0 + dur + 0.03); }
+    if (V.n) {
+      const n = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), ng = ctx.createGain();
+      n.buffer = voiceNoise(ctx); n.loop = true; bp.type = 'bandpass'; bp.frequency.value = V.nf[0] * Math.sqrt(rate); bp.Q.value = V.nf[1];
+      ng.gain.setValueAtTime(0.0001, t0); ng.gain.exponentialRampToValueAtTime(0.9 * V.n, t0 + Math.min(0.05, dur * 0.25)); ng.gain.exponentialRampToValueAtTime(0.0008, t0 + dur);
+      n.connect(bp); bp.connect(ng); ng.connect(out); n.start(t0, Math.random() * 0.5); n.stop(t0 + dur + 0.03);
+    }
+  }
+  return rep * dur + (rep - 1) * gap;
+}
+// tom da criatura: pela altura do modelo (pequena = aguda) e por um desvio próprio de cada indivíduo (±6%)
+function voiceRate(sp, id) {
+  const h = S.SPECIES[sp].h || 1.5; let k = 0; for (const c of String(id)) k = (k * 31 + c.charCodeAt(0)) % 997;
+  return Math.max(0.55, Math.min(1.7, Math.pow(1.5 / h, 0.6))) * (0.94 + 0.12 * k / 996);
+}
+function voiceFile(name, mode) {                           // som de arquivo, se houver (baixa e decodifica na primeira vez; até lá vale o sintetizado)
+  const key = name + (mode === 'fight' ? '-luta' : '-calmo');
+  if (key in MONS.buf) return MONS.buf[key];
+  MONS.buf[key] = null;
+  fetch((window.FERALIS_SFX || MONS.dir) + key + '.mp3').then(r => r.ok ? r.arrayBuffer() : Promise.reject()).then(b => actx.decodeAudioData(b)).then(b => { MONS.buf[key] = b; }).catch(() => {});
+  return null;
+}
+// volume, abafamento e lado de um som que nasce em (x, y, z)
+function voicePlace(x, y, z) {
+  const d = Math.hypot(x - state.x, z - state.z, ((y ?? state.y) - state.y) * 0.5);
+  if (d >= MONS.range) return null;
+  const edge = Math.min(1, (MONS.range - d) / (MONS.range * 0.25));       // no último quarto do alcance some aos poucos, sem corte
+  const gain = (d <= MONS.near ? 1 : MONS.near / (MONS.near + MONS.roll * (d - MONS.near))) * edge;
+  const cut = Math.max(700, 13000 * Math.exp(-d / 22));                    // os agudos se perdem com a distância
+  const m = camera.matrixWorld.elements, rx = x - camera.position.x, rz = z - camera.position.z, rd = Math.hypot(rx, rz) || 1;
+  const pan = Math.max(-1, Math.min(1, (rx * m[0] + rz * m[2]) / rd)) * 0.85 * Math.min(1, rd / 6);      // lado na tela; colado na câmera fica no centro
+  return { d, gain, cut, pan };
+}
+// toca a voz de uma espécie num ponto do mundo; devolve false se não tocou (longe demais, canal calado, vozes demais)
+function voicePlay(sp, id, mode, x, y, z, flat) {
+  try {
+    if (!MUSIC.gesture || !(cfg.vol > 0) || !(cfg.mon > 0) || document.hidden) return false;
+    const type = S.SPECIES[sp].type, V = VOICES[type] || VOICES.Neutro;
+    const P = flat ? { d: 0, gain: 1, cut: 13000, pan: 0 } : voicePlace(x, y, z); if (!P) return false;
+    const now = performance.now(); MONS.live = MONS.live.filter(v => v.end > now);
+    if (!flat && MONS.live.filter(v => v.mode === mode).length >= (mode === 'fight' ? MONS.maxFight : MONS.max)) return false;
+    const out = bus('mon'); if (actx.state === 'suspended') actx.resume();
+    const t = actx.currentTime + 0.02, g = actx.createGain(), lp = actx.createBiquadFilter(), rate = voiceRate(sp, id);
+    g.gain.value = P.gain * (mode === 'fight' ? 1.25 : 0.7); lp.type = 'lowpass'; lp.frequency.value = P.cut;
+    g.connect(lp);
+    if (actx.createStereoPanner) { const pn = actx.createStereoPanner(); pn.pan.value = P.pan; lp.connect(pn); pn.connect(out); } else lp.connect(out);
+    const name = MONS.species[sp] || (MONS.files.includes(voiceSlug(type)) ? voiceSlug(type) : null), buf = name && voiceFile(name, mode);
+    let dur;
+    if (buf) { const src = actx.createBufferSource(); src.buffer = buf; src.playbackRate.value = rate; src.connect(g); src.start(t); dur = buf.duration / rate; }
+    else dur = voiceSynth(actx, V[mode] || V.calm, rate, g, t);
+    MONS.live.push({ end: now + dur * 1000 + 60, mode }); MONS.n[mode]++; MONS.last = { sp, type, mode, d: +P.d.toFixed(1), gain: +P.gain.toFixed(2), cut: Math.round(P.cut), pan: +P.pan.toFixed(2), rate: +rate.toFixed(2) };
+    return true;
+  } catch { return false; }
+}
+// a criatura atacou ou foi atingida: fica "em luta" por um tempo e ruge (com intervalo mínimo entre rugidos)
+function monFight(e) {
+  if (!e || !e.species || e.dead) return;
+  const now = performance.now(); e.fightUntil = now + MONS.fightFor;
+  if (now - (e.vRoar || 0) < (e === me ? MONS.roarMe : MONS.roar)) return;
+  if (voicePlay(e.species, e.id, 'fight', e.x, e.y, e.z)) { e.vRoar = now; e.vNext = now + rnd(MONS.fight[0], MONS.fight[1]) * 1000; }
+}
+setInterval(() => {                                        // vozes espontâneas: quem está mais perto fala primeiro
+  if (!joined || !me || document.hidden || !MUSIC.gesture || !(cfg.vol > 0) || !(cfg.mon > 0)) return;
+  const now = performance.now(), due = [];
+  for (const e of ents.values()) {
+    if (e === me || e.dead || !e.species || !e.group.visible) continue;
+    if (!e.vNext) { e.vNext = now + rnd(2, MONS.calm[0]) * 1000; continue; }      // quem acabou de aparecer não fala na hora
+    if (now < e.vNext) continue;
+    const d = Math.hypot(e.x - state.x, e.z - state.z); if (d < MONS.range) due.push([d, e]);
+  }
+  due.sort((a, b) => a[0] - b[0]);
+  for (const [d, e] of due) {
+    const fight = now < (e.fightUntil || 0), R = fight ? MONS.fight : MONS.calm;
+    e.vNext = now + (voicePlay(e.species, e.id, fight ? 'fight' : 'calm', e.x, e.y, e.z) ? rnd(R[0], R[1]) * (fight ? 1 : 1 + d / 25) : rnd(2, 6)) * 1000;      // quem está longe fala menos · sem vaga agora: tenta de novo daqui a pouco
+  }
+}, 500);
 // ---------- onboarding: o tutorial aparece uma vez, depois do primeiro acesso (e pode ser revisto nas Configurações) ----------
 const ONB = TOUCH ? [
   ['🕹️', 'Mover', 'Arraste o <b>direcional</b> da esquerda para andar. Empurre até a borda para <b>correr</b>.'],
