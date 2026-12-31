@@ -18,8 +18,7 @@ const freePort = () => new Promise(r => { const s = net.createServer(); s.listen
   process.env.PORT = await freePort();
   require(path.join(__dirname, '..', 'server.js'));                       // sobe sozinho (não exporta nada) e fica até o fim
   const ws = new WebSocket('ws://127.0.0.1:' + process.env.PORT), got = [];
-  ws.on('message', raw => { const m = JSON.parse(raw); got.push(m); if (m.t === 'state') lastState = m; });
-  let lastState = null;
+  ws.on('message', raw => got.push(JSON.parse(raw)));
   await new Promise(r => ws.on('open', r));
   const me = new Promise(r => { const h = setInterval(() => { const w = got.find(m => m.t === 'welcome'); if (w) { clearInterval(h); r(w); } }, 20); });
   ws.send(JSON.stringify({ t: 'join', name: 'Fumaca', mode: 'battle' }));      // direto para a Arena 1, onde há selvagens à espera

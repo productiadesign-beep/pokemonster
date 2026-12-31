@@ -4,10 +4,9 @@ const assert = require('node:assert/strict');
 const S = require('../shared.js');
 const B = require('../tools/balance.js');
 
-const FIRE = 'regular-355', WATER = 'regular-686', GRASS = 'regular-211', PIKACHU = 'regular-25',  // âncoras de tipo (só o tipo importa)
+const FIRE = 'regular-355',                                                      // âncoras de tipo (só o tipo importa): a primeira espécie de cada um
   fire = S.SPECIES[FIRE].type === 'Fogo' ? FIRE : Object.keys(S.SPECIES).find(id => S.SPECIES[id].type === 'Fogo'),
-  water = Object.keys(S.SPECIES).find(id => S.SPECIES[id].type === 'Água'), grass = Object.keys(S.SPECIES).find(id => S.SPECIES[id].type === 'Planta'),
-  steel = Object.keys(S.SPECIES).find(id => S.SPECIES[id].type === 'Metal'), electric = Object.keys(S.SPECIES).find(id => S.SPECIES[id].type === 'Elétrico');
+  water = Object.keys(S.SPECIES).find(id => S.SPECIES[id].type === 'Água'), grass = Object.keys(S.SPECIES).find(id => S.SPECIES[id].type === 'Planta');
 const T0 = 100000;
 // Duas criaturas genéricas: a bate em b com o golpe de tipo `type` no espaço `idx`.
 function pair(spA = fire, spB = grass) {
@@ -46,7 +45,7 @@ test('cada tipo tem uma identidade: Fogo e Veneno castigam, Elétrico e Gelo atr
 });
 
 test('queimadura: dano contínuo de quem aplicou, quem é de Fogo não pega, e não renova', () => {
-  const { a, b, hit } = pair(fire, grass);
+  const { b, hit } = pair(fire, grass);
   const out = hit(3);                                        // Meteoro de Magma
   assert.deepEqual(out.got, ['burn']); assert.equal(out.push, 0);
   assert.ok(b.cond.burn > T0);
@@ -100,10 +99,10 @@ test('dano de Fogo derrete o congelamento na hora', () => {
 });
 
 test('dreno devolve vida a quem bateu; empurrão só mede; escudo acende ao usar o golpe', () => {
-  const { a, b, hit } = pair(grass, fire);
+  const { a, hit } = pair(grass, fire);
   a.hp = 50;
-  const drain = hit(3, 40);                                 // Semente Explosiva
-  assert.equal(drain.heal, Math.round(40 * S.moveFx('Planta', 3)[0][2])); assert.equal(a.hp, 50 + drain.heal);
+  hit(3, 40);                                               // Semente Explosiva
+  assert.equal(a.hp, 50 + Math.round(40 * S.moveFx('Planta', 3)[0][2]));
   const push = pair(water, fire).hit(1, 10);                // Jato d'Água
   assert.equal(push.push, S.moveFx('Água', 1)[0][2]); assert.equal(push.got.length, 0);
   assert.equal(S.fxUse(a, S.moveFx('Planta', 3), T0), false);
@@ -145,7 +144,7 @@ test('sem chance de status, o tempo médio de abate entre duas criaturas iguais 
   for (let i = 0; i < 200; i++) {
     const atk = 5 + (i * 7919) % 600, def = 2 + (i * 104729) % 400, power = [0.7, 1.6, 1.9, 1.5, 3.2][i % 5], roll = 0.85 + (i % 30) / 100, crit = i % 7 === 0;
     const old = Math.max(1, Math.round(atk * (1 + 0.12 * 19) * (1 + S.battlePerks(0).atk) * power * 12 / (12 + def * (1 + 0.10 * 19)) * roll * (crit ? 1.5 : 1)));
-    assert.equal(S.damageOf(S.attackOf(atk, 20, 1 + S.battlePerks(0).atk), S.defenseOf(def, 20, 1), power, 1, 1, 1, roll, crit), old);
+    assert.equal(S.damageOf(S.attackOf(atk, 20, 1 + S.battlePerks(0).atk), S.defenseOf(def, 20, 1), power, { roll, crit }), old);
   }
 });
 

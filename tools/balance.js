@@ -19,7 +19,6 @@ const S = require(path.join(__dirname, '..', 'shared.js'));
 
 const SIM = { dt: 50, max: 30000, start: 6, near: 2.4, run: 3.4, react: 300, gap: 250, level: 20, hp: 50, atk: 10, def: 6 };   // o relógio corre em ms, como no servidor: dt por passo · max de duelo · react de cada um até o primeiro golpe   // ficha média das mecânicas (vida ~50, ataque ~10, defesa ~6) no nível 20, meio da progressão · react: até quando cada um demora a dar o primeiro golpe
 const TYPES = Object.keys(S.MOVES), NONE = 'Nenhum';           // Nenhum: adversário de referência, com os mesmos golpes e sem efeito algum
-const ALL = TYPES.concat([NONE]);
 // Uma criatura de cada tipo (a primeira da biblioteca com um tipo só e que não seja lendária): serve só para as regras que olham a espécie.
 const ANCHOR = {}; for (const t of TYPES) ANCHOR[t] = Object.keys(S.SPECIES).find(id => !S.SPECIES[id].legend && S.SPECIES[id].type === t && (S.SPECIES[id].types || []).length === 1);
 ANCHOR[NONE] = ANCHOR.Neutro;
@@ -54,7 +53,7 @@ function act(f, foe, opt, t) {
     const fx = !raw ? null : sc === 1 ? raw : raw.map(e => [e[0], Math.min(1, e[1] * sc), e[2] == null ? undefined : e[2] * sc]);   // escala (cópia): mesma identidade, outra intensidade
     if (fx) S.fxUse(f, fx, t);
     const crit = r() < PERKS.crit, roll = 0.85 + r() * 0.3, tm = S.fxMask(foe.cond, t);
-    let dmg = opt.legacy ? legacyDamage(SIM.atk, SIM.level, SIM.def, SIM.level, slot.power, roll, crit) : S.damageOf(f.atk * S.fxAtkMul(mask), foe.def, slot.power, 1, 1, 1, roll, crit);
+    let dmg = opt.legacy ? legacyDamage(SIM.atk, SIM.level, SIM.def, SIM.level, slot.power, roll, crit) : S.damageOf(f.atk * S.fxAtkMul(mask), foe.def, slot.power, { roll, crit });
     if (S.fxDefMul(tm) !== 1) dmg = Math.max(1, Math.round(dmg * S.fxDefMul(tm)));
     foe.hp = Math.max(0, foe.hp - dmg); foe.dead = foe.hp <= 0;
     if (opt.log) opt.log.push(`${t} ${f.id} golpe ${i} dano ${dmg} dist ${dist.toFixed(1)} → ${foe.hp}`);

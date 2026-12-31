@@ -619,10 +619,12 @@
   const battlePerks = bx => { const b = battleBonus(bx); return { atk: b * 0.5, crit: 0.03 + b * 0.6, dodge: b * 0.4, speed: b * 0.3 }; };
   // Dano de um golpe: ataque × potência × vantagem de tipo × ambiente do atacante ÷ ambiente do defensor, amaciado pela defesa.
   // As três funções são a conta inteira: o servidor e o simulador (tools/balance.js) fazem a mesma chamada.
-  //   mul reúne o que multiplica o atributo (experiência de batalha, joias, poções, queimadura) · roll = 0,85 a 1,15 · crit = crítico
+  //   mul reúne o que multiplica o atributo (experiência de batalha, joias, poções, queimadura). damageOf recebe os modificadores pelo nome:
+  //   eff = vantagem de tipo · env = quanto o clima e a região favorecem quem bate em relação a quem apanha · roll = 0,85 a 1,15 · crit =
+  //   crítico. Sem mods, é o golpe neutro sem variação.
   const attackOf = (stat, level, mul) => stat * (1 + 0.12 * (level - 1)) * mul;
   const defenseOf = (stat, level, mul) => stat * (1 + 0.10 * (level - 1)) * mul;
-  const damageOf = (atk, def, power, eff, am, dm, roll, crit) => Math.max(1, Math.round(atk * power * eff * am / dm * 12 / (12 + def) * roll * (crit ? 1.5 : 1)));
+  const damageOf = (atk, def, power, { eff = 1, env = 1, roll = 1, crit = false } = {}) => Math.max(1, Math.round(atk * power * eff * env * 12 / (12 + def) * roll * (crit ? 1.5 : 1)));
   const SLOTS = [
     { kind: 'melee', power: 1.6, cd: 0.55, unlock: 1, cost: 0 },
     { kind: 'proj',  power: 1.9, cd: 2.5,  unlock: 2, cost: 10, range: 14, speed: 16 },

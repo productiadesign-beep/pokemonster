@@ -754,7 +754,7 @@ function damage(src, tgt, power, fx) {
   const eff = S.typeMultSp(a.type, tgt.sp), am = S.envOf(src.sp, src.arena, src.x, src.y || 0, src.z).m, dm = S.envOf(tgt.sp, tgt.arena, tgt.x, tgt.y || 0, tgt.z).m;
   const blk = !!tgt.def;
   const cr = !!sk && Math.random() < sk.crit, dg = !!tk && !blk && Math.random() < tk.dodge;
-  let dmg = S.damageOf(atk, def, power, eff, am, dm, rnd(0.85, 1.15), cr);
+  let dmg = S.damageOf(atk, def, power, { eff, env: am / dm, roll: rnd(0.85, 1.15), crit: cr });      // clima e região: quem bate favorecido em relação a quem apanha
   const shield = S.fxDefMul(tm);
   if (shield !== 1) dmg = Math.max(1, Math.round(dmg * shield));           // com o escudo do golpe levantado, quem o tem leva menos dano (FX_SHIELD_DEF)
   if (dg) dmg = 0;                                             // esquivou
