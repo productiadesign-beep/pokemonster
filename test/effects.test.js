@@ -15,19 +15,25 @@ function pair(spA = fire, spB = grass) {
 }
 const always = () => 0, never = () => 0.99;
 
-test('os 68 golpes: 17 tipos × 4 espaços, cada um com o seu efeito, e o básico sem nenhum', () => {
+test('os 136 golpes: 17 tipos × 4 espaços × 2 golpes, cada um com o seu efeito, e o básico sem nenhum', () => {
   assert.equal(Object.keys(S.MOVES).length, 17);
-  let withFx = 0;
+  let withFx = 0; const names = new Set();
   for (const [type, moves] of Object.entries(S.MOVES)) {
     assert.equal(moves.length, 4, type);
     assert.equal(S.MOVE_FX[type].length, 4, type);
     for (let i = 0; i < 4; i++) {
-      assert.ok(S.moveFx(type, i) === null || S.moveFx(type, i).every(([k, p, mag]) => (S.FX_KINDS[k] || k === 'push' || k === 'drain') && p > 0 && p <= 1 && (mag === undefined || mag > 0)), `${type} espaço ${i}`);
-      if (S.moveFx(type, i)) withFx++;
+      assert.equal(moves[i].length, 2, `${type} espaço ${i}: dois golpes`);
+      for (const n of moves[i]) { assert.ok(!names.has(n), `nome repetido: ${n}`); names.add(n); }
+      for (let v = 0; v < 2; v++) {
+        const fx = S.moveFx(type, i, v);
+        assert.ok(fx === null || fx.every(([k, p, mag]) => (S.FX_KINDS[k] || k === 'push' || k === 'drain' || k === 'shield') && p > 0 && p <= 1 && (mag === undefined || mag > 0)), `${type} espaço ${i} golpe ${v}`);
+        if (fx) withFx++;
+      }
     }
     assert.equal(S.moveFx(type, S.BASIC.id), null);
   }
-  assert.equal(withFx, 67);                                 // só a Garra de Aço (Metal, espaço 1) é puro dano
+  assert.equal(names.size, 136);
+  assert.equal(withFx, 135);                                // só a Garra de Aço (Metal, espaço 1) é puro dano
   assert.equal(S.moveFxText('Fogo', 1), `${Math.round(S.moveFx('Fogo', 1)[0][1] * 100)}% de queimadura`);
   assert.match(S.moveFxText('Água', 3), /empurrão de [\d.]+ m · \d+% de paralisia/);
   assert.match(S.moveFxText('Luta', 2), /escudo por [\d.]+ s/);
@@ -35,7 +41,7 @@ test('os 68 golpes: 17 tipos × 4 espaços, cada um com o seu efeito, e o básic
 });
 
 test('cada tipo tem uma identidade: Fogo e Veneno castigam, Elétrico e Gelo atrasam, Fantasma e Fada tiram da luta, Luta e Psíquico atordoam, Metal e Neutro protegem', () => {
-  const kit = t => S.MOVE_FX[t].flat().filter(Boolean).map(e => e[0]);
+  const kit = t => S.MOVE_FX[t].flat(2).filter(Boolean).map(e => e[0]);      // os dois golpes de cada espaço
   for (const t of ['Fogo', 'Veneno']) assert.ok(kit(t).includes(t === 'Fogo' ? 'burn' : 'poison'), t);
   for (const t of ['Elétrico', 'Gelo']) assert.ok(kit(t).includes('para'), t);
   for (const t of ['Fantasma', 'Fada']) assert.ok(kit(t).includes('sleep'), t);
@@ -180,4 +186,72 @@ test('o cliente usa as contas do servidor: não bate nem anda sem poder agir, re
   assert.match(html, /for \(const \[id, x, z, y, f, d, sf, en, air, cx\] of m\.p\)/); assert.match(html, /for \(const \[id, x, z, f, y, cx\] of m\.w\)/);
   for (const k of [...Object.keys(S.FX_KINDS), 'push', 'drain']) assert.ok(html.includes(`${k}: [`), `som de ${k}`);
   assert.match(html, /<div id="condveil"><\/div>\n<div id="condcry"><\/div>\n<div id="mvtip"><\/div>/); assert.match(html, /condHud\.id = 'condhud'/);   // a vinheta entra antes do resto da interface, para ficar por baixo dela
+});
+
+// ---------- segunda fase: um kit por linha evolutiva ----------
+const LINES = {}; for (const id of Object.keys(S.SPECIES)) (LINES[S.SPECIES[id].type] ||= new Map()).set(S.kitLineOf(id), S.kitOf(id).join(''));
+
+test('duas linhas do mesmo tipo jogam diferente: cada tipo com mais de uma linha tem pelo menos dois kits entre elas', () => {
+  let types = 0;
+  for (const [type, lines] of Object.entries(LINES)) {
+    const kits = new Set(lines.values());
+    if (lines.size > 1) { assert.ok(kits.size >= 2, `${type}: ${lines.size} linhas e um kit só`); types++; }
+    for (const k of kits) assert.ok(/^[01]{4}$/.test(k), `${type}: ${k}`);
+  }
+  assert.equal(types, 17);
+});
+
+test('o kit é da linha: a forma evoluída usa o mesmo kit da básica, e os golpes de sempre continuam sendo a identidade do tipo', () => {
+  for (const id of Object.keys(S.SPECIES)) {
+    const sp = S.SPECIES[id];
+    if (!sp.evolves || !S.SPECIES[sp.evolves]) continue;
+    assert.equal(S.kitOf(sp.evolves).join(''), S.kitOf(id).join(''), `${sp.name} → ${S.SPECIES[sp.evolves].name}`);
+    if (S.SPECIES[sp.evolves].type === sp.type) for (let i = 0; i < 4; i++) assert.equal(S.moveOf(sp.evolves, i), S.moveOf(id, i), `${sp.name} espaço ${i}`);   // mudou o tipo (Rattata de Alola → Raticate): os nomes são do tipo, o kit é o mesmo
+  }
+  for (const type of Object.keys(S.MOVES)) for (let i = 0; i < 4; i++) {
+    assert.equal(S.moveFx(type, i), S.MOVE_FX[type][i][0], `${type} espaço ${i}: sem variante, vale o golpe de sempre`);
+    assert.equal(S.moveFxText(type, i), S.MOVE_FX[type][i][0] ? S.MOVE_FX[type][i][0].map(S.fxText).join(' · ') : '');
+  }
+});
+
+test('estável entre sessões: o kit sai só da raiz da linha, e carregar o shared.js de novo dá os mesmos kits', () => {
+  const file = require.resolve('../shared.js'), first = Object.fromEntries(Object.keys(S.SPECIES).map(id => [id, S.kitOf(id).join('')]));
+  delete require.cache[file];
+  const again = require(file);
+  for (const id of Object.keys(first)) assert.equal(again.kitOf(id).join(''), first[id], S.SPECIES[id].name);
+  assert.equal(again.kitOf('linha-que-nao-existe').length, 4);   // espécie desconhecida não derruba ninguém: só dá um kit qualquer
+});
+
+test('igual no cliente e no servidor: os dois pedem o golpe pelo kit da criatura, não pelo tipo', () => {
+  assert.match(read('server.js'), /fx = S\.moveFxOf\(src\.sp, idx\)/);
+  assert.doesNotMatch(read('server.js'), /S\.moveFx\(S\.SPECIES\[src\.sp\]\.type/);
+  const html = read('index.html');
+  assert.match(html, /const b = document\.createElement\('button'\), locked = me\.level < slot\.unlock, v = S\.kitOf\(me\.species\)\[i\], fx = S\.moveFxOf\(me\.species, i\), fxTxt = S\.moveFxTextOf\(me\.species, i\), name = S\.moveOf\(me\.species, i\);/);
+  assert.match(html, /key = me\.species \+ ':' \+ me\.level/);        // trocar de linha, mesmo tipo, ou evoluir mudando de tipo, refaz os botões
+  assert.match(html, /<h3>Ataques da linha<\/h3>\$\{S\.SLOTS\.map\(\(s, i\) => `<div>\$\{S\.moveOf\(id, i\)\}/);
+  assert.doesNotMatch(html, /S\.MOVES\[type\]\[i\]<\/span>/);
+});
+
+test('nenhum kit de linha esmaga nem é esmagado: cada um dos 16 kits de cada tipo ganha de 50% a 80% de um adversário sem efeito', () => {
+  const out = [];
+  for (const type of B.TYPES) for (const { kit, win } of B.kitStrength(type, 300, 11)) if (win < 0.5 || win > 0.8) out.push(`${type}${kit.join('')}: ${(win * 100).toFixed(0)}%`);
+  assert.deepEqual(out, []);
+});
+
+test('o simulador não pende para um lado: num espelho, cada lado vence metade', () => {
+  // com quem age primeiro alternando fixo (A, B, A, B…), as recargas de 2,5 s, 5 s e 9 s vencem sempre na mesma paridade de passo e o lado A
+  // dava a primeira batida em todo encontro de projéteis: chegou a haver 22 pontos entre "como A" e "como B" no mesmo confronto
+  for (const [type, kit] of [['Água', B.BASE_KIT], ['Inseto', B.BASE_KIT], ['Metal', B.KITS[15]], ['Veneno', B.KITS[10]]]) {
+    const w = B.pair({ type, kit }, { type, kit }, 1500, 11).win;
+    assert.ok(Math.abs(w - 0.5) < 0.04, `${type}${kit.join('')}: o lado A vence ${(w * 100).toFixed(1)}%`);
+  }
+});
+
+test('os kits alternativos não esmagam nem são esmagados: os quatro cantos de cada par de tipos (de sempre e alternativo, dos dois lados) ficam entre 30% e 70%', () => {
+  const out = [], A = B.BASE_KIT, Z = B.KITS[15];
+  for (const a of B.TYPES) for (const b of B.TYPES) if (a !== b) for (const [ka, kb] of [[A, A], [Z, A], [A, Z], [Z, Z]]) {
+    const w = B.pair({ type: a, kit: ka }, { type: b, kit: kb }, 200, 11).win;    // 200 duelos: com menos, o ruído já raspa na faixa
+    if (w < 0.3 || w > 0.7) out.push(`${a}${ka.join('')} × ${b}${kb.join('')}: ${(w * 100).toFixed(0)}%`);
+  }
+  assert.deepEqual(out, []);
 });

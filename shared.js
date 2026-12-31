@@ -435,25 +435,27 @@
     }
     return strict ? null : [P.x, P.z];
   }
-  // Ataques de cada tipo (os 4 espaços estão em SLOTS).
+  // Ataques de cada tipo: oito por tipo, dois por espaço (os 4 espaços estão em SLOTS). Em cada espaço o primeiro é o golpe de sempre,
+  // a identidade do tipo; o segundo é a alternativa, outro jeito de jogar. Cada linha evolutiva fica com um dos dois em cada espaço (kitOf,
+  // mais abaixo): é o que faz dois Pokémon de Fogo jogarem diferente, sem que o tipo perca a cara.
   const MOVES = {
-    'Planta':   ['Chicote de Cipó', 'Folha Navalha', 'Espinhos de Raiz', 'Semente Explosiva'],
-    'Água':     ['Golpe d’Água', 'Jato d’Água', 'Onda Circular', 'Tromba d’Água'],
-    'Terra':    ['Pancada', 'Pedrada', 'Tremor', 'Rochedo'],
-    'Fogo':     ['Garra em Brasa', 'Bola de Fogo', 'Erupção de Lava', 'Meteoro de Magma'],
-    'Gelo':     ['Soco Gelado', 'Estilhaço de Gelo', 'Nevasca', 'Lança Glacial'],
-    'Voador':   ['Rasante', 'Lâmina de Vento', 'Tufão', 'Ciclone'],
-    'Veneno':   ['Mordida Tóxica', 'Cuspe Ácido', 'Nuvem Tóxica', 'Bomba de Lodo'],
-    'Fantasma': ['Toque Frio', 'Fogo-Fátuo', 'Lamento', 'Espectro'],
-    'Sombra':   ['Garra Sombria', 'Dardo Sombrio', 'Pulso Sombrio', 'Eclipse'],
-    'Psíquico': ['Tapa Mental', 'Raio Mental', 'Onda Psíquica', 'Supernova Mental'],
-    'Neutro':   ['Investida', 'Disparo Rápido', 'Giro Bruto', 'Impacto Total'],
-    'Elétrico': ['Choque', 'Faísca', 'Campo Elétrico', 'Relâmpago'],
-    'Inseto':   ['Ferroada', 'Dardo de Seda', 'Enxame', 'Casulo Explosivo'],
-    'Luta':     ['Soco Direto', 'Onda de Impacto', 'Giro de Combate', 'Punho Meteoro'],
-    'Metal':    ['Garra de Aço', 'Estilhaço Metálico', 'Giro de Lâminas', 'Bigorna'],
-    'Dragão':   ['Mordida Dracônica', 'Sopro Dracônico', 'Rugido Ancestral', 'Cometa Dracônico'],
-    'Fada':     ['Toque Cintilante', 'Raio Lunar', 'Poeira Encantada', 'Estrela Cadente'],
+    'Planta':   [['Chicote de Cipó', 'Abraço de Cipó'], ['Folha Navalha', 'Disparo de Sementes'], ['Espinhos de Raiz', 'Seiva Vital'], ['Semente Explosiva', 'Flor Predatória']],
+    'Água':     [['Golpe d’Água', 'Onda Calmante'], ['Jato d’Água', 'Rajada d’Água'], ['Onda Circular', 'Vaga'], ['Tromba d’Água', 'Maré Alta']],
+    'Terra':    [['Pancada', 'Pisão'], ['Pedrada', 'Pedra Rolada'], ['Tremor', 'Terremoto'], ['Rochedo', 'Fenda']],
+    'Fogo':     [['Garra em Brasa', 'Fagulhas'], ['Bola de Fogo', 'Bola de Fumaça'], ['Erupção de Lava', 'Erupção Repentina'], ['Meteoro de Magma', 'Explosão Ígnea']],
+    'Gelo':     [['Soco Gelado', 'Sopro Gélido'], ['Estilhaço de Gelo', 'Avalanche'], ['Nevasca', 'Nevoeiro Gélido'], ['Lança Glacial', 'Blocos de Gelo']],
+    'Voador':   [['Rasante', 'Rajada de Vento'], ['Lâmina de Vento', 'Ventania'], ['Tufão', 'Redemoinho'], ['Ciclone', 'Furacão']],
+    'Veneno':   [['Mordida Tóxica', 'Ferrão'], ['Cuspe Ácido', 'Gás Tóxico'], ['Nuvem Tóxica', 'Chuva Ácida'], ['Bomba de Lodo', 'Névoa de Lodo']],
+    'Fantasma': [['Toque Frio', 'Abraço Espectral'], ['Fogo-Fátuo', 'Hipnose'], ['Lamento', 'Mão Gélida'], ['Espectro', 'Devorar Sonhos']],
+    'Sombra':   [['Garra Sombria', 'Toque Sombrio'], ['Dardo Sombrio', 'Olhar Paralisante'], ['Pulso Sombrio', 'Névoa Noturna'], ['Eclipse', 'Fome Sombria']],
+    'Psíquico': [['Tapa Mental', 'Pulso Mental'], ['Raio Mental', 'Olhar Hipnótico'], ['Onda Psíquica', 'Tormenta Mental'], ['Supernova Mental', 'Colapso Psíquico']],
+    'Neutro':   [['Investida', 'Golpe Firme'], ['Disparo Rápido', 'Disparo Certeiro'], ['Giro Bruto', 'Giro Protetor'], ['Impacto Total', 'Golpe Revigorante']],
+    'Elétrico': [['Choque', 'Faísca Vital'], ['Faísca', 'Seta Elétrica'], ['Campo Elétrico', 'Tempestade de Raios'], ['Relâmpago', 'Trovoada']],
+    'Inseto':   [['Ferroada', 'Picada de Vida'], ['Dardo de Seda', 'Névoa de Escamas'], ['Enxame', 'Fio de Seda'], ['Casulo Explosivo', 'Zumbido Hipnótico']],
+    'Luta':     [['Soco Direto', 'Soco Rápido'], ['Onda de Impacto', 'Chute Giratório'], ['Giro de Combate', 'Postura de Guarda'], ['Punho Meteoro', 'Golpe Devastador']],
+    'Metal':    [['Garra de Aço', 'Cabeçada de Aço'], ['Estilhaço Metálico', 'Placa de Aço'], ['Giro de Lâminas', 'Lâminas Giratórias'], ['Bigorna', 'Martelo de Aço']],
+    'Dragão':   [['Mordida Dracônica', 'Garra Dracônica'], ['Sopro Dracônico', 'Baforada'], ['Rugido Ancestral', 'Chama Dracônica'], ['Cometa Dracônico', 'Investida Dracônica']],
+    'Fada':     [['Toque Cintilante', 'Toque de Fada'], ['Raio Lunar', 'Brilho Lunar'], ['Poeira Encantada', 'Pó Mágico'], ['Estrela Cadente', 'Encanto']],
   };
   // Zona: o tipo de lugar em que a espécie vive (vem da planilha). Junto com os tipos, define as regiões de origem.
   const ZONES = { plain: 'Pradaria', forest: 'Floresta', mountain: 'Montanha', cave: 'Caverna', sea: 'Mar', shore: 'Beira d’água', rough: 'Terreno acidentado', urban: 'Povoado', rare: 'Raro' };
@@ -659,7 +661,9 @@
   };
   // O que cada condição faz com quem a tem (mask = fxMask): mais lento, recarga maior, dano causado ou recebido menor.
   const FX_PARA_CD = 1.35, FX_PARA_SPEED = 0.8, FX_BURN_ATK = 0.8, FX_SHIELD_DEF = 0.85;
-  // [efeito, chance, magnitude] de cada golpe, por tipo e espaço: status (chance; a magnitude, se houver, é a duração em segundos) ·
+  // [efeito, chance, magnitude] de cada golpe, por tipo e espaço: em cada espaço o par [golpe de sempre, alternativa], na ordem dos nomes
+  // de MOVES. A alternativa troca o jeito de jogar (o Fogo que empurra e ateia fogo aos poucos em vez de só queimar; a Água que atrasa e
+  // drena em vez de só empurrar) e nunca a identidade do tipo. Status (chance; a magnitude, se houver, é a duração em segundos) ·
   // push (metros) · drain (fração do dano, que volta como vida para quem bateu) · shield (segundos) · stun (chance e segundos).
   // null = só dano. Regra de bolso: o espaço 1, que se repete a cada 0,55 s, só empurra ou traz chance baixa de status; o 2 aplica o
   // status do tipo; o 3 é o golpe de grupo, com utilidade; o 4 é o golpe caro, com a chance mais alta do kit.
@@ -667,31 +671,57 @@
   // Voador e Água empurram; Luta e Psíquico atordoam; Metal e Neutro protegem.
   // As chances e magnitudes vêm do simulador (tools/balance.js): num duelo de mesma força, que hoje dura cerca de 3 s, todo status
   // dura "o resto da luta", então uma chance alta decide o duelo sozinha. Os números abaixo são os que deixam cada tipo entre 35% e
-  // 65% de vitória contra qualquer outro, sem alterar o dano dos golpes.
+  // 65% de vitória contra qualquer outro, e cada um dos 16 kits de linha com a força do kit de sempre (node tools/balance.js --kits),
+  // sem alterar o dano dos golpes.
   const MOVE_FX = {
-    'Planta':   [[['push', 1, 2]], [['drain', 1, 0.03]], [['para', 0.2]], [['drain', 1, 0.05]]],
-    'Água':     [[['push', 1, 1]], [['push', 1, 1.5]], [['push', 1, 2]], [['push', 1, 3], ['para', 0.2]]],
-    'Terra':    [[['push', 1, 2]], [['stun', 0.05, 0.3]], [['para', 0.2]], [['stun', 0.15, 0.4]]],
-    'Fogo':     [[['burn', 0.02]], [['burn', 0.05]], [['burn', 0.08]], [['burn', 0.15]]],
-    'Gelo':     [[['para', 0.04]], [['para', 0.1]], [['para', 0.2]], [['freeze', 0.2]]],
-    'Voador':   [[['push', 1, 1]], [['para', 0.15]], [['push', 1, 2]], [['push', 1, 3], ['para', 0.2]]],
-    'Veneno':   [[['poison', 0.2]], [['poison', 0.5]], [['poison', 0.85]], [['poison', 1]]],
-    'Fantasma': [[['para', 0.06]], [['burn', 0.06]], [['sleep', 0.15]], [['sleep', 0.25]]],
-    'Sombra':   [[['drain', 1, 0.04]], [['para', 0.2]], [['drain', 1, 0.06]], [['sleep', 0.2]]],
-    'Psíquico': [[['stun', 0.04, 0.4]], [['stun', 0.12, 0.4]], [['stun', 0.25, 0.5]], [['stun', 0.4, 0.6]]],
-    'Neutro':   [[['push', 1, 2]], [['push', 1, 2]], [['shield', 1, 0.8]], [['push', 1, 3], ['stun', 0.2, 0.3]]],
-    'Elétrico': [[['para', 0.04]], [['para', 0.12]], [['para', 0.2]], [['para', 0.45]]],
-    'Inseto':   [[['poison', 0.1]], [['para', 0.2]], [['poison', 0.3]], [['sleep', 0.2]]],
-    'Luta':     [[['push', 1, 2]], [['push', 1, 3]], [['shield', 1, 0.4]], [['stun', 0.08, 0.25]]],
-    'Metal':    [null, [['push', 1, 2]], [['shield', 1, 1.8]], [['push', 1, 3], ['stun', 0.45, 0.55]]],
-    'Dragão':   [[['push', 1, 2]], [['burn', 0.02]], [['para', 0.15]], [['push', 1, 2], ['burn', 0.03]]],
-    'Fada':     [[['para', 0.05]], [['sleep', 0.08]], [['sleep', 0.12]], [['sleep', 0.2], ['drain', 1, 0.03]]],
+    'Planta':  [[[['push', 1, 2]], [['drain', 1, 0.05]]], [[['drain', 1, 0.03]], [['push', 1, 1.5]]], [[['para', 0.2]], [['drain', 1, 0.1]]], [[['drain', 1, 0.05]], [['push', 1, 1.5]]]],
+    'Água':    [[[['push', 1, 1]], [['drain', 1, 0.03]]], [[['push', 1, 1.5]], [['para', 0.16]]], [[['push', 1, 2]], [['push', 1, 1.5], ['drain', 1, 0.02]]], [[['push', 1, 3], ['para', 0.2]], [['push', 1, 3], ['drain', 1, 0.08]]]],
+    'Terra':   [[[['push', 1, 2]], [['stun', 0.08, 0.3]]], [[['stun', 0.05, 0.3]], [['push', 1, 1.5]]], [[['para', 0.2]], [['push', 1, 2], ['para', 0.04]]], [[['stun', 0.15, 0.4]], [['para', 0.2], ['stun', 0.08, 0.4]]]],
+    'Fogo':    [[[['burn', 0.02]], [['push', 1, 1.5]]], [[['burn', 0.05]], [['burn', 0.05], ['push', 1, 2]]], [[['burn', 0.08]], [['stun', 0.07, 0.4], ['burn', 0.04]]], [[['burn', 0.15]], [['stun', 0.32, 0.5], ['burn', 0.05]]]],
+    'Gelo':    [[[['para', 0.04]], [['drain', 1, 0.02]]], [[['para', 0.1]], [['push', 1, 1.5], ['para', 0.05]]], [[['para', 0.2]], [['para', 0.15]]], [[['freeze', 0.2]], [['freeze', 0.12]]]],
+    'Voador':  [[[['push', 1, 1]], [['push', 1, 1]]], [[['para', 0.15]], [['push', 1, 2.5], ['stun', 0.1, 0.3]]], [[['push', 1, 2]], [['stun', 0.08, 0.4]]], [[['push', 1, 3], ['para', 0.2]], [['stun', 0.14, 0.5], ['para', 0.09]]]],
+    'Veneno':  [[[['poison', 0.2]], [['poison', 0.1], ['drain', 1, 0.03]]], [[['poison', 0.5]], [['poison', 0.2]]], [[['poison', 0.85]], [['poison', 0.38], ['drain', 1, 0.03]]], [[['poison', 1]], [['poison', 0.19], ['stun', 0.04, 0.4]]]],
+    'Fantasma':[[[['para', 0.06]], [['drain', 1, 0.02]]], [[['burn', 0.06]], [['sleep', 0.14]]], [[['sleep', 0.15]], [['para', 0.18], ['sleep', 0.07]]], [[['sleep', 0.25]], [['sleep', 0.17], ['drain', 1, 0.03]]]],
+    'Sombra':  [[[['drain', 1, 0.04]], [['drain', 1, 0.03]]], [[['para', 0.2]], [['para', 0.06]]], [[['drain', 1, 0.06]], [['sleep', 0.07], ['drain', 1, 0.02]]], [[['sleep', 0.2]], [['drain', 1, 0.08], ['sleep', 0.11]]]],
+    'Psíquico':[[[['stun', 0.04, 0.4]], [['drain', 1, 0.02]]], [[['stun', 0.12, 0.4]], [['sleep', 0.02]]], [[['stun', 0.25, 0.5]], [['para', 0.04], ['stun', 0.03, 0.4]]], [[['stun', 0.4, 0.6]], [['sleep', 0.15], ['stun', 0.2, 0.5]]]],
+    'Neutro':  [[[['push', 1, 2]], [['drain', 1, 0.04]]], [[['push', 1, 2]], [['push', 1, 1.5]]], [[['shield', 1, 0.8]], [['shield', 1, 1.2]]], [[['push', 1, 3], ['stun', 0.2, 0.3]], [['drain', 1, 0.05]]]],
+    'Elétrico':[[[['para', 0.04]], [['drain', 1, 0.02]]], [[['para', 0.12]], [['para', 0.07], ['push', 1, 0.5]]], [[['para', 0.2]], [['stun', 0.08, 0.4], ['para', 0.07]]], [[['para', 0.45]], [['para', 0.26], ['stun', 0.18, 0.5]]]],
+    'Inseto':  [[[['poison', 0.1]], [['drain', 1, 0.02]]], [[['para', 0.2]], [['poison', 0.27]]], [[['poison', 0.3]], [['sleep', 0.04], ['poison', 0.06]]], [[['sleep', 0.2]], [['para', 0.17], ['drain', 1, 0.03]]]],
+    'Luta':    [[[['push', 1, 2]], [['stun', 0.11, 0.3]]], [[['push', 1, 3]], [['stun', 0.21, 0.4]]], [[['shield', 1, 0.4]], [['shield', 1, 1.6]]], [[['stun', 0.08, 0.25]], [['push', 1, 3], ['stun', 0.45, 0.5]]]],
+    'Metal':   [[null, [['push', 1, 1]]], [[['push', 1, 2]], [['push', 1, 1], ['stun', 0.03, 0.4]]], [[['shield', 1, 1.8]], [['push', 1, 3]]], [[['push', 1, 3], ['stun', 0.45, 0.55]], [['push', 1, 2], ['stun', 0.2, 0.6]]]],
+    'Dragão':  [[[['push', 1, 2]], [['drain', 1, 0.04]]], [[['burn', 0.02]], [['para', 0.08]]], [[['para', 0.15]], [['burn', 0.05], ['para', 0.07]]], [[['push', 1, 2], ['burn', 0.03]], [['push', 1, 3], ['drain', 1, 0.1]]]],
+    'Fada':    [[[['para', 0.05]], [['push', 1, 0.5]]], [[['sleep', 0.08]], [['para', 0.17]]], [[['sleep', 0.12]], [['drain', 1, 0.04], ['sleep', 0.05]]], [[['sleep', 0.2], ['drain', 1, 0.03]], [['sleep', 0.11], ['para', 0.11]]]],
   };
-  // Efeitos do golpe de um tipo num espaço (o básico não tem). moveFxText é a legenda: "35% de queimadura · empurrão de 2 m".
-  const moveFx = (type, idx) => idx === BASIC.id ? null : (MOVE_FX[type] || [])[idx] || null;
+  // Efeitos do golpe de um tipo num espaço (o básico não tem): v = 0, o golpe de sempre; v = 1, a alternativa. moveFxText é a legenda:
+  // "35% de queimadura · empurrão de 2 m".
+  const moveFx = (type, idx, v = 0) => idx === BASIC.id ? null : ((MOVE_FX[type] || [])[idx] || [])[v] || null;
   const fxText = ([k, p, mag]) => k === 'push' ? `empurrão de ${mag} m` : k === 'drain' ? `dreno de ${Math.round(mag * 100)}%` : k === 'shield' ? `escudo por ${mag} s`
     : k === 'stun' ? `${Math.round(p * 100)}% de atordoamento por ${mag} s` : `${Math.round(p * 100)}% de ${FX_KINDS[k].name.toLowerCase()}`;
-  const moveFxText = (type, idx) => { const fx = moveFx(type, idx); return fx ? fx.map(fxText).join(' · ') : ''; };
+  const moveFxText = (type, idx, v) => { const fx = moveFx(type, idx, v); return fx ? fx.map(fxText).join(' · ') : ''; };
+  // Linha do kit: algumas formas regionais evoluem para a mesma forma (Rattata de Alola e Rattata chegam os dois ao Raticate). Como o kit é
+  // da linha inteira, linhas que se encontram partilham o kit da raiz que vem primeiro na biblioteca: a criatura evoluída nunca troca de golpes.
+  const KIT_LINE = {}, EVOLVES_TO = new Set(Object.values(SPECIES).map(sp => sp.evolves).filter(Boolean));
+  for (const id of Object.keys(SPECIES)) {
+    if (EVOLVES_TO.has(id) || !SPECIES[id].evolves) continue;   // só as formas básicas puxam a linha
+    const chain = []; for (let sp = id; sp && !chain.includes(sp); sp = SPECIES[sp].evolves) chain.push(sp);
+    const line = KIT_LINE[chain[chain.length - 1]] || id;
+    for (const sp of chain) KIT_LINE[sp] = line;
+  }
+  const kitLineOf = sp => KIT_LINE[sp] || sp;
+  // Kit de uma linha evolutiva: qual dos dois golpes de cada espaço a linha usa ([0, 1, 0, 0] = a alternativa só no espaço 2). Sai de uma
+  // contagem determinística sobre a linha, no espírito de lairFor: a mesma linha tem sempre o mesmo kit, em qualquer sessão, e a criatura
+  // evoluída não troca de golpes (o kit é da linha). Um bit de v escolhe o golpe de cada espaço.
+  const KIT = {};
+  function kitOf(sp) {
+    const r = kitLineOf(sp);
+    if (KIT[r]) return KIT[r];
+    let h = 7; for (let i = 0; i < r.length; i++) h = (h * 31 + r.charCodeAt(i)) % 2147483646;
+    return KIT[r] = [0, 1, 2, 3].map(i => h >> i & 1);
+  }
+  // O golpe que a criatura de fato usa: nome e efeitos do espaço, do kit da linha dela (o servidor aplica, o navegador mostra).
+  const moveOf = (sp, idx) => ((MOVES[SPECIES[sp]?.type] || [])[idx] || [])[kitOf(sp)[idx]] || '';
+  const moveFxOf = (sp, idx) => moveFx(SPECIES[sp]?.type, idx, kitOf(sp)[idx]);
+  const moveFxTextOf = (sp, idx) => { const fx = moveFxOf(sp, idx); return fx ? fx.map(fxText).join(' · ') : ''; };
   // Quem está com o quê agora: um inteiro de bits (FX), que é o que vai para o navegador. Sem condição nenhuma, não aloca nada.
   function fxMask(cond, t) {
     if (!cond) return 0;
@@ -1045,7 +1075,7 @@
   const villageSolid = (x, z) => Math.hypot(x - VILLAGE.x, z - VILLAGE.z) < VILLAGE.R + 4;
   const F = { villageSolid, CANAL, canalDist, canalZone, VILLAGE, villageMask, villageH, villageZone, villagePools, SEA, seaDist, inSea, BEACON, beaconOn, POTIONS, CAP_ITEM, CAP_START, CAP_DROP, crystalRoll, SHOP, CAP_PRICE, ownTotem, shopCost, POT_DROP, POT_START, BAR_SLOTS, POT_COOLDOWN, potionRoll, BUFF_MAX, BUFF_DROP, BUFF_KEYS, BUFF_SIZES, buffClick, buffRoll, isPotion, GEM_MAX_LV, LV_BONUS, refineCost, keyOf, parseKey, isItem, itemOf, itemName, itemBonus, itemVal, TOTEMS, TOTEM_RANGE, totemNear, totemTakes, ITEMS, TYPE_ITEMS, RARITIES, ITEM_MAX, LOOT, lootRoll, STATS, GEM_SLOTS, GEM_PLACES, GEM_PLACE_NAMES, GEM_SET, gemKind, gemFits, gemPlace, canUse, cleanGems, gemBonus, WORLD, LIMIT, SPAWN, MAX_LIVES, ARENAS, BATTLE, OPEN, limitOf, biomeW, biomeAt, setArena, waterY, heightA, groundYA, arenaMult, flora, floraChunk, CHUNK, FOOD, FRUIT_TREES, lerp, smooth, height, groundY,
               BASIC, battleBonus, battlePerks, attackOf, defenseOf, damageOf, SPECIES, STARTERS, FIRST, LIBRARY, RECORDS, PENDING, register, HABITATS, RARITY, LAIR, lairOf, LEGENDS, ZONES, RELIEFS, reliefAt, homesOf, heightOfSize, envOf, zoneFit, typeMultSp, fbm, habitatOf, swims, flies, ceilOf, mediumAt, needsAir, airUse, AIR, sheetAt, lastSheet: () => lastSheet, ashBand, VOLCANO, volcanoNear, RIVER, LAKES, CAVE, CAVE_BIOMES, caveFloor, caveHead, caveBiome, caveSpace, caveMouth, MOUTH_CELL, AQ_DEPTH, findWater, SLOTS, MOVES, typeMult, maxHp, xpNeed, resolve, CATCH, catchChance, rootOf, minLevel,
-              FX, FX_NOACT, FX_DOTS, FX_IMM, FX_WAKE, FX_KINDS, MOVE_FX, moveFx, fxText, moveFxText, fxMask, fxCanAct, fxSpeedMul, fxCdMul, fxAtkMul, fxDefMul, fxCatchMul, fxUse, fxHit, fxTick, fxClear };
+              FX, FX_NOACT, FX_DOTS, FX_IMM, FX_WAKE, FX_KINDS, MOVE_FX, moveFx, moveOf, moveFxOf, moveFxTextOf, kitOf, kitLineOf, fxText, moveFxText, fxMask, fxCanAct, fxSpeedMul, fxCdMul, fxAtkMul, fxDefMul, fxCatchMul, fxUse, fxHit, fxTick, fxClear };
   root.FERALIS = F;
   if (typeof module !== 'undefined' && module.exports) module.exports = F;
 })(typeof globalThis !== 'undefined' ? globalThis : this);

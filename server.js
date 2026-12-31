@@ -739,7 +739,7 @@ const gemsOf = p => p.kind === 'player' ? S.gemBonus(p.mons[p.base] && p.mons[p.
 const hpMax = p => Math.round(S.maxHp(p.sp, p.level) * (1 + gemsOf(p).hp));
 
 // ---------- combate ----------
-// Um golpe de src acertou tgt. fx = os efeitos do golpe (S.moveFx; null se não tem): só valem quando o dano é maior que zero, isto é,
+// Um golpe de src acertou tgt. fx = os efeitos do golpe (S.moveFxOf; null se não tem): só valem quando o dano é maior que zero, isto é,
 // nunca num golpe esquivado, absorvido pela defesa ou barrado pela proteção de chegada. Toda a regra está em shared.js (fxHit).
 function damage(src, tgt, power, fx) {
   if (tgt.held || tgt.dead) return;                            // preso num cristal de captura
@@ -1370,7 +1370,7 @@ function aim(src, range, minDot, vr) {                         // alvo mais pró
   return best;
 }
 function useMove(src, idx, prefId) {
-  const slot = idx === S.BASIC.id ? S.BASIC : S.SLOTS[idx], arena = src.arena, fx = S.moveFx(S.SPECIES[src.sp].type, idx);      // fx: efeitos do golpe (o básico não tem)
+  const slot = idx === S.BASIC.id ? S.BASIC : S.SLOTS[idx], arena = src.arena, fx = S.moveFxOf(src.sp, idx);      // fx: efeitos do golpe (o básico não tem)
   if (fx && S.fxUse(src, fx, now())) broadcastA(arena, { t: 'fx', id: src.id, fx: ['shield'], ...(cxOf(src) || null) });      // escudo: vale ao usar, acerte ou não
   let pref = null, locked = false;                             // alvo travado pelo jogador: vale se estiver ao alcance, sem exigir estar de frente
   if (prefId) {

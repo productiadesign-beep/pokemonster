@@ -198,6 +198,7 @@
   #mvtip .fx { display: flex; align-items: flex-start; gap: 7px; margin-top: 5px; } #mvtip .fx > svg { flex: none; width: 16px; height: 16px; margin-top: 1px; filter: drop-shadow(0 1px 1px #000); }
   #mvtip .fx b { display: inline; font-size: 12.5px; margin: 0; } #mvtip .fx i { display: block; opacity: .7; font-style: normal; font-size: 11.5px; }
   #mvtip .none { opacity: .65; font-style: italic; }
+  #mvtip .alt { margin-top: 8px; padding-top: 6px; border-top: 1px solid rgba(255,255,255,.12); opacity: .8; } #mvtip .alt b { display: inline; font-size: 12px; margin: 0; } #mvtip .alt small { display: inline; font-size: 11px; margin: 0; }
   #dexmore em { color: #ffd98a; font-style: normal; font-size: 12px; margin-left: 4px; }
   /* no Baú, a poção temporária ligada brilha na cor dela */
   .slot.ghost { border-style: dashed; } .slot.ghost i { color: #ffd98a; }
@@ -3003,13 +3004,14 @@ function canAct() {
   return false;
 }
 const mvtip = $('mvtip');
-function showMoveTip(b, i, type, slot, locked) {           // a dica do golpe: o efeito de cada selo, com o que ele faz
-  const fx = S.moveFx(type, i), r = b.getBoundingClientRect();
+function showMoveTip(b, i, sp, slot, locked) {             // a dica do golpe: o efeito de cada selo, com o que ele faz, e o outro golpe do espaço
+  const type = S.SPECIES[sp].type, v = S.kitOf(sp)[i], other = S.MOVES[type][i][1 - v], otherFx = S.moveFxText(type, i, 1 - v), fx = S.moveFxOf(sp, i), r = b.getBoundingClientRect();
   mvtip.style.setProperty('--c', typeColor(type));
-  mvtip.innerHTML = `<b>${S.MOVES[type][i]}</b><small>tecla ${i + 1}${slot.cost ? ` · ${slot.cost} de energia` : ''}${locked ? ` · libera no nível ${slot.unlock}` : ''}</small>`
+  mvtip.innerHTML = `<b>${S.moveOf(sp, i)}</b><small>tecla ${i + 1}${slot.cost ? ` · ${slot.cost} de energia` : ''}${locked ? ` · libera no nível ${slot.unlock}` : ''}</small>`
     + (fx ? fx.map(e => { const K = S.FX_KINDS[e[0]], why = K ? CX_TIP[e[0]] : e[0] === 'push' ? 'Afasta quem acertou: abre espaço para investir, capturar ou fugir.' : 'Devolve a quem bateu uma parte do dano, como vida.';
         return `<div class="fx">${cxIcon(e[0], K ? cxHex(K.col) : typeColor(type))}<div><b>${S.fxText(e)}</b><i>${why}</i></div></div>`; }).join('')
-      : '<div class="none">Só dano: nenhum efeito além do golpe.</div>');
+      : '<div class="none">Só dano: nenhum efeito além do golpe.</div>')
+    + `<div class="alt"><b>${other}</b> <small>· ${otherFx || 'só dano'} · golpe de outra linha de ${type}</small></div>`;   // o outro golpe do espaço: é o que as outras linhas do tipo usam
   mvtip.style.display = 'block';
   mvtip.style.left = Math.max(125, Math.min(innerWidth - 125, r.left + r.width / 2)) + 'px';
   mvtip.style.top = Math.max(8, r.top - mvtip.offsetHeight - 10) + 'px';
@@ -3261,16 +3263,16 @@ const MOVE_SVG = [
 ];
 let movesKey = '';
 function refreshMoves() {
-  const type = S.SPECIES[me.species].type, key = type + me.level;
+  const type = S.SPECIES[me.species].type, key = me.species + ':' + me.level;      // os golpes são do kit da linha e os nomes, do tipo: outra linha, ou uma evolução que muda de tipo, refaz os botões
   if (key === movesKey) return;
   movesKey = key; movesEl.textContent = ''; hideMoveTip();
   S.SLOTS.forEach((slot, i) => {
-    const b = document.createElement('button'), locked = me.level < slot.unlock, fx = S.moveFx(type, i), fxTxt = S.moveFxText(type, i);
+    const b = document.createElement('button'), locked = me.level < slot.unlock, v = S.kitOf(me.species)[i], fx = S.moveFxOf(me.species, i), fxTxt = S.moveFxTextOf(me.species, i), name = S.moveOf(me.species, i);
     b.className = 'mv' + (locked ? ' locked' : '');
     b.style.setProperty('--c', typeColor(type));
-    b.innerHTML = `<b>${i + 1}</b><svg viewBox="0 0 40 40" aria-hidden="true">${MOVE_SVG[i % MOVE_SVG.length].replaceAll('{c}', typeColor(type))}</svg><span>${S.MOVES[type][i]}</span><small>${locked ? 'Nv. ' + slot.unlock : slot.cost ? '⚡' + slot.cost : ''}</small><em>${fx ? fx.map(([k]) => cxIcon(k, S.FX_KINDS[k] ? cxHex(S.FX_KINDS[k].col) : typeColor(type))).join('') : ''}</em><i></i>`;
-    b.setAttribute('aria-label', S.MOVES[type][i] + (fxTxt ? ` — ${fxTxt}` : '') + ` (tecla ${i + 1})` + (locked ? ` — libera no nível ${slot.unlock}` : slot.cost ? ` — gasta ${slot.cost} de energia` : ''));
-    b.addEventListener('mouseenter', () => showMoveTip(b, i, type, slot, locked)); b.addEventListener('focus', () => showMoveTip(b, i, type, slot, locked));
+    b.innerHTML = `<b>${i + 1}</b><svg viewBox="0 0 40 40" aria-hidden="true">${MOVE_SVG[i % MOVE_SVG.length].replaceAll('{c}', typeColor(type))}</svg><span>${name}</span><small>${locked ? 'Nv. ' + slot.unlock : slot.cost ? '⚡' + slot.cost : ''}</small><em>${fx ? fx.map(([k]) => cxIcon(k, S.FX_KINDS[k] ? cxHex(S.FX_KINDS[k].col) : typeColor(type))).join('') : ''}</em><i></i>`;
+    b.setAttribute('aria-label', name + (fxTxt ? ` — ${fxTxt}` : '') + (v ? ' — golpe da linha de ' + S.SPECIES[S.rootOf(me.species)].name : '') + ` (tecla ${i + 1})` + (locked ? ` — libera no nível ${slot.unlock}` : slot.cost ? ` — gasta ${slot.cost} de energia` : ''));
+    b.addEventListener('mouseenter', () => showMoveTip(b, i, me.species, slot, locked)); b.addEventListener('focus', () => showMoveTip(b, i, me.species, slot, locked));
     b.addEventListener('mouseleave', hideMoveTip); b.addEventListener('blur', hideMoveTip);
     b.addEventListener('click', () => { b.blur(); hideMoveTip(); tryAttack(i); });
     movesEl.appendChild(b);
@@ -3306,7 +3308,7 @@ function tryAttack(i) {
   if (!me || me.dead || me.def || wantDef || me.level < slot.unlock || t < cdEnd[i] || t < globalCd) return;
   if (!canAct()) return;
   if (slot.kind === 'melee' && !meleeReach(i)) return;
-  if (my.energy < slot.cost) { if (t > noEnergyMsg) { noEnergyMsg = t + 1500; log(`Energia insuficiente para ${S.MOVES[S.SPECIES[me.species].type][i]} (custa ${slot.cost}). Coma frutinhas ou cogumelos.`); } return; }
+  if (my.energy < slot.cost) { if (t > noEnergyMsg) { noEnergyMsg = t + 1500; log(`Energia insuficiente para ${S.moveOf(me.species, i)} (custa ${slot.cost}). Coma frutinhas ou cogumelos.`); } return; }
   my.energy -= slot.cost; refreshEnergy();
   cdEnd[i] = t + (cdDur[i] = slot.cd * 1000 * S.fxCdMul(me.cx || 0)); globalCd = t + 320; sfx('atk');
   if (me.inst) playOnce(me.inst, 'attack');
@@ -3609,7 +3611,7 @@ const handlers = {
       const g = $('xpgain'), o = $('xporbs'); g.textContent = `+${m.gain} XP`;
       g.classList.remove('show'); o.classList.remove('up'); void g.offsetWidth; g.classList.add('show'); if (m.up) o.classList.add('up');
     }
-    if (e === me && m.up) S.SLOTS.forEach((s, i) => { if (s.unlock === m.level) log(`Novo ataque: ${S.MOVES[S.SPECIES[m.sp].type][i]} (tecla ${i + 1})`); });
+    if (e === me && m.up) S.SLOTS.forEach((s, i) => { if (s.unlock === m.level) log(`Novo ataque: ${S.moveOf(m.sp, i)} (tecla ${i + 1})`); });
     if (e === me && m.evo) log('Seus ataques mudaram para o tipo ' + S.SPECIES[m.sp].type);
     if (e === me) { if (m.swap) { cdEnd.fill(0); cdDur.fill(0); e.setCx(0); arenaHint(); log(`${S.SPECIES[m.sp].name} entrou em campo (Nv. ${m.level})`); } markRoster(); }
   },
@@ -3967,7 +3969,8 @@ function showDex(key) {
   dexMore.innerHTML = `<div><h3>Atributos no nível 1</h3>${stat('Vida', sp.hp, 107)}${stat('Ataque', sp.atk, 19)}${stat('Defesa', sp.def, 16)}${stat('Velocidade', Math.round(sp.spe * 100), 130)}
       <h3>Regiões de origem</h3><div>${sp.homes.map(b => S.ARENAS[b].name).join(', ')}</div>
       <h3>Vantagens</h3><div>Forte contra: ${strong.join(', ') || 'nenhum tipo'}</div><div>Fraco contra: ${weak.join(', ') || 'nenhum tipo'}</div></div>
-    <div><h3>Ataques</h3>${S.MOVES[sp.type].map((n, i) => `<div>${n} <small style="opacity:.65">· Nv. ${S.SLOTS[i].unlock}</small>${S.moveFxText(sp.type, i) ? `<em class="fx">${S.moveFxText(sp.type, i)}</em>` : ''}</div>`).join('')}
+    <div><h3>Ataques da linha</h3>${S.SLOTS.map((s, i) => `<div>${S.moveOf(id, i)} <small style="opacity:.65">· Nv. ${s.unlock}</small>${S.moveFxTextOf(id, i) ? `<em class="fx">${S.moveFxTextOf(id, i)}</em>` : ''}</div>`).join('')}
+      <h3>Outros golpes de ${sp.type}</h3><div>${S.SLOTS.map((s, i) => S.MOVES[sp.type][i][1 - S.kitOf(id)[i]]).join(' · ')}</div><div><small style="opacity:.65">Cada linha evolutiva fica com um dos dois golpes de cada espaço.</small></div>
       <h3>Evolução</h3><div>${evo}</div></div>`;
   det.textContent = dexMore.hidden ? 'Mais detalhes' : 'Menos detalhes';
 }
