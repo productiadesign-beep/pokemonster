@@ -1021,7 +1021,9 @@ function detectDevice() {
   if (/mali-(4\d\d|t\d)|adreno \(tm\) [2-5]\d\d|powervr sgx|videocore|mobile intel|intel.*gma |intel\(r\) hd graphics( family| [2-4]\d{3}|,| direct3d| opengl|$)|geforce (gt )?[2-9][1-3]0m?\b|radeon hd/.test(g)) return set('low', 'placa de vídeo antiga');
   if (d.cores && d.cores <= 2) return set('low', 'processador de até 2 núcleos');
   if (d.mem && d.mem <= 2) return set('low', 'pouca memória');
-  if (d.mobile) return ios || ((!d.cores || d.cores >= 8) && (!d.mem || d.mem >= 4)) ? set('mid', 'celular ou tablet') : set('low', 'celular ou tablet de entrada');
+  // Celular: quase todo Android tem 8 núcleos e 4 GB, do mais simples ao intermediário, então isso não separa nada. Só o aparelho que declara
+  // 8 GB ou mais (o teto do que o navegador informa) começa no perfil médio; os demais abrem no leve, que é o que um intermediário aguenta.
+  if (d.mobile) return ios || (d.cores >= 8 && d.mem >= 8) ? set('mid', 'celular ou tablet') : set('low', 'celular ou tablet intermediário');
   if (/rtx|gtx|radeon (rx|pro)|geforce.*\d{4}|arc\(tm\)|apple m\d/.test(g) && (!d.cores || d.cores >= 4)) return set('high', 'placa de vídeo dedicada');
   if (/intel|radeon|amd/.test(g)) return set('mid', 'vídeo integrado');
   return d.cores >= 8 && (!d.mem || d.mem >= 8) ? set('high', 'processador e memória folgados') : set('mid', 'computador intermediário');
@@ -1042,7 +1044,11 @@ const BOOT = { aa: Q.aa, soft: Q.soft };                 // estes dois só mudam
 
 const renderer = new THREE.WebGLRenderer({ antialias: Q.aa, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Q.ratio);
+renderer.debug.checkShaderErrors = false;               // conferir o log de cada programa obriga a esperar a compilação com o jogo parado
 renderer.setSize(innerWidth, innerHeight);
+// Sombra das malhas instanciadas: material de profundidade próprio. No passe de sombra o Three usa um material só para tudo e refaz a
+// configuração do programa a cada troca entre malha comum, instanciada e com esqueleto (as com esqueleto: creature-loader.js).
+THREE.InstancedMesh.prototype.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = Q.soft ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
 document.body.appendChild(renderer.domElement);
@@ -1333,8 +1339,8 @@ function makeTotem(T) {
     for (let i = 0; i < 5; i++) { const a = i * 1.257, c = add(new THREE.ConeGeometry(0.34, 1.2, 4), dark, Math.cos(a) * 0.6, 0.45, Math.sin(a) * 0.6, top); c.scale.z = 0.4; c.rotation.set(Math.sin(a) * 0.6, -a, -Math.cos(a) * 0.6); }
   }
   const gy = BASE + y * TS + 2.4, gem = add(new THREE.OctahedronGeometry(0.75, 0), glow, 0, gy, 0, g);      // a joia do totem, girando acima dele
-  const ring = add(new THREE.RingGeometry(3.3, 3.7, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide }), 0, BASE + 0.06, 0, g);
-  const bh = 170, beamMat = (o, w) => new THREE.MeshBasicMaterial({ color: col.clone().lerp(T_WHITE, w), transparent: true, opacity: o, depthWrite: false, side: THREE.DoubleSide, fog: false });      // clareada: aparece contra o céu mesmo nos tipos de cor escura
+  const ring = add(new THREE.RingGeometry(3.3, 3.7, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }), 0, BASE + 0.06, 0, g);
+  const bh = 170, beamMat = (o, w) => new THREE.MeshBasicMaterial({ color: col.clone().lerp(T_WHITE, w), transparent: true, opacity: o, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, fog: false });      // clareada: aparece contra o céu mesmo nos tipos de cor escura
   const beam = add(new THREE.CylinderGeometry(4.2, 2.6, bh, 14, 1, true), beamMat(0.12, 0.6), 0, bh / 2, 0, g);      // farol: coluna de luz translúcida, vista de muito longe (nasce no chão, em volta do totem; a do mar sai acima da água)
   const core = add(new THREE.CylinderGeometry(1.5, 1.1, bh, 10, 1, true), beamMat(0.32, 0.3), 0, bh / 2, 0, g);      // miolo na cor do tipo, suave (passa por dentro da coluna)
   const cv = document.createElement('canvas'); cv.width = 256; cv.height = 64;      // placa com o nome
@@ -1430,8 +1436,8 @@ function treeLimbGeo(pts, r0, r1, ts, rs) {
 }
 // Tufo de folhas: uma esfera lisa de superfície ondulada (não parece uma bola), mais escura embaixo e mais clara em cima.
 // A cor de cada tufo (amarelo, vermelho, verde) multiplica esse sombreado.
-function treeCloudGeo() {
-  const g = new THREE.SphereGeometry(1, 28, 20), p = g.attributes.position, col = [];
+function treeCloudGeo(ws = 28, hs = 20) {
+  const g = new THREE.SphereGeometry(1, ws, hs), p = g.attributes.position, col = [];
   for (let i = 0; i < p.count; i++) {
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
     const k = 1 + 0.1 * Math.sin(x * 5.2 + 1.3) * Math.cos(y * 4.4 + 0.4) + 0.08 * Math.sin(z * 6.1 + x * 3.3) + 0.05 * Math.cos(y * 9 + z * 7) + 0.035 * Math.sin(x * 13 + y * 11) * Math.sin(z * 12 + 2);
@@ -1494,7 +1500,7 @@ function makeNpc(N, idx) {
   // A copa não é uma peça só: cada um dos sete galhos mestres carrega o seu pedaço (ramos, tufos de folhas, folhas soltas,
   // cipós, fitas e lanternas) e balança por conta própria, no seu ritmo; o miolo do alto é um oitavo pedaço, mais firme.
   const o = new THREE.Object3D(), tint = new THREE.Color(), tone = new THREE.Color(), dir = new THREE.Vector3(), V = (x, y, z) => new THREE.Vector3(x, y, z);
-  const PIV = 7.4, limbs = [], hangs = [], cloudGeo = treeCloudGeo();      // PIV: altura em que os galhos se prendem ao tronco (o eixo do balanço)
+  const PIV = 7.4, limbs = [], hangs = [], puffLod = [], cloudGeo = treeCloudGeo(...({ low: [14, 10], mid: [20, 14] }[Q.tier] || [28, 20])), cloudGeoFar = treeCloudGeo(12, 8);      // PIV: altura em que os galhos se prendem ao tronco (o eixo do balanço)
   const puffMat = M(0xffffff, { vertexColors: true, roughness: 0.82, emissive: 0x5a3600, emissiveIntensity: 0.32 }), fleckMat = M(0xffffff, { side: THREE.DoubleSide, roughness: 0.7, emissive: 0x6a4200, emissiveIntensity: 0.5 });
   const leafGeo = new THREE.BufferGeometry();                 // uma folha: losango alongado, dobrado na nervura
   leafGeo.setAttribute('position', new THREE.Float32BufferAttribute([0, -0.3, 0, 0.14, 0, 0.05, 0, 0.3, 0, -0.14, 0, 0.05], 3)); leafGeo.setIndex([0, 1, 2, 0, 2, 3]); leafGeo.computeVertexNormals();
@@ -1507,13 +1513,15 @@ function makeNpc(N, idx) {
   // um pedaço da copa: puffs = [x, y, z, largura, andar] nas coordenadas da árvore
   const cluster = (puffs, nHang, nVine) => {
     const grp = new THREE.Group(); grp.position.y = PIV; mon.add(grp);
-    const im = new THREE.InstancedMesh(cloudGeo, puffMat, puffs.length);
+    // Os tufos da copa existem em dois detalhes: o completo, de perto, e um leve (um sexto dos triângulos), do resto do mapa. São mais de
+    // duzentos tufos por árvore, desenhados duas vezes por causa da sombra; de longe a diferença não aparece.
+    const im = new THREE.InstancedMesh(cloudGeo, puffMat, puffs.length), imFar = new THREE.InstancedMesh(cloudGeoFar, puffMat, puffs.length);
     puffs.forEach((P, i) => {
       P[5] = P[3] * (0.62 + rnd() * 0.18);                    // altura do tufo
-      o.position.set(P[0], P[1] - PIV, P[2]); o.scale.set(P[3], P[5], P[3] * (0.82 + rnd() * 0.36)); o.rotation.set(rnd() * 0.5 - 0.25, rnd() * 6.28, rnd() * 0.5 - 0.25); o.updateMatrix(); im.setMatrixAt(i, o.matrix);
-      im.setColorAt(i, tint.setHex(leafHex(P[4])).lerp(tone.setHex(0xffe9a0), rnd() * 0.2));
+      o.position.set(P[0], P[1] - PIV, P[2]); o.scale.set(P[3], P[5], P[3] * (0.82 + rnd() * 0.36)); o.rotation.set(rnd() * 0.5 - 0.25, rnd() * 6.28, rnd() * 0.5 - 0.25); o.updateMatrix(); im.setMatrixAt(i, o.matrix); imFar.setMatrixAt(i, o.matrix);
+      im.setColorAt(i, tint.setHex(leafHex(P[4])).lerp(tone.setHex(0xffe9a0), rnd() * 0.2)); imFar.setColorAt(i, tint);
     });
-    im.castShadow = true; grp.add(im);
+    im.castShadow = imFar.castShadow = true; imFar.visible = false; grp.add(im, imFar); puffLod.push([im, imFar]);
     const low = puffs.filter(P => P[4] === 0), vines = [];
     for (let k = 0; k < nVine && low.length; k++) { const P = low[Math.floor(rnd() * low.length)]; vines.push([P[0] + (rnd() - 0.5) * P[3], P[1] - P[5] * 0.8, P[2] + (rnd() - 0.5) * P[3], 4 + Math.floor(rnd() * 7)]); }
     const nF = puffs.length * 11 + vines.reduce((n, v) => n + v[3], 0), fl = new THREE.InstancedMesh(leafGeo, fleckMat, nF);
@@ -1565,7 +1573,7 @@ function makeNpc(N, idx) {
   // ---- a aura, as centelhas, as folhas que caem e a brisa ----
   const aura = new THREE.Sprite(new THREE.SpriteMaterial({ map: auraTex(), color: 0xffe9a8, transparent: true, opacity: 0.4, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
   aura.position.y = 9.5; aura.scale.set(40, 26, 1); g.add(aura);
-  const halo = add(new THREE.RingGeometry(4.2, 6.6, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd86a, transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }), 0, 0.46, 0, g);
+  const halo = add(new THREE.RingGeometry(4.2, 6.6, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffd86a, transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, forceSinglePass: true }), 0, 0.46, 0, g);
   const sparks = [0, 1].map(k => {
     const n = 60, pos = new Float32Array(n * 3);
     for (let i = 0; i < n; i++) { const a = rnd() * 6.2832, r = 2 + Math.sqrt(rnd()) * 11, low = rnd() < 0.3; pos[i * 3] = Math.sin(a) * r; pos[i * 3 + 1] = low ? 1.5 + rnd() * 6 : 8.5 + rnd() * 6; pos[i * 3 + 2] = Math.cos(a) * r; }
@@ -1589,7 +1597,7 @@ function makeNpc(N, idx) {
     cx.font = '900 42px system-ui, sans-serif'; cx.fillStyle = '#3a2a08'; cx.fillText('!', 32, 35);
   });
   mark.scale.set(2.6, 2.6, 1); mark.position.y = 20.2; mark.visible = false; g.add(mark);
-  const beam = add(new THREE.CylinderGeometry(2.2, 1.4, 130, 10, 1, true), new THREE.MeshBasicMaterial({ color: 0xffd84d, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide, fog: false }), 0, 78, 0, g);
+  const beam = add(new THREE.CylinderGeometry(2.2, 1.4, 130, 10, 1, true), new THREE.MeshBasicMaterial({ color: 0xffd84d, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, fog: false }), 0, 78, 0, g);
   beam.visible = false;
   // O santuário, o tronco e as cordas não se movem: viram uma malha por material. Em cada galho, o mesmo com os ramos; em cada fita ou lanterna, com as peças dela.
   { const moving = new Set([flame, ...limbs.map(L => L.g)]), fix = new THREE.Group();
@@ -1598,7 +1606,7 @@ function makeNpc(N, idx) {
     for (const L of limbs) { const tmp = new THREE.Group(); for (const c of [...L.g.children]) if (c.isMesh && !c.isInstancedMesh) tmp.add(c); if (tmp.children.length) mergeStatic(tmp, L.g); }
     for (const h of hangs) if (h.children.length > 1) { const tmp = new THREE.Group(); for (const c of [...h.children]) tmp.add(c); mergeStatic(tmp, h); } }
   npcRoot.add(g); g.updateMatrix(); g.matrixAutoUpdate = false; g.updateMatrixWorld(true);      // a árvore não sai do lugar: sem isto ela forçaria a atualização de tudo o que tem dentro, a cada quadro
-  return { N, g, mon, limbs, hangs, aura, halo, sparks, fall, drops, gusts, flame, mark, beam, ph: idx * 1.9 };
+  return { N, g, mon, limbs, hangs, puffLod, aura, halo, sparks, fall, drops, gusts, flame, mark, beam, ph: idx * 1.9 };
 }
 function setNpcs(list) {
   if (npcRoot) { scene.remove(npcRoot); npcRoot.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } }); }
@@ -1614,7 +1622,7 @@ function setHerbs() {
   herbs = [];
   const s = questStep(); if (!npcRoot || !s || s.k !== 'herb' || !s.herbs) return;
   const leaf = new THREE.MeshStandardMaterial({ color: 0xbfe8d0, emissive: 0x2f8a6a, emissiveIntensity: 0.7, roughness: 1, flatShading: true }), bud = new THREE.MeshBasicMaterial({ color: 0xeafff6 });
-  const ring = new THREE.MeshBasicMaterial({ color: 0x9ff5d8, transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide });
+  const ring = new THREE.MeshBasicMaterial({ color: 0x9ff5d8, transparent: true, opacity: 0.6, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true });
   s.herbs.forEach(([x, z, y], i) => {
     if (QS.got >> i & 1) return;
     const g = new THREE.Group(); g.position.set(x, y, z);
@@ -1624,7 +1632,7 @@ function setHerbs() {
     npcRoot.add(g); herbs.push({ g, x, z, y, i, r });
   });
 }
-const NPC_O = new THREE.Object3D();
+const NPC_O = new THREE.Object3D(), HANG_D = { low: 30, mid: 40 }[Q.tier] || 130;
 function updateNpcs(dt, t) {
   qWhereT -= dt; if (qWhereT <= 0) { qWhereT = 0.5; questWhere(); }
   if (!npcs.length || !me) return;
@@ -1632,6 +1640,9 @@ function updateNpcs(dt, t) {
   for (const o of npcs) {
     const N = o.N, d = Math.hypot(state.x - N.x, state.z - N.z);
     o.g.visible = o.g.matrixWorldAutoUpdate = d < 520; if (!o.g.visible) continue;      // longe demais: nem desenha nem entra na atualização de matrizes
+    o.mon.visible = d < scene.fog.far + 30;                  // coberta por inteiro pela névoa: fica só o brilho, que a névoa não apaga
+    if (o.lodNear !== (d < 38)) { o.lodNear = d < 38; for (const [hi, lo] of o.puffLod) { hi.visible = o.lodNear; lo.visible = !o.lodNear; } }
+    const trim = d < HANG_D; if (o.trim !== trim) { o.trim = trim; for (const h of o.hangs) h.visible = trim; }      // fitas e lanternas: dezenas de peças miúdas, cada uma desenhada à parte; de longe não se distinguem
     o.mon.matrixWorldAutoUpdate = d <= 180;                  // de longe a árvore fica parada (o balanço só existe de perto, logo abaixo)
     const on = o === tg, ph = o.ph, pulse = 0.5 + 0.5 * Math.sin(t * 0.9 + ph);      // a aura respira devagar
     o.mark.visible = on; o.beam.visible = on && QS.st === 'active';
@@ -1829,7 +1840,9 @@ function cutMouths(geo, from, slack) {
 // Junta as malhas paradas de src em poucas malhas dentro de dst: uma por material (e por jeito de lidar com sombra).
 // Os materiais lisos de uma cor só (troncos, copas, pedras) viram uma malha única, com a cor de cada peça gravada nos vértices.
 // O cenário tem milhares dessas peças; desenhadas uma a uma, o que pesava era percorrê-las a cada quadro, não os triângulos.
-const bakedMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95 });
+// Dois materiais: um para as peças que recebem sombra e outro para as que não recebem. Com um só, o Three refazia a configuração do
+// programa a cada malha desenhada (a opção de sombra faz parte dela), em todo quadro.
+const bakedMat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 0.95 }), bakedMatNoShade = bakedMat.clone();
 const plainMat = m => m.isMeshStandardMaterial && m.flatShading && m.roughness === 0.95 && m.metalness === 0 && !m.map && !m.transparent && m.side === THREE.FrontSide && !m.vertexColors && m.emissive.getHex() === 0 && !m.polygonOffset;
 function mergeStatic(src, dst) {
   src.updateMatrixWorld(true);
@@ -1859,7 +1872,7 @@ function mergeStatic(src, dst) {
     }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
     if (col) geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); if (uv) geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-    const m = new THREE.Mesh(geo, b.bake ? bakedMat : b.o.material); m.castShadow = b.o.castShadow; m.receiveShadow = b.o.receiveShadow; m.renderOrder = b.o.renderOrder;
+    const m = new THREE.Mesh(geo, b.bake ? (b.o.receiveShadow ? bakedMat : bakedMatNoShade) : b.o.material); m.castShadow = b.o.castShadow; m.receiveShadow = b.o.receiveShadow; m.renderOrder = b.o.renderOrder;
     dst.add(m);
   }
   return dst;
@@ -2111,7 +2124,8 @@ function buildWorld(a) {
         }
         queue.sort((a, b) => a[0] - b[0]);
       }
-      for (let n = 0; n < Q.chunkRate && queue.length; n++) { const [, cx, cz] = queue.shift(); if (!chunks.has(cx + ',' + cz)) { make(cx, cz); changed = true; } }
+      // um bloco custa dezenas de milissegundos em máquina lenta: o segundo do mesmo quadro só entra se o primeiro foi rápido
+      for (let n = 0, t0 = performance.now(); n < Q.chunkRate && queue.length && (!n || performance.now() - t0 < 8); n++) { const [, cx, cz] = queue.shift(); if (!chunks.has(cx + ',' + cz)) { make(cx, cz); changed = true; } }
       if (changed) refreshObstacles();
       water.position.x = state.x; water.position.z = state.z;
     } };
@@ -2348,8 +2362,14 @@ try {
   dracoLoader = new DRACOLoader().setDecoderPath('https://unpkg.com/three@0.160.0/examples/jsm/libs/draco/gltf/');
   ({ MeshoptDecoder: meshoptDecoder } = await import('three/addons/libs/meshopt_decoder.module.js'));
 } catch (e) { console.warn('Decodificadores Draco/Meshopt indisponíveis', e); }
-const creatures = createCreatureLoader({ THREE, GLTFLoader, SkeletonUtils, records: S.RECORDS, dracoLoader, meshoptDecoder, flies: id => S.flies(S.habitatOf(id)) });
-const makeInstance = (id, shiny) => creatures.makeInstance(id, { shiny });
+// maxTris: teto de triângulos por modelo, conforme o perfil (a mediana da biblioteca é 5 mil; os que passam do teto são simplificados ao carregar)
+const creatures = createCreatureLoader({ THREE, GLTFLoader, SkeletonUtils, records: S.RECORDS, dracoLoader, meshoptDecoder, flies: id => S.flies(S.habitatOf(id)), maxTris: { low: 7000, mid: 12000, high: 20000 }[Q.tier] || 12000 });
+// O modelo só entra na cena com os programas de sombreador já prontos: a placa compila em paralelo (compileAsync) enquanto o jogo segue.
+// Sem isso, a primeira vez que um material novo aparecia travava o quadro até a compilação acabar.
+const makeInstance = (id, shiny) => creatures.makeInstance(id, { shiny }).then(async inst => {
+  try { await renderer.compileAsync(inst.root, camera, scene); await warmShadows(inst.root); } catch { /* sem compilação paralela: compila no primeiro quadro, como antes */ }
+  return inst;
+});
 const warnedModel = new Set();
 function modelFailed(id, e, shiny = false) {               // falha de carregamento: avisa o jogador uma vez e usa o marcador (que também sabe se é a forma rara)
   console.error(e);
@@ -2361,6 +2381,35 @@ function releaseModels() {                                // descarta moldes que
   if (homePv?.id) keep.add(homePv.id);
   if (pv3?.inst) keep.add(pv3.inst.id);
   creatures.releaseExcept(keep);
+}
+// Mundo novo na tela (entrada no jogo, troca de arena): os programas de sombreador do cenário são compilados todos de uma vez, em
+// paralelo, antes do primeiro desenho. Enquanto isso o jogo segue rodando e só o desenho espera (a tela fica no último quadro, com o
+// aviso). Desenhando direto, cada material novo travava o quadro até a sua compilação acabar, um depois do outro: eram dezenas de
+// segundos de travadas ao entrar. O limite de tempo é para nenhuma falha da placa deixar a tela parada.
+let warming = false, warmTok = 0;
+function warmUp() {
+  const tok = ++warmTok, done = () => { if (tok !== warmTok || !warming) return; warming = false; bannerEl.classList.remove('show'); };
+  if (chunkSys) chunkSys.update();                             // os primeiros blocos do terreno entram na conta
+  scene.updateMatrixWorld();
+  warming = true; bannerEl.textContent = 'Preparando o mundo…'; bannerEl.classList.add('show'); clearTimeout(bannerTimer);
+  const shadowsToo = () => { if (tok !== warmTok || !warming) return; scene.updateMatrixWorld(); warmShadows(scene).then(done, done); };
+  try { renderer.compileAsync(scene, camera).then(shadowsToo, done); } catch { done(); }
+  setTimeout(done, 10000);
+}
+// Os programas do passe de sombra não entram na compilação acima: o Three só os cria na hora de desenhar a sombra, e aí cada um trava o
+// quadro até ficar pronto (eram uns 5 s parados logo depois de entrar). Aqui o passe de sombra é percorrido sem desenhar nada: no lugar
+// de cada desenho, o material de profundidade escolhido para a peça é mandado para a mesma compilação em paralelo.
+function warmShadows(root) {
+  if (!sun.castShadow || !renderer.shadowMap.enabled) return Promise.resolve();
+  const draw = renderer.renderBufferDirect, target = renderer.getRenderTarget(), seen = new Set(), jobs = [];
+  renderer.renderBufferDirect = (cam, sc, geometry, material, object) => {
+    const key = [material.uuid, material.side, !!material.map, material.alphaTest > 0, !!object.isSkinnedMesh, !!object.isInstancedMesh, !!object.instanceColor, !!geometry.morphAttributes.position].join();
+    if (seen.has(key)) return;
+    seen.add(key);
+    try { jobs.push(renderer.compileAsync(Object.create(object, { material: { value: material }, children: { value: [] } }), camera, scene)); } catch {}
+  };
+  try { renderer.shadowMap.render([sun], root, camera); } catch {} finally { renderer.renderBufferDirect = draw; renderer.setRenderTarget(target); }
+  return Promise.all(jobs).catch(() => {});
 }
 // Desempenho: moldes sem uso são liberados de tempos em tempos, e a qualidade cai sozinha se o jogo ficar lento.
 const perf = { far: Q.far, level: 0, slow: 0, ema: 1 / 60, sweep: 0, ratio: Q.ratio };
@@ -2413,7 +2462,8 @@ function playOnce(inst, name, hold) {
 
 // ---------- efeitos e interface ----------
 const fxList = [];
-const lightPool = Array.from({ length: 4 }, () => { const l = new THREE.PointLight(0xffffff, 0, 12); scene.add(l); return l; });
+// Cada luz da reserva entra na conta de todo ponto de todo material, acesa ou não: o perfil leve fica com uma, o médio com duas.
+const lightPool = Array.from({ length: { low: 1, mid: 2 }[Q.tier] || 4 }, () => { const l = new THREE.PointLight(0xffffff, 0, 12); scene.add(l); return l; });
 let lightNext = 0;
 function takeLight(color, owner) {
   const l = lightPool[lightNext++ % lightPool.length];
@@ -2831,8 +2881,8 @@ function evolveFx(e, sp) {
 const ents = new Map();
 let me = null;
 const shieldGeo = new THREE.RingGeometry(1.2, 1.36, 44).rotateX(-Math.PI / 2);
-const defMat = new THREE.MeshBasicMaterial({ color: 0x7fd4ff, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide });
-const safeMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide });
+const defMat = new THREE.MeshBasicMaterial({ color: 0x7fd4ff, transparent: true, opacity: 0.5, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true });
+const safeMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.35, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true });
 
 let meDeep = false;                                    // a sua criatura está no subterrâneo?
 // ---------- efeitos das poções ----------
@@ -2854,7 +2904,7 @@ function fxPotion(e, color) {
   if (!e || e.gone || !e.group.visible) return;
   const h = S.SPECIES[e.species]?.h || 1.5, r = 0.55 + 0.42 * h, g = new THREE.Group(), cols = [];
   for (let i = 0; i < 2; i++) {
-    const m = new THREE.Mesh(potAuraGeo, new THREE.MeshBasicMaterial({ color, map: potAuraTexture(), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }));
+    const m = new THREE.Mesh(potAuraGeo, new THREE.MeshBasicMaterial({ color, map: potAuraTexture(), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, forceSinglePass: true }));
     m.userData = { r: r * (1 + i * 0.4), h: h * (1.3 - i * 0.25), k: i ? 0.55 : 1, dir: i ? -1 : 1 }; g.add(m); cols.push(m);
   }
   e.group.add(g);
@@ -2892,7 +2942,7 @@ function updateRunes(e, dt, t) {
     let m = e.runes[k]; const i = on.indexOf(k);
     if (i < 0) { if (m) { m.material.opacity -= dt * 2; if (m.material.opacity <= 0) { e.group.remove(m); m.material.dispose(); delete e.runes[k]; } else left++; } continue; }
     if (!m) {
-      m = e.runes[k] = new THREE.Mesh(runeGeo, new THREE.MeshBasicMaterial({ color: S.ITEMS[PAD_POT[k]].col, map: runeTexture(k), transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
+      m = e.runes[k] = new THREE.Mesh(runeGeo, new THREE.MeshBasicMaterial({ color: S.ITEMS[PAD_POT[k]].col, map: runeTexture(k), transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }));
       m.userData.a = Math.random() * 6.2832; m.renderOrder = 2; e.group.add(m);
     }
     left++;
@@ -3088,19 +3138,36 @@ class Ent {
     if (this.dead) playOnce(inst, 'death', true);
     if (fx) { this.spawnT = 0; burst(this.x, this.y, this.z); }
   }
+  // Altura do terreno debaixo da criatura: só é refeita quando ela sai do lugar (a conta do relevo é cara e a maioria das criaturas
+  // passa a maior parte do tempo parada).
+  ground() {
+    if (!(Math.abs(this.x - this.gX) < 0.02 && Math.abs(this.z - this.gZ) < 0.02 && this.gA === curArena)) { this.gX = this.x; this.gZ = this.z; this.gA = curArena; this.g0 = height(this.x, this.z); this.gY = groundY(this.x, this.z); }
+    return this;
+  }
+  // O modelo só fica pendurado na cena enquanto pode aparecer: fora dela, o Three não percorre os ossos a cada quadro.
+  attach(on) { const r = this.inst && this.inst.root; if (r && on !== (r.parent === this.group)) { if (on) this.group.add(r); else this.group.remove(r); } }
   setRare(on) { on = !!on; if (on !== this.shiny) this.setSpecies(this.species, true, on); }      // a criatura virou forma rara (ou deixou de ser): o modelo acompanha
   update(dt, t) {
+    // Longe demais para aparecer (this.far): a criatura só acompanha a posição que o servidor manda; as contas de terreno, meio,
+    // animação e efeitos voltam a cada 8 quadros, que é quando se confere se ela continua longe.
+    if (this.far && this.kind !== 'me' && !this.cap && !this.group.visible && (this.farN = (this.farN | 0) + 1) % 8) {
+      const k = 1 - Math.exp(-dt * 10);
+      this.x += (this.tx - this.x) * k; this.z += (this.tz - this.z) * k; this.y += ((this.ty ?? this.y) - this.y) * k;
+      let d = this.tf - this.f; d = Math.atan2(Math.sin(d), Math.cos(d)); this.f += d * k;
+      this.group.position.set(this.x, this.y, this.z);
+      return;
+    }
     if (this.kind !== 'me') {
       const k = 1 - Math.exp(-dt * 10), ox = this.x, oz = this.z;
       this.x += (this.tx - this.x) * k; this.z += (this.tz - this.z) * k;
       let d = this.tf - this.f; d = Math.atan2(Math.sin(d), Math.cos(d)); this.f += d * k;
       this.speed += (Math.hypot(this.x - ox, this.z - oz) / dt - this.speed) * 0.25;
-      const gy = groundY(this.x, this.z);
+      const gy = this.ground().gY;
       this.y += ((this.ty ?? gy) - this.y) * k;            // a altura vem do servidor: nadando, voando ou sob a terra
       this.air = S.ARENAS[curArena].open && this.y < gy - 3 ? S.caveHead(this.x, this.z) > 1 && this.y > S.caveFloor(this.x, this.z) + 0.25 : this.y > gy + 0.2;
     }
     // em que meio a criatura está: muda a animação e solta terra ou bolhas
-    const hab = S.habitatOf(this.species), g0 = height(this.x, this.z), wetHere = !S.ARENAS[curArena].lava && g0 < WATER_Y - 0.3;
+    const hab = S.habitatOf(this.species), g0 = this.ground().g0, wetHere = !S.ARENAS[curArena].lava && g0 < WATER_Y - 0.3;
     const med = wetHere ? (this.y < WATER_Y - 0.5 ? 'water' : 'air') : this.y < g0 - 0.6 ? 'earth' : 'air';
     const flying = this.air && S.flies(hab) && med !== 'water', floating = med === 'water' || flying;
     this.deepE = S.ARENAS[curArena].open && this.y < g0 - 3;                    // no subterrâneo (túnel ou caverna)
@@ -3134,7 +3201,14 @@ class Ent {
         if (inst.set.walk) inst.set.walk.timeScale = running && inst.set.run === inst.set.walk ? 1.8 : 1;
       }
       const dist = this.kind === 'me' ? 0 : Math.hypot(this.x - state.x, this.z - state.z);
-      if (dist < Q.anim) inst.update(dt); else { this.skip = (this.skip || 0) + dt; if ((this.skipN = (this.skipN || 0) + 1) % 3 === 0) { inst.update(this.skip); this.skip = 0; } }
+      // Fora do campo de visão o modelo não é desenhado (as malhas das criaturas não têm descarte próprio: a caixa de uma malha com
+      // esqueleto é a da pose de descanso) e a animação anda de 6 em 6 quadros, só para os tempos não se perderem. A esfera tem
+      // folga para a sombra que cai dentro da tela e para o quadro de atraso da câmera.
+      const hh = spc ? spc.h : 1.5; viewBall.center.set(this.x, this.y + hh * 0.5, this.z); viewBall.radius = Math.max(hh, inst.fit || 1) * 1.5 + 3;
+      const seen = this.kind === 'me' || viewFrustum.intersectsSphere(viewBall);
+      this.attach(seen);
+      const every = !seen ? 6 : dist < Q.anim ? 1 : 3;
+      if (every === 1) inst.update(dt); else { this.skip = (this.skip || 0) + dt; if ((this.skipN = (this.skipN || 0) + 1) % every === 0) { inst.update(this.skip); this.skip = 0; } }
       this.spawnT += dt;
       const k = Math.min(1, this.spawnT / 0.4);
       if (S.SPECIES[this.species] && inst === this.inst && !this.evolving) inst.root.scale.setScalar(Math.max(0.001, 1 - (1 - k) ** 3));
@@ -3162,6 +3236,7 @@ class Ent {
       c.c.rotation.z = Math.sin(c.t * 16) * 0.5 * (Math.sin(c.t * 5.2) > 0 ? 1 : 0);      // três balançadas
       if (Math.random() < 0.4) part(CAP, this.x + rnd(-0.5, 0.5), this.y + rnd(0.4, 1.4), this.z + rnd(-0.5, 0.5), 0, rnd(0.5, 1.5), 0, 0.5, 0.7);
     }
+    if (inst && this.far) this.attach(false);
     if (this.dead) { this.deadT += dt; if ((this.kind === 'wild' || this.kind === 'rival') && this.deadT > 2.5) this.group.visible = false; }
     else { this.deadT = 0; this.group.visible = !this.far && (this.kind === 'me' || !meDeep || this.deepE); }      // de dentro da terra não se vê quem está na superfície
     this.group.position.set(this.x, this.y, this.z);
@@ -3396,7 +3471,7 @@ const handlers = {
     joined = true; endPromo(); closeHome(); refreshArenaHud(); maybeOnboard(); showEvents(m.events);
     me.refresh(); refreshOnline(); refreshCondHud(); markRoster(); renderGems();
     log('Selvagens só revidam se você atacar ou tentar capturar. Fique entre os últimos da rodada para subir de arena.');
-    arenaHint();
+    arenaHint(); warmUp();
   },
   mons(m) {
     my.mons = m.mons || {}; markRoster(); renderGems(); syncRare();
@@ -3482,7 +3557,7 @@ const handlers = {
     setOpenExtras(m);
     setFoods(m.foods);
     for (const w of m.wilds) ents.set(w.id, new Ent(w, w.r ? 'rival' : 'wild'));
-    if (changed) releaseModels();
+    if (changed) { releaseModels(); warmUp(); }
     for (const p of m.players) ents.set(p.id, new Ent(p, 'player'));
     me.revive(m.you); me.f = Math.PI;
     Object.assign(state, { x: me.x, z: me.z, y: me.y, vx: 0, vz: 0, vy: 0, grounded: true, facing: Math.PI, mode: 'walk' });
@@ -4887,13 +4962,13 @@ addEventListener('pointercancel', e => endDrag(e, false));
 // ---------- mira travada: clique num monstro trava, clique fora destrava ----------
 let lock = null, faceHold = 0;
 const lockRing = new THREE.Mesh(new THREE.RingGeometry(0.92, 1.06, 40).rotateX(-Math.PI / 2),
-  new THREE.MeshBasicMaterial({ color: 0xff5a5a, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide }));
+  new THREE.MeshBasicMaterial({ color: 0xff5a5a, transparent: true, opacity: 0.85, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }));
 lockRing.visible = false; scene.add(lockRing);
 // ---------- andar até o ponto clicado: um clique no chão, a qualquer distância, e a criatura caminha até lá ----------
 // goTo = destino atual. Mover pelo teclado ou direcional, atacar, morrer ou ficar preso num obstáculo cancela a caminhada.
 let goTo = null;
 const goRing = new THREE.Mesh(new THREE.RingGeometry(0.45, 0.62, 32).rotateX(-Math.PI / 2),
-  new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide }));
+  new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.9, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }));
 goRing.visible = false; scene.add(goRing);
 function groundAt(x, y) {                                  // ponto do terreno (ou da superfície da água) sob o cursor; null se o clique foi no céu
   ndc.set(x / innerWidth * 2 - 1, -(y / innerHeight) * 2 + 1);
@@ -5243,7 +5318,9 @@ function updateMe(dt) {
   return inWater;
 }
 
+const viewFrustum = new THREE.Frustum(), viewBall = new THREE.Sphere(), viewM = new THREE.Matrix4();      // o que a câmera enxergou no último quadro
 function update(dt, t) {
+  viewFrustum.setFromProjectionMatrix(viewM.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
   const inWater = me ? updateMe(dt) : false;
   for (const e of ents.values()) e.update(dt, t);
   updateFx(dt);
@@ -5824,7 +5901,7 @@ renderer.setAnimationLoop(() => {
   perfTick(raw);
   update(dt, clock.elapsedTime);
   if (promo.on) updatePromo(dt, clock.elapsedTime);
-  renderer.render(scene, camera);
+  if (!warming) renderer.render(scene, camera);
 });
 nick.focus();
 </script>

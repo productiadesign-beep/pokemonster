@@ -18,7 +18,37 @@ const ONCE = ['jump', 'attack', 'hit', 'death'];
 
 // dracoLoader / meshoptDecoder são opcionais: habilitam GLBs com geometria comprimida (KHR_draco_mesh_compression,
 // EXT_meshopt_compression). Texturas WebP (EXT_texture_webp) já são lidas pelo GLTFLoader.
-export function createCreatureLoader({ THREE, GLTFLoader, SkeletonUtils, records, onState, dracoLoader, meshoptDecoder, flies = () => false, maxTexture = 1024, maxParallel = 4, shadowTris = 40000 }) {
+export function createCreatureLoader({ THREE, GLTFLoader, SkeletonUtils, records, onState, dracoLoader, meshoptDecoder, flies = () => false, maxTexture = 1024, maxParallel = 4, shadowTris = 40000, maxTris = 0,
+  simplifierUrl = 'https://unpkg.com/meshoptimizer@0.22.0/meshopt_simplifier.module.js' }) {
+  // Orçamento de triângulos por modelo (maxTris; 0 = sem limite). A biblioteca tem modelos de 100 a 400 mil triângulos (malhas
+  // escaneadas, sem esqueleto) no meio de uma maioria de 5 mil: três deles na tela eram três quartos de tudo o que a placa desenhava.
+  // Quem passa do orçamento é simplificado uma vez, ao carregar o molde: só a lista de triângulos é trocada (os vértices, as texturas,
+  // os pesos do esqueleto e as animações continuam os mesmos), então vale também para malha com ossos. O simplificador (meshoptimizer,
+  // em WebAssembly) só é baixado quando aparece o primeiro modelo acima do orçamento; se não der para baixar, o modelo segue como veio.
+  const depthSkin = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side: THREE.DoubleSide });
+  let simplifier = null;
+  const getSimplifier = () => simplifier ??= import(/* webpackIgnore: true */ simplifierUrl).then(async m => { await m.MeshoptSimplifier.ready; return m.MeshoptSimplifier.supported ? m.MeshoptSimplifier : null; }).catch(() => null);
+  async function slimMeshes(scene, tris) {
+    if (!(maxTris > 0) || tris <= maxTris) return 0;
+    const lib = await getSimplifier(); if (!lib) return 0;
+    const ratio = maxTris / tris, done = new Set(), meshes = []; let cut = 0;
+    scene.traverse(o => { if (o.isMesh) meshes.push(o); });
+    for (const o of meshes) {
+      const g = o.geometry, P = g.attributes.position;
+      if (!P || !g.index || g.groups.length || done.has(g)) continue;      // sem índice não há vértice compartilhado para juntar
+      done.add(g);
+      const n = g.index.count; if (n < 1800) continue;                     // peça pequena (olho, dente): fica inteira
+      const pos = new Float32Array(P.count * 3);
+      for (let i = 0; i < P.count; i++) { pos[i * 3] = P.getX(i); pos[i * 3 + 1] = P.getY(i); pos[i * 3 + 2] = P.getZ(i); }
+      const idx = g.index.array instanceof Uint32Array ? g.index.array : Uint32Array.from(g.index.array);
+      try {
+        const [out] = lib.simplify(idx, pos, 3, Math.max(600, Math.floor(n * ratio / 3) * 3), 1);
+        if (out.length && out.length < n) { g.setIndex(new THREE.BufferAttribute(out, 1)); cut += (n - out.length) / 3; }
+      } catch { /* esta peça não simplificou: segue como veio */ }
+      await new Promise(r => setTimeout(r, 0));                            // devolve o quadro entre uma peça e outra
+    }
+    return Math.round(cut);
+  }
   // fila de carregamento: poucos arquivos por vez, para a chegada de muitas criaturas novas não travar o jogo
   let active = 0; const waiting = [];
   const slot = () => new Promise(res => { if (active < maxParallel) { active++; res(); } else waiting.push(res); });
@@ -74,6 +104,9 @@ export function createCreatureLoader({ THREE, GLTFLoader, SkeletonUtils, records
         fixes.add('specular-glossiness');
       }
       if (m.metalness > 0 || m.metalnessMap) { m.metalness = 0; m.metalnessMap = null; fixes.add('metal desligado'); }
+      // Transparente e de dupla face: o Three desenha a malha duas vezes (costas, depois frente) e, a cada quadro, marca o material
+      // para refazer o programa nas duas. Num passe só o custo some; a diferença é a ordem das faces dentro da própria peça.
+      if (m.transparent && m.side === THREE.DoubleSide) m.forceSinglePass = true;
       m.needsUpdate = true;
     }
     const extra = rec.model.textures;
@@ -209,7 +242,10 @@ export function createCreatureLoader({ THREE, GLTFLoader, SkeletonUtils, records
       let gltf; try { gltf = await gltfLoader.loadAsync(globalThis.FERALIS_ASSETS && rec.model.file.startsWith('assets/imported/') ? globalThis.FERALIS_ASSETS + rec.model.file.slice(7) : rec.model.file); } finally { free(); }
       const scene = gltf.scene;
       let meshes = 0, tris = 0;
-      scene.traverse(o => { if (o.isMesh) { meshes++; o.frustumCulled = false; const g = o.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3; } });
+      const count = () => { meshes = 0; tris = 0; scene.traverse(o => { if (o.isMesh) { meshes++; o.frustumCulled = false; const g = o.geometry; tris += (g.index ? g.index.count : g.attributes.position.count) / 3; } }); };
+      count();
+      const full = Math.round(tris), slimmed = await slimMeshes(scene, tris);
+      if (slimmed) count();
       const heavy = tris > shadowTris;                           // modelo pesado não projeta sombra (a sombra redesenha a malha inteira)
       scene.traverse(o => { if (o.isMesh) o.castShadow = !heavy; });
       if (!meshes) throw new Error(`"${rec.model.file}" não contém geometria`);
@@ -220,7 +256,7 @@ export function createCreatureLoader({ THREE, GLTFLoader, SkeletonUtils, records
       if (!(size.y > 0) || !isFinite(size.y)) throw new Error(`"${rec.model.file}" tem dimensões inválidas`);
       const sc = rec.height / size.y;
       const matInfo = await repairMaterials(gltf, rec);
-      matInfo.tris = Math.round(tris); matInfo.shrunk = shrinkTextures(scene);
+      matInfo.tris = Math.round(tris); matInfo.trisFull = full; matInfo.shrunk = shrinkTextures(scene);
       const clips = pickClips(gltf.animations, rec.model.animations);
       // Clipe de andar/correr que desloca o corpo para a frente ("root motion"): ao reiniciar o laço o corpo salta de volta,
       // como um gif mal cortado. Quem desloca o personagem é o jogo; então o avanço acumulado é retirado do clipe.
@@ -327,6 +363,10 @@ vec3 feralisRare(vec3 c) {
     const tpl = await loadTemplate(id);
     const model = SkeletonUtils.clone(tpl.scene);
     model.scale.setScalar(tpl.sc); model.position.add(tpl.off);
+    // Sombra das malhas com esqueleto: um material de profundidade só delas. O Three usa um único para todas as malhas do passe de
+    // sombra e, a cada troca entre malha com e sem esqueleto, refaz a configuração do programa. Recortes (textura com alphaTest)
+    // continuam pelo caminho padrão, que sabe recortar a sombra.
+    model.traverse(o => { if (o.isSkinnedMesh && o.castShadow && ![].concat(o.material).some(m => m && m.alphaTest > 0 && (m.map || m.alphaMap))) o.customDepthMaterial = depthSkin; });
     const rig = new THREE.Group(); rig.add(model);            // recebe o movimento procedural, sem mexer na escala/posição do modelo
     const root = new THREE.Group(); root.add(rig);
     const mixer = new THREE.AnimationMixer(model), set = {};
