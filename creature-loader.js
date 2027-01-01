@@ -18,7 +18,7 @@ const ONCE = ['jump', 'attack', 'hit', 'death'];
 
 // dracoLoader / meshoptDecoder são opcionais: habilitam GLBs com geometria comprimida (KHR_draco_mesh_compression,
 // EXT_meshopt_compression). Texturas WebP (EXT_texture_webp) já são lidas pelo GLTFLoader.
-export function createCreatureLoader({ THREE, GLTFLoader, SkeletonUtils, records, onState, dracoLoader, meshoptDecoder, flies = () => false, maxTexture = 1024, maxParallel = 4, shadowTris = 40000, maxTris = 0,
+export function createCreatureLoader({ THREE, GLTFLoader, SkeletonUtils, records, onState, dracoLoader, meshoptDecoder, flies = () => false, maxTexture = 1024, maxParallel = 4, shadowTris = 40000, maxTris = 0, fluo = null,
   simplifierUrl = 'https://unpkg.com/meshoptimizer@0.22.0/meshopt_simplifier.module.js' }) {
   // Orçamento de triângulos por modelo (maxTris; 0 = sem limite). A biblioteca tem modelos de 100 a 400 mil triângulos (malhas
   // escaneadas, sem esqueleto) no meio de uma maioria de 5 mil: três deles na tela eram três quartos de tudo o que a placa desenhava.
@@ -90,6 +90,41 @@ export function createCreatureLoader({ THREE, GLTFLoader, SkeletonUtils, records
   // metálico sem ambiente para refletir sai cinza-escuro mesmo tendo textura; por isso o metal é desligado.
   // Também lê a cor/textura de KHR_materials_pbrSpecularGlossiness (o GLTFLoader atual ignora essa extensão)
   // e aplica texturas externas listadas em model.textures a materiais que ficaram sem nenhuma.
+  // Fluorescência noturna. De noite (fluo.value > 0, quem manda é o jogo), as cores vivas de detalhe de cada criatura acendem com luz própria:
+  // penas, cristas, enfeites, marcas, chamas. "Detalhe" é o ponto de cor saturada que destoa da cor dominante do corpo, então o corpo em
+  // si não acende (a criatura não vira uma lâmpada) e não é preciso marcar nada modelo por modelo. A cor dominante é medida uma vez, ao
+  // carregar o modelo (média das texturas, pesada pelo tamanho de cada peça). A conta é feita no sombreador: não custa nada por criatura.
+  const fluoCv = typeof document !== 'undefined' ? document.createElement('canvas') : null;
+  function fluoMaterials(mats) {
+    const proto = THREE.Material.prototype, sum = [0, 0, 0]; let tot = 0;
+    if (fluoCv) { fluoCv.width = fluoCv.height = 16; }
+    const cx = fluoCv && fluoCv.getContext('2d', { willReadFrequently: true }), col = new THREE.Color();
+    for (const [m, o] of mats) {
+      const w = (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) || 1; let r = 1, g = 1, b = 1;
+      const img = m.map && m.map.image;
+      if (cx && img && img.width) try {
+        cx.clearRect(0, 0, 16, 16); cx.drawImage(img, 0, 0, 16, 16);
+        const d = cx.getImageData(0, 0, 16, 16).data; let n = 0, R = 0, G = 0, B = 0;
+        for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 100) { R += d[i]; G += d[i + 1]; B += d[i + 2]; n++; }
+        if (n) { col.setRGB(R / n / 255, G / n / 255, B / n / 255, THREE.SRGBColorSpace); r = col.r; g = col.g; b = col.b; }
+      } catch { /* textura que o navegador não deixa ler: fica a cor do material */ }
+      if (m.color) { r *= m.color.r; g *= m.color.g; b *= m.color.b; }
+      sum[0] += r * w; sum[1] += g * w; sum[2] += b * w; tot += w;
+    }
+    const dom = new THREE.Color(sum[0] / tot, sum[1] / tot, sum[2] / tot);
+    for (const [m] of mats) {
+      if (!m.isMeshStandardMaterial && !m.isMeshPhongMaterial && !m.isMeshLambertMaterial) continue;
+      const prev = m.onBeforeCompile, base = m.customProgramCacheKey === proto.customProgramCacheKey ? '' : m.customProgramCacheKey();
+      m.customProgramCacheKey = () => 'fluo+' + base;
+      m.onBeforeCompile = (sh, r) => {
+        prev.call(m, sh, r); sh.uniforms.uFluo = fluo; sh.uniforms.uFluoDom = { value: dom };
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uFluo; uniform vec3 uFluoDom;').replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+          { vec3 fc = diffuseColor.rgb; float fmx = max(fc.r, max(fc.g, fc.b)), fmn = min(fc.r, min(fc.g, fc.b)), fdm = max(uFluoDom.r, max(uFluoDom.g, uFluoDom.b));
+            float fsat = (fmx - fmn) / max(fmx, 0.001), fdif = length(fc / max(fmx, 0.001) - uFluoDom / max(fdm, 0.001));      // saturação, e quanto a cor destoa da dominante do corpo
+            totalEmissiveRadiance += fc * (smoothstep(0.45, 0.8, fsat) * smoothstep(0.1, 0.35, fmx) * smoothstep(0.3, 0.6, fdif) * uFluo); }`);
+      };
+    }
+  }
   async function repairMaterials(gltf, rec) {
     const json = gltf.parser.json, seen = new Set(), fixes = new Set();
     const mats = [];
@@ -120,6 +155,7 @@ export function createCreatureLoader({ THREE, GLTFLoader, SkeletonUtils, records
         m.map = t; m.color?.set(0xffffff); m.needsUpdate = true; fixes.add('textura externa');
       }
     }
+    if (fluo) fluoMaterials(mats);
     // "colored": materiais com textura, cor por vértice ou cor própria; os demais saem brancos/cinza na tela
     let textured = 0, vcolor = 0, colored = 0;
     for (const [m, o] of mats) {

@@ -454,6 +454,40 @@
   const AIR = { max: 100, drain: 4, regen: 30, hurt: 0.08 };   // ~25 s de fôlego; sem ar, perde 8% da vida por segundo
   const SEA = LAKES[LAKES.length - 1];                 // o mar: [x, z, raio, profundidade]
   const seaDist = (x, z) => Math.hypot(fold(x) - SEA[0], fold(z) - SEA[1]), inSea = (x, z) => seaDist(x, z) < SEA[2];      // distância ao centro do mar · está no mar?
+  // Mar agitado: manchas do mar onde as ondas crescem, empurram quem nada na superfície e atrasam o nado (mergulhar escapa delas).
+  // As manchas mudam de lugar bem devagar com o relógio, iguais para todos os jogadores, e nunca chegam à praia: a orla é sempre calma.
+  // Só o mar tem: lagos, rios, canais e os espelhos da vila ficam sempre calmos. O cliente desenha a mesma conta no sombreador da água.
+  const SEA_WAVE = { dir: [0.8, 0.6], push: 2.4, slow: 0.45, k1: 0.14, w1: 1.5, a1: 0.34, d2: [-0.35, 0.94], k2: 0.23, w2: 2.0, a2: 0.18, shore: 12, calm: 60, lo: 0.5, hi: 0.8 };
+  const seaPhase = T => [(T * 0.011) % 6.2832, (T * 0.013) % 6.2832];      // T em segundos (relógio do mundo)
+  function seaRough(x, z, p1, p2) {                    // 0 = calmo … 1 = muito agitado
+    const W = SEA_WAVE, d = seaDist(x, z); if (d >= SEA[2] - W.shore) return 0;
+    const fx = fold(x), fz = fold(z);
+    const n = 0.5 + 0.5 * Math.sin(fx * 0.021 + 1.3 * Math.sin(fz * 0.017 + p1)) * Math.sin(fz * 0.019 - p2 + 1.1 * Math.sin(fx * 0.015));
+    return smooth(W.lo, W.hi, n) * (1 - smooth(SEA[2] - W.calm, SEA[2] - W.shore, d));
+  }
+  const seaWaveH = (x, z, t, r) => { const W = SEA_WAVE; return r * (W.a1 * Math.sin((x * W.dir[0] + z * W.dir[1]) * W.k1 - t * W.w1) + W.a2 * Math.sin((x * W.d2[0] + z * W.d2[1]) * W.k2 - t * W.w2)); };      // altura da onda (m) num ponto, com a agitação r dele
+  // Dia e noite: o relógio do mundo, igual para todos os jogadores. Um dia do jogo dura 2 horas reais (1 hora real = 12 horas do jogo): o sol
+  // nasce às 6h, fica a pino ao meio-dia e se põe às 18h. A lua leva 8 dias do jogo (16 horas reais) para dar a volta de fases: na lua nova
+  // ela anda junto do sol (some de noite); na cheia fica do lado oposto e atravessa a noite inteira.
+  const DAY = { len: 7200, moonDays: 8, tilt: 0.4 };
+  function dayAt(sec) {                                // sec: segundos do relógio (Date.now() / 1000)
+    const t = ((sec % DAY.len) + DAY.len) % DAY.len / DAY.len, ph = (sec / (DAY.len * DAY.moonDays)) % 1, TAU = 2 * Math.PI;
+    const dir = a => [Math.cos(a), Math.sin(a) * Math.cos(DAY.tilt), Math.sin(a) * Math.sin(DAY.tilt)], a = (t - 0.25) * TAU, sun = dir(a);      // nasce no leste (+x), passa inclinado para o sul
+    return { t, hour: t * 24, phase: ph, lit: (1 - Math.cos(ph * TAU)) / 2, sun, moon: dir(a - ph * TAU), light: smooth(-0.12, 0.2, sun[1]) };      // lit: quanto da lua está iluminado · light: 0 noite … 1 dia
+  }
+  // Flutuação: na água, o corpo tende a afundar conforme a densidade (peso pelo volume, aqui kg / altura³). Os leves boiam; os densos descem,
+  // mais depressa quanto mais pesados. Devolve a velocidade de descida parado, em m/s. Aquáticos não afundam (vivem ali) e os anfíbios quase nada.
+  // Quem nada (anda dentro d'água) ou segura o comando de subir vence a descida: ver buoyancy().
+  const SINK = { light: 2.5, heavy: 40, min: 0.1, max: 1.6, float: 0.15, amph: 0.25, effort: 0.8, kick: 0.5 };
+  function sinkOf(id) {
+    const sp = SPECIES[id]; if (!sp) return 0;
+    const hab = sp.hab || 'land'; if (hab === 'aquatic') return 0;
+    const h = Math.max(0.2, sp.h || 1), rho = (sp.kg || 30) / (h * h * h);
+    const t = Math.min(1, Math.max(0, Math.log(rho / SINK.light) / Math.log(SINK.heavy / SINK.light))), v = SINK.min + (SINK.max - SINK.min) * Math.pow(t, 1.3);
+    return v < SINK.float ? 0 : v * (hab === 'water' ? SINK.amph : 1);
+  }
+  // Velocidade vertical (m/s, negativa = descendo) de quem afunda a sink m/s e faz um esforço de nado de 0 a 1 (1 = correndo dentro d'água).
+  const buoyancy = (sink, effort) => -sink + Math.min(1, Math.max(0, effort)) * (SINK.effort * sink + SINK.kick);
   const AQ_DEPTH = 1.1;                                // um peixe só entra onde a água tem pelo menos esta profundidade
   // Ponto dentro d'água perto de (x, z). Com strict, devolve null se não houver água no raio; sem, cai no lago principal.
   function findWater(a, x, z, R = 140, strict = false) {
@@ -1124,7 +1158,7 @@
 
   // A vila é maciça: sob o pátio, os lagos e o Centro de Combate (e numa folga de 4 m em volta) não existe túnel nem se cava.
   const villageSolid = (x, z) => Math.hypot(x - VILLAGE.x, z - VILLAGE.z) < VILLAGE.R + 4;
-  const F = { villageSolid, poolWall, underBridge, CANAL, canalDist, canalZone, VILLAGE, villageMask, villageH, villageZone, villagePools, SEA, seaDist, inSea, BEACON, beaconOn, POTIONS, CAP_ITEM, CAP_START, CAP_DROP, crystalRoll, SHOP, CAP_PRICE, ownTotem, shopCost, POT_DROP, POT_START, BAR_SLOTS, POT_COOLDOWN, potionRoll, BUFF_MAX, BUFF_DROP, BUFF_KEYS, BUFF_SIZES, buffClick, buffRoll, isPotion, GEM_MAX_LV, LV_BONUS, refineCost, keyOf, parseKey, isItem, itemOf, itemName, itemBonus, itemVal, TOTEMS, TOTEM_RANGE, totemNear, totemTakes, ITEMS, TYPE_ITEMS, RARITIES, ITEM_MAX, LOOT, lootRoll, STATS, GEM_SLOTS, GEM_PLACES, GEM_PLACE_NAMES, GEM_SET, gemKind, gemFits, gemPlace, canUse, cleanGems, gemBonus, WORLD, LIMIT, SPAWN, MAX_LIVES, ARENAS, BATTLE, OPEN, limitOf, biomeW, biomeAt, setArena, waterY, heightA, groundYA, arenaMult, flora, floraChunk, CHUNK, FOOD, FRUIT_TREES, lerp, smooth, height, groundY,
+  const F = { villageSolid, poolWall, underBridge, CANAL, canalDist, canalZone, VILLAGE, villageMask, villageH, villageZone, villagePools, SEA, seaDist, inSea, DAY, dayAt, SINK, sinkOf, buoyancy, SEA_WAVE, seaPhase, seaRough, seaWaveH, TILE, BEACON, beaconOn, POTIONS, CAP_ITEM, CAP_START, CAP_DROP, crystalRoll, SHOP, CAP_PRICE, ownTotem, shopCost, POT_DROP, POT_START, BAR_SLOTS, POT_COOLDOWN, potionRoll, BUFF_MAX, BUFF_DROP, BUFF_KEYS, BUFF_SIZES, buffClick, buffRoll, isPotion, GEM_MAX_LV, LV_BONUS, refineCost, keyOf, parseKey, isItem, itemOf, itemName, itemBonus, itemVal, TOTEMS, TOTEM_RANGE, totemNear, totemTakes, ITEMS, TYPE_ITEMS, RARITIES, ITEM_MAX, LOOT, lootRoll, STATS, GEM_SLOTS, GEM_PLACES, GEM_PLACE_NAMES, GEM_SET, gemKind, gemFits, gemPlace, canUse, cleanGems, gemBonus, WORLD, LIMIT, SPAWN, MAX_LIVES, ARENAS, BATTLE, OPEN, limitOf, biomeW, biomeAt, setArena, waterY, heightA, groundYA, arenaMult, flora, floraChunk, CHUNK, FOOD, FRUIT_TREES, lerp, smooth, height, groundY,
               BASIC, battleBonus, battlePerks, attackOf, defenseOf, damageOf, SPECIES, STARTERS, FIRST, LIBRARY, RECORDS, PENDING, register, HABITATS, RARITY, LAIR, lairOf, LEGENDS, ZONES, RELIEFS, reliefAt, homesOf, heightOfSize, envOf, zoneFit, typeMultSp, fbm, habitatOf, swims, flies, ceilOf, mediumAt, needsAir, airUse, AIR, sheetAt, lastSheet: () => lastSheet, ashBand, VOLCANO, volcanoNear, RIVER, LAKES, CAVE, CAVE_BIOMES, caveFloor, caveHead, caveBiome, caveSpace, caveMouth, MOUTH_CELL, AQ_DEPTH, findWater, SLOTS, MOVES, typeMult, maxHp, xpNeed, resolve, CATCH, catchChance, rootOf, minLevel,
               FX, FX_NOACT, FX_DOTS, FX_IMM, FX_WAKE, FX_KINDS, MOVE_FX, moveFx, moveOf, moveFxOf, moveFxTextOf, kitOf, kitLineOf, fxText, moveFxText, fxMask, fxCanAct, fxSpeedMul, fxCdMul, fxAtkMul, fxDefMul, fxCatchMul, fxUse, fxHit, fxTick, fxClear, SHINY, shinyRoll, carried, stays };
   root.FERALIS = F;

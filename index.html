@@ -50,6 +50,8 @@
   @keyframes coinpop { 40% { transform: scale(1.45); } }
   .dmg.coin { color: #ffd84d; font-size: 19px; animation-duration: 1.3s; }
   #online { top: 16px; right: 16px; font-size: 13px; }
+  #dayclock { top: 66px; right: 176px; font-size: 13px; font-weight: 600; padding: 3px 9px; border-radius: 11px; background: rgba(20,30,40,.55); pointer-events: auto; white-space: nowrap; }
+  body.touch #dayclock { top: 58px; right: 106px; font-size: 11px; padding: 2px 7px; } body.home #dayclock { visibility: hidden; }
   /* ---------- onboarding (tutorial do primeiro acesso) ---------- */
   /* derrotado no Mundo Aberto: retornar aqui (custa XP) ou na base (sem custo); sem escolha, vai para a base */
   #fallen { position: fixed; inset: 0; z-index: 29; display: none; place-items: center; background: rgba(8,10,16,.55); color: #fff; } #fallen.show { display: grid; }
@@ -1076,6 +1078,168 @@ sun.shadow.mapSize.set(Q.shadowMap, Q.shadowMap);
 Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30, near: 1, far: 260 });
 sun.shadow.bias = -0.0005;
 scene.add(sun, sun.target);
+// ---------- dia e noite ----------
+// O relógio é S.dayAt (igual para todos). Daqui saem: a cor do céu (cúpula em degradê, do horizonte ao zênite, com o clarão em volta do sol),
+// o sol e a lua (a lua com a fase desenhada no sombreador), as estrelas, e a luz da cena. A luz direcional é o sol de dia e o luar de noite:
+// é a mesma luz que já fazia as sombras, então elas passam a andar com o sol sem custo novo. São 4 desenhos a mais por quadro.
+const DAYC = { fluo: { value: 0 }, off: 0, d: S.dayAt(0), light: 1, hor: new THREE.Color(0x9fd3f0), zen: new THREE.Color(), src: new THREE.Vector3(0.5, 0.8, 0.3), sunV: new THREE.Vector3(), moonV: new THREE.Vector3(), hudT: 0, cloud: null,
+  night: new THREE.Color(0x0b1226), nightZ: new THREE.Color(0x04070f), dusk: new THREE.Color(0xf08a4a), moonL: new THREE.Color(0x9fb8ff), nightH: new THREE.Color(0x8fa6d8), nightG: new THREE.Color(0x1a2233), tmp: new THREE.Color(), tmpV: new THREE.Vector3(), q: new THREE.Quaternion() };
+const skyDome = new THREE.Mesh(new THREE.SphereGeometry(700, 24, 12), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
+  uniforms: { uHor: { value: DAYC.hor }, uZen: { value: DAYC.zen }, uSun: { value: DAYC.sunV }, uGlow: { value: new THREE.Color(0xffc27a) }, uGlowK: { value: 0 } },
+  vertexShader: 'varying vec3 vDir; void main() { vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `uniform vec3 uHor, uZen, uSun, uGlow; uniform float uGlowK; varying vec3 vDir;
+    void main() {
+      vec3 d = normalize(vDir); float k = smoothstep(0.0, 0.6, d.y), s = max(dot(d, uSun), 0.0);
+      vec3 c = mix(uHor, uZen, k) + uGlow * (pow(s, 6.0) * 0.28 + pow(s, 48.0) * 0.5) * uGlowK * (1.0 - 0.6 * k);
+      gl_FragColor = vec4(c, 1.0);
+      #include <colorspace_fragment>
+    }` }));
+skyDome.renderOrder = -10; skyDome.frustumCulled = false; scene.add(skyDome);
+const starPts = (() => {
+  const n = Q.tier === 'low' ? 700 : 1400, pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) { const u = Math.random() * 2 - 1, a = Math.random() * 6.2832, r = Math.sqrt(1 - u * u), b = 0.35 + Math.random() ** 3 * 0.65, w = Math.random();
+    pos.set([Math.cos(a) * r * 660, u * 660, Math.sin(a) * r * 660], i * 3); col.set([b * (w > 0.85 ? 1 : 0.86), b * 0.9, b * (w < 0.15 ? 0.78 : 1)], i * 3); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  const p = new THREE.Points(g, new THREE.PointsMaterial({ size: 2.2, sizeAttenuation: false, vertexColors: true, transparent: true, opacity: 0, fog: false, depthWrite: false }));
+  p.frustumCulled = false; p.renderOrder = -9; p.rotation.z = S.DAY.tilt; scene.add(p); return p;
+})();
+const sunDisc = (() => {
+  const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+  g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.2, 'rgba(255,250,225,1)'); g.addColorStop(0.27, 'rgba(255,225,150,.55)'); g.addColorStop(0.6, 'rgba(255,190,110,.14)'); g.addColorStop(1, 'rgba(255,170,90,0)');
+  x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+  const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, fog: false, depthWrite: false, transparent: true, blending: THREE.AdditiveBlending }));
+  s.scale.setScalar(150); s.renderOrder = -8; scene.add(s); return s;
+})();
+const moonDisc = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: false,
+  uniforms: { uSep: { value: 3.14 }, uNight: { value: 1 } },      // uSep: ângulo entre a lua e o sol (0 = nova, π = cheia)
+  vertexShader: 'varying vec2 vP; void main() { vP = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: `uniform float uSep, uNight; varying vec2 vP;
+    void main() {
+      float r2 = dot(vP, vP); if (r2 > 1.0) discard;
+      vec3 n = vec3(vP, sqrt(1.0 - r2)); float lit = smoothstep(-0.04, 0.06, dot(n, vec3(sin(uSep), 0.0, -cos(uSep))));      // o lado claro é o que olha para o sol
+      float sea = 1.0 - 0.2 * smoothstep(0.34, 0.2, length(vP - vec2(-0.28, 0.3))) - 0.16 * smoothstep(0.26, 0.14, length(vP - vec2(0.3, -0.12))) - 0.13 * smoothstep(0.2, 0.1, length(vP - vec2(-0.1, -0.42)));
+      vec3 c = mix(vec3(0.05, 0.06, 0.1), vec3(0.96, 0.95, 0.88) * sea * (0.82 + 0.18 * n.z), lit);
+      gl_FragColor = vec4(c, smoothstep(1.0, 0.94, r2) * mix(0.75 * uNight, 0.55 + 0.45 * uNight, lit));
+      #include <colorspace_fragment>
+    }` }));
+moonDisc.scale.setScalar(62); moonDisc.renderOrder = -8; moonDisc.frustumCulled = false; scene.add(moonDisc);
+// Luzes da noite. Nada disto é luz de verdade a mais por criatura (cada luz nova pesa em todos os materiais da cena): o brilho dos monstros,
+// do vulcão e do Centro de Combate são halos desenhados todos juntos num único desenho (GLOW), mais a cor própria (emissiva) dos materiais.
+// A única luz nova é a do Centro de Combate, que ilumina o pátio: existe desde o início, apagada de dia, para o número de luzes nunca mudar.
+//
+// Um monstro não brilha inteiro, como uma lâmpada: a luz sai só da parte do corpo que a produz (a chama na ponta do rabo, a crina de fogo, a
+// lanterna). Onde fica essa parte, cada modelo diz de um jeito, então a regra é:
+//   1. GLOW_SPOTS: espécies conferidas à mão, com o osso (ou a peça) de onde sai a luz;
+//   2. senão, peças do modelo cujo nome (da malha ou do material) diz que são fogo, chama, brilho, lâmpada, faísca…;
+//   3. senão, a criatura não emite luz. É o caso da maioria: ser do tipo Fogo ou Inseto não basta.
+const GLOW_TYPES = { 'Fogo': 0xff8a2a, 'Inseto': 0xc8ff5a, 'Elétrico': 0xfff06a, 'Fada': 0xffc0ee, 'Fantasma': 0x9a7cff, 'Psíquico': 0xff7ad8, 'Gelo': 0xa8e8ff, 'Dragão': 0x8f7bff, 'Água': 0x7fd8ff };
+for (const k in GLOW_TYPES) GLOW_TYPES[k] = new THREE.Color(GLOW_TYPES[k]);
+const GLOW_FIRE = new THREE.Color(0xff8a2a), GLOW_ELEC = new THREE.Color(0xfff06a), GLOW_ANY = new THREE.Color(0xd8ecff);
+const GLOW_SEEN = new Map();                            // espécie → { col, y } das que já se viu de perto e têm luz (para o pontinho de longe); null = não tem
+const GLOW_SPOTS = [                                    // bone: o último osso (o mais fundo na cadeia) cujo nome casa é a fonte da luz
+  { names: /^(Charmander|Charmeleon|Charizard)( Shiny)?$/, bone: /^(End)?TailA\d/i, col: GLOW_FIRE, size: 0.42 },
+];
+const GLOW_WORD = /fire|flame|flare|blaze|ember|burn|magma|lava|glow|lamp|lantern|bulb|lumin|spark|thunder|lightning|hono/i, GLOW_NOT = /pointlight|highlight|light[\s_-]?(red|blue|pink|green)/i;
+// As fontes de luz de uma criatura: [{ o: osso ou malha, c: centro local, col, size, mat }]. Calculado uma vez por modelo posto na cena.
+function glowSpots(inst, spc) {
+  if (inst.spots) return inst.spots;
+  const out = inst.spots = [], clean = n => String(n || '').replace(new RegExp(spc.name.split(' ')[0], 'ig'), ''), hand = GLOW_SPOTS.find(g => g.names.test(spc.name));
+  const typeCol = GLOW_TYPES[spc.type];
+  if (hand && hand.bone) { let best = null, deep = -1; inst.root.traverse(o => { if (o.isBone && hand.bone.test(o.name)) { let d = 0; for (let p = o.parent; p; p = p.parent) d++; if (d > deep) { deep = d; best = o; } } });
+    if (best) out.push({ o: best, c: null, col: hand.col, size: spc.h * hand.size, mat: null }); }
+  if (!out.length) inst.root.traverse(o => {
+    if (!o.isMesh || out.length >= 3) return;
+    const mats = [].concat(o.material), names = clean(o.name) + ' ' + mats.map(m => clean(m && m.name)).join(' ');
+    if (!GLOW_WORD.test(names) || GLOW_NOT.test(names)) return;
+    if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+    const bb = o.geometry.boundingBox, c = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3());
+    const col = /thunder|lightning|spark/i.test(names) ? GLOW_ELEC : /fire|flame|flare|blaze|ember|burn|magma|lava|hono/i.test(names) ? GLOW_FIRE : typeCol || GLOW_ANY;
+    out.push({ o, c, col, size: Math.max(0.25, Math.min(spc.h * 0.8, Math.max(sz.x, sz.y, sz.z) * (inst.root.scale.x || 1) * 0.7)), mat: mats.filter(m => m && m.emissive && !m.emissiveMap) });
+  });
+  GLOW_SEEN.set(inst.id, out.length ? { col: out[0].col, y: spc.h * 0.6 } : null);
+  return out;
+}
+const GLOW = (() => {
+  const N = Q.tier === 'low' ? 48 : 128, pos = new Float32Array(N * 3), col = new Float32Array(N * 4), size = new Float32Array(N), geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage)); geo.setAttribute('aCol', new THREE.BufferAttribute(col, 4).setUsage(THREE.DynamicDrawUsage)); geo.setAttribute('aSize', new THREE.BufferAttribute(size, 1).setUsage(THREE.DynamicDrawUsage));
+  const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { uScale: { value: 500 } },
+    vertexShader: `attribute vec4 aCol; attribute float aSize; uniform float uScale; varying vec4 vC;
+      void main() { vC = aCol; vec4 mv = viewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = clamp(aSize * uScale / max(0.5, -mv.z), 3.0, 900.0); }      // nunca menor que 3 px: de longe continua um ponto visível`,
+    fragmentShader: `varying vec4 vC;
+      void main() { vec2 c = gl_PointCoord - 0.5; float d = length(c) * 2.0; if (d > 1.0) discard; float a = (1.0 - d); gl_FragColor = vec4(vC.rgb * vC.a * a * a, 1.0);
+        #include <colorspace_fragment>
+      }` });
+  const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; pts.renderOrder = 4; pts.visible = false; scene.add(pts);
+  return { N, pos, col, size, geo, mat, pts, n: 0, list: [], far: [] };
+})();
+function glowAdd(x, y, z, c, a, sz) { const G = GLOW, i = G.n; if (i >= G.N || a <= 0.004) return; G.n++; G.pos[i * 3] = x; G.pos[i * 3 + 1] = y; G.pos[i * 3 + 2] = z; G.col[i * 4] = c.r; G.col[i * 4 + 1] = c.g; G.col[i * 4 + 2] = c.b; G.col[i * 4 + 3] = a; G.size[i] = sz; }
+const hallLight = new THREE.PointLight(0xdfeaff, 0, 230, 1); scene.add(hallLight);
+const HALLC = new THREE.Color(0x9fd8ff), LAVAC = new THREE.Color(0xff6a1a), lavaU = { value: 0.3 };
+const nightMats = [];                                   // [material, brilho de dia, brilho de noite]: vidros e faixas de luz do Centro de Combate
+function updateGlows(t, night, sky) {
+  const G = GLOW, A = S.ARENAS[curArena], V = S.VILLAGE;
+  G.n = 0; lavaU.value = 0.3 + 0.9 * night;
+  for (const m of nightMats) m[0].emissiveIntensity = m[1] + (m[2] - m[1]) * night;
+  const hall = A.open && sky ? night : 0;
+  hallLight.intensity = 85 * hall; if (hall) hallLight.position.set(V.x, V.y + 55, V.z);
+  if (sky && night > 0.03) {
+    if (A.open) {
+      glowAdd(V.x, V.y + 24, V.z, HALLC, 0.5 * night, 70); glowAdd(V.x, V.y + 10, V.z, HALLC, 0.22 * night, 190);      // o Centro de Combate visto de longe, e o clarão sobre o pátio
+      const [vx, vz] = S.volcanoNear(state.x, state.z); if (Math.hypot(vx - state.x, vz - state.z) < 700) { const top = height(vx, vz); glowAdd(vx, top + 6, vz, LAVAC, 0.75 * night, 75); glowAdd(vx, top + 22, vz, LAVAC, 0.3 * night, 210); }      // a cratera acesa
+    }
+    for (const e of G.list) for (const sp of e.inst.spots) {      // luz natural dos monstros: sai só da parte do corpo que a produz, e acompanha o movimento dela
+      const p = DAYC.tmpV; if (sp.c) p.copy(sp.c).applyMatrix4(sp.o.matrixWorld); else p.setFromMatrixPosition(sp.o.matrixWorld);
+      const a = night * (0.88 + 0.12 * Math.sin(t * 9 + e.x * 3));      // a chama tremula de leve
+      glowAdd(p.x, p.y, p.z, sp.col, 0.5 * a, sp.size * 1.8); glowAdd(p.x, p.y + sp.size, p.z, sp.col, 0.07 * a, sp.size * 4.5 + 0.8);      // luz fraca: o miolo aceso e um clarão discreto em volta
+    }
+    // De longe (além de onde o modelo é desenhado) fica só um pontinho de luz na altura da criatura: mostra que há alguém ali, sem custo de modelo nem de animação
+    for (const e of G.far) { const g = GLOW_SEEN.get(e.species); if (g) glowAdd(e.x, e.y + g.y, e.z, g.col, 0.42 * night, 0.5); }
+  }
+  G.list.length = 0; G.far.length = 0;
+  if ((G.pts.visible = G.n > 0)) { G.geo.setDrawRange(0, G.n); for (const k of ['position', 'aCol', 'aSize']) G.geo.attributes[k].needsUpdate = true; G.mat.uniforms.uScale.value = renderer.domElement.height / (2 * Math.tan(camera.fov * Math.PI / 360)); }
+}
+// De noite, o material da própria peça luminosa (quando o modelo tem um só para ela) ganha cor própria; volta ao normal de dia. Só muda quando a noite muda de degrau.
+function spotGlow(inst, night) {
+  const q = Math.round(night * 6);
+  if (inst.glowQ === q) return; inst.glowQ = q;
+  for (const sp of inst.spots) if (sp.mat) for (const m of sp.mat) { const e0 = m.userData.e0 ??= m.emissive.clone(), k = 0.45 * q / 6; m.emissive.setRGB(e0.r + sp.col.r * k, e0.g + sp.col.g * k, e0.b + sp.col.b * k); }
+}
+const dayEl = document.createElement('div'); dayEl.id = 'dayclock'; dayEl.className = 'hud'; document.body.appendChild(dayEl);
+const MOON_NAMES = ['lua nova', 'lua crescente', 'quarto crescente', 'crescente gibosa', 'lua cheia', 'minguante gibosa', 'quarto minguante', 'lua minguante'];
+// sky: mostrar o céu (falso no subterrâneo e com a câmera debaixo d'água). Devolve quanto de luz do dia há (0 noite … 1 dia).
+function updateDay(AR, sky, dt) {
+  const C = DAYC, d = C.d = S.dayAt(Date.now() / 1000 + C.off), e = d.sun[1], L = C.light = d.light, tw = Math.exp(-((e / 0.2) ** 2)) * (AR.lava ? 0.3 : 1);
+  C.sunV.fromArray(d.sun); C.moonV.fromArray(d.moon);
+  C.hor.set(AR.sky); C.zen.copy(C.hor).multiplyScalar(0.55); C.zen.b = Math.min(1, C.zen.b * 1.5 + 0.06);      // de dia: o céu do mapa no horizonte, mais fundo e azul no alto
+  C.hor.lerpColors(C.night, C.hor, L).lerp(C.dusk, tw * 0.55); C.zen.lerpColors(C.nightZ, C.zen, L).lerp(C.dusk, tw * 0.12);
+  // de onde vem a luz: do sol enquanto ele está acima do horizonte; depois, da lua (mais forte quanto mais cheia e mais alta). No cruzamento as duas valem zero
+  const sunK = S.smooth(-0.05, 0.2, e), moonUp = S.smooth(0, 0.3, d.moon[1]), moonK = S.smooth(-0.05, -0.2, e) * (0.1 + 0.2 * d.lit * moonUp);
+  if (e > -0.05) { C.src.copy(C.sunV); C.k = sunK; C.col = C.tmp.set(AR.sun).lerp(C.dusk, tw * 0.7); }
+  else { if (d.moon[1] > 0.05) C.src.copy(C.moonV); else C.src.set(0.25, 1, 0.2); C.k = moonK / (AR.sunI || 1) * 2.2; C.col = C.moonL; }
+  C.src.y = Math.max(C.src.y, 0.3); C.src.normalize();   // o sol rasante não deita a luz de vez: sombras compridas, mas não infinitas
+  C.hemiK = 0.4 + 0.6 * L;
+  hemi.color.set(AR.light[0]).lerpColors(C.nightH, hemi.color, L); hemi.groundColor.set(AR.light[1]).lerpColors(C.nightG, hemi.groundColor, L);
+  if (C.cloud) C.cloud.emissiveIntensity = 0.42 * (0.1 + 0.9 * L);
+  const night = C.nightK = 1 - S.smooth(-0.14, 0.08, e), cp = camera.position;
+  skyDome.visible = sky; starPts.visible = sky && night > 0.02; sunDisc.visible = sky && e > -0.12; moonDisc.visible = sky && d.moon[1] > -0.1 && d.lit > 0.015;
+  if (sky) {
+    skyDome.position.copy(cp); skyDome.material.uniforms.uGlowK.value = Math.max(S.smooth(-0.2, 0.05, e) * (0.35 + 0.65 * tw), 0);
+    skyDome.material.uniforms.uGlow.value.set(0xffd9a0).lerp(C.dusk, tw);
+    starPts.position.copy(cp); starPts.rotation.x = d.t * 6.2832; starPts.material.opacity = night * 0.95;
+    sunDisc.position.copy(cp).addScaledVector(C.sunV, 640); sunDisc.material.color.set(0xffffff).lerp(C.dusk, tw * 0.75); sunDisc.material.opacity = S.smooth(-0.12, -0.02, e);
+    moonDisc.position.copy(cp).addScaledVector(C.moonV, 640); moonDisc.quaternion.copy(camera.quaternion);
+    const sv = C.tmpV.copy(C.sunV).sub(C.moonV).applyQuaternion(C.q.copy(camera.quaternion).invert());      // na tela, para que lado da lua fica o sol: é o lado iluminado
+    moonDisc.rotateZ(Math.atan2(sv.y, sv.x));
+    moonDisc.material.uniforms.uSep.value = Math.acos(Math.max(-1, Math.min(1, C.sunV.dot(C.moonV)))); moonDisc.material.uniforms.uNight.value = 0.25 + 0.75 * night;
+  }
+  if ((C.hudT -= dt) <= 0) {
+    C.hudT = 1; const h = Math.floor(d.hour), m = Math.floor((d.hour - h) * 60);
+    dayEl.textContent = (e > 0.12 ? '☀' : e > -0.12 ? '🌅' : '🌙') + ' ' + String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+    dayEl.title = 'Hora do mundo: um dia dura 2 horas reais. Lua: ' + MOON_NAMES[Math.round(d.phase * 8) % 8] + '.';
+  }
+  return L;
+}
 
 // ---------- mundo: cada arena é um mapa inteiro, montado ao entrar nela ----------
 let WATER_Y = S.waterY();
@@ -1086,18 +1250,50 @@ const ashC = new THREE.Color(0x231f22);                 // terra vulcânica
 let groundMatRef = null;                               // material do chão: fica translúcido enquanto a sua criatura anda por baixo da terra
 const holes = [];                                      // buracos deixados na superfície por quem cava
 // Água (e lava): ondas largas nos vértices, e ondulação miúda + espuma correndo no sombreador, para a superfície parecer viva.
-const waterU = { uTime: { value: 0 } };
+// Por cima disso: no mar há manchas agitadas (S.seaRough), com ondas altas e espuma na crista; e cada impacto na água (queda, mergulho,
+// golpe, rastro de quem nada) abre anéis que se espalham e somem. Os anéis são só luz e relevo no sombreador: não mexem na malha.
+const RIPN = Q.tier === 'low' ? 6 : 12;
+const waterU = { uTime: { value: 0 }, uRip: { value: Array.from({ length: RIPN }, () => new THREE.Vector4(0, 0, -99, 0)) }, uSea: { value: new THREE.Vector3() } };      // uSea: as duas fases das manchas e 1 se o mapa tem mar
+// Esteira em V: quem nada depressa na superfície abre atrás de si duas linhas de onda em V, como uma lancha, com um rastro de espuma no
+// meio. Cada vaga guarda onde está a criatura, para onde ela aponta e a força (que cresce com a velocidade e some aos poucos quando ela para).
+const WAKN = RIPN === 6 ? 4 : 8, WAKES = [];
+waterU.uWake = { value: Array.from({ length: WAKN }, () => new THREE.Vector4()) };
+function updateWakes() {                                // as WAKN esteiras mais próximas do jogador
+  if (WAKES.length > WAKN) { for (const e of WAKES) e.wakeD = (e.x - state.x) ** 2 + (e.z - state.z) ** 2; WAKES.sort((a, b) => a.wakeD - b.wakeD); }
+  for (let i = 0; i < WAKN; i++) { const e = WAKES[i], v = waterU.uWake.value[i]; if (e) v.set(e.x, e.z, e.f, e.wakeK); else v.w = 0; }
+  WAKES.length = 0;
+}
+const ripI = [0, 0];
+function ripple(x, z, amp, wake) {                      // metade das vagas é dos impactos, a outra metade dos rastros: um cardume nadando não apaga um mergulho
+  const h = RIPN >> 1, k = wake ? 1 : 0, i = k * h + (ripI[k] = (ripI[k] + 1) % h);
+  waterU.uRip.value[i].set(x, z, waterU.uTime.value, amp);
+}
+const SEAP = [0, 0];
+const seaR = (x, z) => S.seaRough(x, z, SEAP[0], SEAP[1]);
 function waterMaterial(A) {
   const m = new THREE.MeshStandardMaterial(A.lava
     ? { color: A.water, emissive: 0xff3a00, emissiveIntensity: 0.9, roughness: 0.6, side: THREE.DoubleSide }
     : { color: A.water, transparent: true, opacity: 0.76, roughness: 0.15, metalness: 0.1, side: THREE.DoubleSide });
-  const slow = (A.lava ? 0.3 : 1).toFixed(2), head = '#include <common>\nuniform float uTime; varying vec3 vWater;';
-  m.customProgramCacheKey = () => 'feralis-water-' + slow;
+  const W = S.SEA_WAVE, f = v => v.toFixed(4), T = f(S.TILE);
+  const slow = (A.lava ? 0.3 : 1).toFixed(2), head = '#include <common>\nuniform float uTime; uniform vec3 uSea; uniform vec4 uRip[' + RIPN + ']; uniform vec4 uWake[' + WAKN + ']; varying vec3 vWater; varying vec2 vSea;';
+  m.customProgramCacheKey = () => 'feralis-water3-' + slow + '-' + RIPN;
   m.onBeforeCompile = sh => {
-    sh.uniforms.uTime = waterU.uTime;
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', head).replace('#include <begin_vertex>', `#include <begin_vertex>
+    sh.uniforms.uTime = waterU.uTime; sh.uniforms.uRip = waterU.uRip; sh.uniforms.uSea = waterU.uSea; sh.uniforms.uWake = waterU.uWake;
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', head).replace('#include <common>', `#include <common>
+      float foldT(float v) { float m = mod(v + ${T}, 4.0 * ${T}); return m < 2.0 * ${T} ? m - ${T} : 3.0 * ${T} - m; }`).replace('#include <begin_vertex>', `#include <begin_vertex>
       vec4 wpos = modelMatrix * vec4(position, 1.0);
       float tw = uTime * ${slow};
+      vSea = vec2(0.0);
+      if (uSea.z > 0.5) {                                 // mar agitado: a mesma conta de S.seaRough e S.seaWaveH
+        vec2 fp = vec2(foldT(wpos.x), foldT(wpos.z)); float sd = distance(fp, vec2(${f(S.SEA[0])}, ${f(S.SEA[1])}));
+        if (sd < ${f(S.SEA[2] - W.shore)}) {
+          float sn = 0.5 + 0.5 * sin(fp.x * 0.021 + 1.3 * sin(fp.y * 0.017 + uSea.x)) * sin(fp.y * 0.019 - uSea.y + 1.1 * sin(fp.x * 0.015));
+          float sr = smoothstep(${f(W.lo)}, ${f(W.hi)}, sn) * (1.0 - smoothstep(${f(S.SEA[2] - W.calm)}, ${f(S.SEA[2] - W.shore)}, sd));
+          float s1 = sin(dot(wpos.xz, vec2(${f(W.dir[0])}, ${f(W.dir[1])})) * ${f(W.k1)} - uTime * ${f(W.w1)}), s2 = sin(dot(wpos.xz, vec2(${f(W.d2[0])}, ${f(W.d2[1])})) * ${f(W.k2)} - uTime * ${f(W.w2)});
+          transformed.y += sr * (${f(W.a1)} * s1 + ${f(W.a2)} * s2);
+          vSea = vec2(sr, s1 * 0.65 + s2 * 0.35);
+        }
+      }
       transformed.y += sin(wpos.x * 0.21 + tw * 0.9) * 0.05 + sin(wpos.z * 0.17 - tw * 0.7) * 0.04 + sin((wpos.x + wpos.z) * 0.45 + tw * 1.4) * 0.02;      // ondas baixas: nunca passam do barranco da margem
       vWater = wpos.xyz;`);
     sh.fragmentShader = sh.fragmentShader.replace('#include <common>', head).replace('#include <color_fragment>', `#include <color_fragment>
@@ -1106,8 +1302,35 @@ function waterMaterial(A) {
       float n2 = sin(q.y * 1.1 - tw * 1.1 + sin(q.x * 0.6 - tw * 0.5) * 1.7);
       float n3 = sin((q.x - q.y) * 2.3 + tw * 2.0);
       diffuseColor.rgb *= 0.92 + 0.10 * (n1 * n2) + 0.03 * n3;
-      diffuseColor.rgb += smoothstep(0.86, 1.0, n1 * n2 * 0.5 + 0.5 + n3 * 0.06) * 0.18;`).replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
+      diffuseColor.rgb += smoothstep(0.86, 1.0, n1 * n2 * 0.5 + 0.5 + n3 * 0.06) * 0.18;
+      float chop = sin(q.x * 1.9 + tw * 2.7 + sin(q.y * 1.4 - tw * 1.8) * 2.0) * sin(q.y * 2.2 - tw * 2.3);      // mar agitado: marola miúda e espuma na crista das ondas
+      diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * (0.82 + 0.2 * chop), vSea.x);
+      diffuseColor.rgb += vSea.x * smoothstep(0.55, 1.0, vSea.y * 0.7 + chop * 0.45 + n3 * 0.1) * 0.5;
+      vec2 ripN = vec2(0.0); float ripF = 0.0;            // anéis de impacto: cada um corre para fora a 3 m/s e some em 4,5 s
+      for (int i = 0; i < ${RIPN}; i++) {
+        vec4 rp = uRip[i]; float age = uTime - rp.z;
+        if (rp.w <= 0.0 || age < 0.0 || age > 4.5) continue;
+        vec2 dv = q - rp.xy; float rd = length(dv), rad = 0.4 + age * 3.0, rw = rd - rad;
+        if (abs(rw) > 3.5) continue;
+        float fade = 1.0 - age / 4.5, env = exp(-rw * rw * 0.55) * rp.w * fade * fade / (1.0 + rad * 0.18), ph = rw * 3.4;
+        ripN += dv / max(rd, 0.05) * cos(ph) * env; ripF += max(sin(ph), 0.0) * env;
+      }
+      for (int i = 0; i < ${WAKN}; i++) {                  // esteiras em V
+        vec4 wk = uWake[i]; if (wk.w <= 0.02) continue;
+        vec2 dv = q - wk.xy; float len = 5.0 + wk.w * 13.0;
+        if (abs(dv.x) + abs(dv.y) > len * 1.5 + 2.0) continue;
+        vec2 fw = vec2(sin(wk.z), cos(wk.z)), sd = vec2(fw.y, -fw.x);
+        float al = -dot(dv, fw), si = dot(dv, sd);          // al: quanto para trás da criatura · si: quanto para o lado
+        if (al < -0.8 || al > len) continue;
+        float fade = (1.0 - al / len) * smoothstep(-0.8, 0.7, al) * wk.w;
+        float arm = abs(si) - al * 0.36 - 0.3;             // distância até o braço do V (abertura de ~20° para cada lado)
+        float env = exp(-arm * arm * 1.8 / (1.0 + al * 0.1)) * fade, ph = arm * 4.2 + al * 0.9;
+        ripN += normalize(sign(si) * sd + 0.36 * fw) * cos(ph) * env * 1.3; ripF += max(sin(ph), 0.0) * env * 1.1;
+        ripF += exp(-si * si * 2.2 / (1.0 + al * 0.35)) * exp(-al * 0.45) * wk.w * (0.55 + 0.45 * n3);      // espuma revolvida logo atrás
+      }
+      diffuseColor.rgb += ripF * 0.34;`).replace('#include <normal_fragment_begin>', `#include <normal_fragment_begin>
       vec3 rip = vec3(cos(q.x * 0.9 + tw * 1.3) * 0.22 + cos((q.x - q.y) * 2.3 + tw * 2.0) * 0.12, 0.0, cos(q.y * 1.1 - tw * 1.1) * 0.22 - cos((q.x - q.y) * 2.3 + tw * 2.0) * 0.12);
+      rip.xz += ripN * 0.9 + vSea.x * vec2(cos(q.x * 1.9 + tw * 2.7), cos(q.y * 2.2 - tw * 2.3)) * 0.3;
       normal = normalize(normal + (viewMatrix * vec4(rip, 0.0)).xyz * faceDirection);`);
   };
   return m;
@@ -1921,7 +2144,9 @@ function makeVillage() {
     add(gridGeo(2, NS, true, (i, j) => { const t = th(j); return at(V.foot(k, t) * 0.9, i ? V.y - 0.3 : lip(t), t); }), glass);
     add(gridGeo(2, NS, true, (i, j) => { const t = th(j); return at(V.foot(k, t) * 1.004, lip(t) + (i ? 0.1 : 0.3), t); }), led);
   });
-  { const L = V.layers[2], eye = add(new THREE.SphereGeometry(1, 28, 14), new THREE.MeshStandardMaterial({ color: 0x1b4f7a, emissive: 0x58c4ff, emissiveIntensity: 0.85, roughness: 0.15, metalness: 0.3 }));      // claraboia: o "olho" de vidro no alto
+  nightMats.length = 0; nightMats.push([glass, 0.5, 1.5]); if (led.emissive) nightMats.push([led, led.emissiveIntensity, led.emissiveIntensity * 2.2]);
+  { const L = V.layers[2], eye = add(new THREE.SphereGeometry(1, 28, 14), new THREE.MeshStandardMaterial({ color: 0x1b4f7a, emissive: 0x58c4ff, emissiveIntensity: 0.85, roughness: 0.15, metalness: 0.3 }));
+    nightMats.push([eye.material, 0.85, 2.6]);      // claraboia: o "olho" de vidro no alto
     eye.scale.set(4.4, 0.8, 2.1); eye.rotation.y = 0.5; eye.position.set(V.x + 1.2, V.y + L.base + L.wall + L.rise - 0.5, V.z - 0.5); eye.receiveShadow = false; }
   // ---- pontes: tabuleiro em arco sobre a água, corrimão e um arco alto de cada lado, com tirantes finos ----
   for (const R of V.roads) if (R.bridge) {
@@ -2010,6 +2235,8 @@ function buildWorld(a) {
     geo.computeVertexNormals();
   };
   const groundMat = groundMatRef = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, roughness: 1 });
+  groundMat.customProgramCacheKey = () => 'feralis-ground-lava';      // a lava pintada no chão (vermelho vivo, sem azul) tem luz própria, mais forte de noite
+  groundMat.onBeforeCompile = sh => { sh.uniforms.uLava = lavaU; sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uLava;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n  totalEmissiveRadiance += vColor.rgb * step(0.97, vColor.r) * step(vColor.b, 0.06) * uLava;'); };
   if (!endless) { // terreno inteiro de uma vez
     const segs = Math.max(110, Math.min(256, Math.round(size / 2)));
     const geo = new THREE.PlaneGeometry(size, size, segs, segs);
@@ -2082,7 +2309,7 @@ function buildWorld(a) {
   if (A.cloud !== null) {
     // Nuvens: cúmulos de bolhas arredondadas e macias (base achatada, topo cheio), de tamanhos variados, em camadas de altura.
     // Elas ficam no mundo e são levadas pelo vento — não acompanham o jogador.
-    const cloudM = new THREE.MeshStandardMaterial({ color: A.cloud, emissive: A.cloud, emissiveIntensity: 0.42, roughness: 1 }), span = L + 60;
+    const cloudM = DAYC.cloud = new THREE.MeshStandardMaterial({ color: A.cloud, emissive: A.cloud, emissiveIntensity: 0.42, roughness: 1 }), span = L + 60;
     const puffG = new THREE.IcosahedronGeometry(1, Q.cloudDetail), ccx = endless ? state.x : 0, ccz = endless ? state.z : 0;
     for (let i = 0, n = Math.round((A.open ? 30 : 11) * Q.clouds); i < n; i++) {
       const g = new THREE.Group(), big = rr(0.8, 1.9), len = 4 + Math.floor(rr(0, 5));
@@ -2389,7 +2616,7 @@ try {
   ({ MeshoptDecoder: meshoptDecoder } = await import('three/addons/libs/meshopt_decoder.module.js'));
 } catch (e) { console.warn('Decodificadores Draco/Meshopt indisponíveis', e); }
 // maxTris: teto de triângulos por modelo, conforme o perfil (a mediana da biblioteca é 5 mil; os que passam do teto são simplificados ao carregar)
-const creatures = createCreatureLoader({ THREE, GLTFLoader, SkeletonUtils, records: S.RECORDS, dracoLoader, meshoptDecoder, flies: id => S.flies(S.habitatOf(id)), maxTris: { low: 7000, mid: 12000, high: 20000 }[Q.tier] || 12000 });
+const creatures = createCreatureLoader({ THREE, GLTFLoader, SkeletonUtils, records: S.RECORDS, dracoLoader, meshoptDecoder, flies: id => S.flies(S.habitatOf(id)), maxTris: { low: 7000, mid: 12000, high: 20000 }[Q.tier] || 12000, fluo: DAYC.fluo });
 // O modelo só entra na cena com os programas de sombreador já prontos: a placa compila em paralelo (compileAsync) enquanto o jogo segue.
 // Sem isso, a primeira vez que um material novo aparecia travava o quadro até a compilação acabar.
 const makeInstance = (id, shiny) => creatures.makeInstance(id, { shiny }).then(async inst => {
@@ -2629,6 +2856,54 @@ function updateFx(dt) {
     f.step(k, dt);
     if (k >= 1) { f.end && f.end(); timed.splice(i, 1); }
   }
+}
+// Jorro d'água: gotas que sobem e caem. Todas num único desenho (THREE.Points), e quem as move é a placa de vídeo: cada gota guarda de
+// onde saiu, com que velocidade e quando; o JavaScript só escreve ao criar. O número é fixo: com todas em uso, as mais antigas dão lugar.
+const SPRAY = (() => {
+  const N = Math.round(420 * Q.fx), pos = new Float32Array(N * 3), vel = new Float32Array(N * 3), info = new Float32Array(N * 3).fill(-99), geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('aVel', new THREE.BufferAttribute(vel, 3)); geo.setAttribute('aInfo', new THREE.BufferAttribute(info, 3));
+  for (const k of ['position', 'aVel', 'aInfo']) geo.attributes[k].setUsage(THREE.DynamicDrawUsage);
+  const mat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, fog: true,
+    uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uTime: { value: 0 }, uScale: { value: 500 }, uWaterY: { value: 0 } }]),
+    vertexShader: `attribute vec3 aVel; attribute vec3 aInfo; uniform float uTime, uScale, uWaterY; varying float vA;
+      #include <fog_pars_vertex>
+      void main() {
+        float age = uTime - aInfo.x, k = age / aInfo.y;
+        vec3 p = position + aVel * age + vec3(0.0, -7.0 * age * age, 0.0);
+        vec4 mvPosition = viewMatrix * vec4(p, 1.0);
+        vA = (k < 0.0 || k > 1.0 || (p.y < uWaterY - 0.05 && age > 0.12)) ? 0.0 : 1.0 - k * k;      // a gota some ao cair de volta na água
+        gl_Position = vA > 0.0 ? projectionMatrix * mvPosition : vec4(2.0, 2.0, 2.0, 1.0);
+        gl_PointSize = aInfo.z * uScale / max(0.1, -mvPosition.z) * (1.0 - 0.5 * k);
+        #include <fog_vertex>
+      }`,
+    fragmentShader: `varying float vA;
+      #include <fog_pars_fragment>
+      void main() {
+        vec2 c = gl_PointCoord - 0.5; float d = dot(c, c); if (d > 0.25) discard;
+        gl_FragColor = vec4(mix(vec3(0.78, 0.92, 1.0), vec3(1.0), smoothstep(0.12, 0.0, d)), vA * 0.85 * (1.0 - d * 2.4));
+        #include <fog_fragment>
+      }` });
+  mat.uniforms.uTime = waterU.uTime;
+  const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; pts.renderOrder = 3; scene.add(pts);
+  return { N, pos, vel, info, geo, mat, pts, i: 0, until: 3 };      // until: até quando há gota viva (nos primeiros segundos fica na cena para o sombreador já nascer compilado)
+})();
+function spray(x, y, z, n, speed, up, size = 0.16, spread = 0.3) {
+  const P = SPRAY, t = waterU.uTime.value; n = Math.max(1, Math.round(n * Q.fx));
+  for (let j = 0; j < n; j++) {
+    const i = (P.i = (P.i + 1) % P.N) * 3, a = rnd(0, 6.283), s = rnd(0.25, 1) * speed, r = rnd(0, spread), life = rnd(0.55, 1.1);
+    P.pos[i] = x + Math.cos(a) * r; P.pos[i + 1] = y; P.pos[i + 2] = z + Math.sin(a) * r;
+    P.vel[i] = Math.cos(a) * s; P.vel[i + 1] = rnd(0.45, 1) * up; P.vel[i + 2] = Math.sin(a) * s;
+    P.info[i] = t; P.info[i + 1] = life; P.info[i + 2] = size * rnd(0.6, 1.3);
+  }
+  for (const k of ['position', 'aVel', 'aInfo']) P.geo.attributes[k].needsUpdate = true;
+  P.until = Math.max(P.until, t + 1.15);
+}
+// Algo bateu na água em (x, z): anéis que se espalham e um jorro. power ~0,3 (um passo na água rasa) a 2 (um bicho grande caindo do alto).
+function waterHit(x, z, power) {
+  if (S.ARENAS[curArena].lava) return;
+  ripple(x, z, Math.min(1.8, 0.45 + power * 0.7), false);
+  if (power > 1) ripple(x + rnd(-0.6, 0.6), z + rnd(-0.6, 0.6), power * 0.5, false);      // impacto forte: um segundo anel logo atrás
+  spray(x, WATER_Y + 0.05, z, 5 + power * 13, 1.2 + power * 1.6, 3.2 + power * 2.6, 0.13 + power * 0.05, 0.25 + power * 0.3);
 }
 function splash(el, x, y, z, n, speed, size = 1) {
   for (let i = 0; i < n; i++) {
@@ -3172,6 +3447,16 @@ class Ent {
     this.g0 = ub ? S.VILLAGE.bottom : this.g0r; this.gY = ub ? WATER_Y - 0.45 : this.gYr;      // gY: onde se fica de pé ou boiando
     return this;
   }
+  // O chão sob o corpo inteiro, não só sob o ponto onde a criatura pisa: a altura dele à frente, atrás, à esquerda e à direita, a r metros do
+  // centro. É o que impede o corpo de entrar no barranco numa encosta. Guardado até a criatura andar ou virar (parada, não custa nada).
+  foot(r) {
+    if (!(Math.abs(this.x - this.fX) < 0.06 && Math.abs(this.z - this.fZ) < 0.06 && Math.abs(this.f - this.fF) < 0.1 && this.fR === r && this.fA === curArena)) {
+      this.fX = this.x; this.fZ = this.z; this.fF = this.f; this.fR = r; this.fA = curArena;
+      const sf = Math.sin(this.f) * r, cf = Math.cos(this.f) * r, H = this.fH ||= [0, 0, 0, 0];
+      H[0] = groundY(this.x + sf, this.z + cf); H[1] = groundY(this.x - sf, this.z - cf); H[2] = groundY(this.x + cf, this.z - sf); H[3] = groundY(this.x - cf, this.z + sf);
+    }
+    return this.fH;
+  }
   // O modelo só fica pendurado na cena enquanto pode aparecer: fora dela, o Three não percorre os ossos a cada quadro.
   attach(on) { const r = this.inst && this.inst.root; if (r && on !== (r.parent === this.group)) { if (on) this.group.add(r); else this.group.remove(r); } }
   setRare(on) { on = !!on; if (on !== this.shiny) this.setSpecies(this.species, true, on); }      // a criatura virou forma rara (ou deixou de ser): o modelo acompanha
@@ -3183,6 +3468,7 @@ class Ent {
       this.x += (this.tx - this.x) * k; this.z += (this.tz - this.z) * k; this.y += ((this.ty ?? this.y) - this.y) * k;
       let d = this.tf - this.f; d = Math.atan2(Math.sin(d), Math.cos(d)); this.f += d * k;
       this.group.position.set(this.x, this.y, this.z);
+      if (DAYC.nightK > 0.03 && GLOW_SEEN.get(this.species)) GLOW.far.push(this);
       return;
     }
     if (this.kind !== 'me') {
@@ -3200,6 +3486,30 @@ class Ent {
     const flying = this.air && S.flies(hab) && med !== 'water', floating = med === 'water' || flying;
     this.deepE = S.ARENAS[curArena].open && this.y < g0 - 3;                    // no subterrâneo (túnel ou caverna)
     this.wetT = med === 'water' ? 0 : (this.wetT ?? 9) + dt;   // há quanto tempo saiu da água
+    // marcas na água: cair ou entrar nela, sair, mergulhar, voltar à tona e o rastro de quem nada (só de quem está perto o bastante para aparecer)
+    const inW = wetHere && this.y < WATER_Y + 0.15, top = inW && this.y > WATER_Y - 1.3;
+    if (this.inW !== undefined && !this.far && !this.dead) {
+      const hgt = S.SPECIES[this.species] ? S.SPECIES[this.species].h : 1, vy = Math.abs(this.vyS || 0);
+      this.splT = (this.splT || 0) + dt;
+      if (inW !== this.inW && this.splT > 0.6) { this.splT = 0; waterHit(this.x, this.z, Math.min(2, (inW ? 0.25 : 0.12) + hgt * 0.22 + vy * (inW ? 0.09 : 0.05))); }
+      else if (top && (med === 'water') !== (this.med === 'water') && this.splT > 0.6) { this.splT = 0; waterHit(this.x, this.z, Math.min(1.4, 0.2 + hgt * 0.2 + vy * 0.06)); }      // mergulhou ou voltou à tona
+      else if (top && this.speed > 0.8 && (this.wakeT = (this.wakeT || 0) + dt) > 0.42) {
+        this.wakeT = 0;
+        if (this.speed <= 2.2) ripple(this.x, this.z, Math.min(0.6, 0.22 + this.speed * 0.035 + hgt * 0.06), true);      // devagar: só anéis; depressa, a esteira em V (abaixo)
+        else if (this.speed > 5.5) spray(this.x + Math.sin(this.f) * hgt * 0.4, WATER_Y + 0.05, this.z + Math.cos(this.f) * hgt * 0.4, 3, 1.4, 2.4, 0.11, 0.4);      // nadando rápido levanta água na frente
+      }
+    }
+    // voo rasante: quem voa rápido a menos de SKIM m da água empurra o ar contra ela. Abre a mesma esteira em V e levanta gotas, mais quanto mais baixo
+    // e mais rápido. Voo lento (sem correr) não mexe na água: começa a 9 m/s e é total a 12 m/s.
+    const SKIM = 3, skim = wetHere && flying && !inW && !this.dead && this.speed > 9 ? Math.max(0, 1 - (this.y - WATER_Y) / SKIM) * S.smooth(9, 12, this.speed) : 0;
+    if (skim > 0.05 && !this.far && !S.ARENAS[curArena].lava && (this.skimT = (this.skimT || 0) + dt) > 0.12) {
+      this.skimT = 0; const bk = 0.6 + Math.random() * 1.2, pw = skim * Math.min(1, this.speed / 9);
+      spray(this.x - Math.sin(this.f) * bk, WATER_Y + 0.05, this.z - Math.cos(this.f) * bk, 2 + pw * 7, 1 + pw * 2.2, 1.6 + pw * 3.2, 0.1 + pw * 0.06, 0.5 + pw * 0.5);
+    }
+    { const sz = Math.min(1, 0.55 + (S.SPECIES[this.species] ? S.SPECIES[this.species].h : 1) * 0.3), want = (top && !this.dead && this.speed > 2.2 ? 1 : skim) * Math.min(1, 0.3 + this.speed / 9) * sz, k0 = this.wakeK || 0;
+      this.wakeK = k0 + (want - k0) * Math.min(1, dt * (want > k0 ? 2.5 : 1.2));
+      if (this.wakeK > 0.03 && wetHere && !this.far && !S.ARENAS[curArena].lava) WAKES.push(this); }
+    this.inW = inW; this.top = top;
     if (med !== this.med) {
       // buraco de escavação: só em chão de terra (o piso da vila é pavimentado) e nunca de quem acabou de sair da água, que por um instante
       // fica abaixo do nível da margem sem ter cavado nada
@@ -3214,6 +3524,7 @@ class Ent {
     this.vyS = (this.vyS || 0) + (vyNow - (this.vyS || 0)) * 0.15;
     const inst = this.inst;
     this.far = this.kind !== 'me' && Math.hypot(this.x - state.x, this.z - state.z) > perf.far;
+    if (this.far && !this.dead && DAYC.nightK > 0.03 && GLOW_SEEN.get(this.species)) GLOW.far.push(this);
     if (inst && !this.far) {
       if (inst.lock > 0 && inst.lock !== Infinity) inst.lock -= dt;
       inst.proc.float = floating; inst.proc.fly = flying;
@@ -3238,6 +3549,7 @@ class Ent {
       const hh = spc ? spc.h : 1.5; viewBall.center.set(this.x, this.y + hh * 0.5, this.z); viewBall.radius = Math.max(hh, inst.fit || 1) * 1.5 + 3;
       const seen = this.kind === 'me' || viewFrustum.intersectsSphere(viewBall);
       this.attach(seen);
+      if (spc && !this.dead && !inst.placeholder && glowSpots(inst, spc).length) { spotGlow(inst, DAYC.nightK || 0); if (seen && DAYC.nightK > 0.03 && med !== 'earth' && !this.deepE) GLOW.list.push(this); }
       const every = !seen ? 6 : dist < Q.anim ? 1 : 3;
       if (every === 1) inst.update(dt); else { this.skip = (this.skip || 0) + dt; if ((this.skipN = (this.skipN || 0) + 1) % every === 0) { inst.update(this.skip); this.skip = 0; } }
       this.spawnT += dt;
@@ -3255,10 +3567,28 @@ class Ent {
         const L = Math.max(0.6, inst.fit * 0.35), sf = Math.sin(this.f), cf = Math.cos(this.f);
         pitch = -Math.atan2(height(this.x + sf * L, this.z + cf * L) - height(this.x - sf * L, this.z - cf * L), 2 * L);
       }
-      const bank = flying && !this.dead ? Math.max(-0.5, Math.min(0.5, -this.turnS * 0.22)) : 0;
+      let bank = flying && !this.dead ? Math.max(-0.5, Math.min(0.5, -this.turnS * 0.22)) : 0;
+      // Colisão do corpo com o terreno. A altura da criatura vale para o ponto onde ela pisa; numa encosta, o lado de cima do corpo entraria no
+      // barranco. No chão, o corpo deita acompanhando a rampa (os compridos mais, os de pé menos) e sobe o que ainda faltar para nenhuma
+      // ponta ficar enterrada; voando ou pulando, só sobe. Debaixo da terra, em caverna e dentro d'água não se aplica.
+      let lift = 0, onSlope = false;
+      if (spc && seen && med !== 'earth' && !this.deepE && (!floating || flying) && !this.cap) {
+        const r = Math.max(0.35, Math.min(2.6, (inst.fit || spc.h) * 0.42)), H = this.foot(r), base = this.y;
+        if (!floating && !this.air && !inst.snake) {
+          const long = Math.max(0.3, Math.min(1, ((inst.fit || spc.h) / spc.h - 0.6) / 0.8)), cl = v => Math.max(-0.5, Math.min(0.5, v));
+          pitch = cl(-Math.atan2(H[0] - H[1], 2 * r) * long); bank = cl(Math.atan2(H[2] - H[3], 2 * r) * long); onSlope = true;
+          const tp = Math.tan(-pitch) * r, tb = Math.tan(bank) * r;      // quanto o plano do corpo, já deitado, sobe em cada ponta
+          lift = Math.max(0, H[0] - base - tp, H[1] - base + tp, H[2] - base - tb, H[3] - base + tb) * 0.85;
+        } else lift = Math.max(0, Math.max(H[0], H[1], H[2], H[3]) + 0.05 - base);
+        lift = Math.min(lift, 1 + spc.h * 0.5);
+      }
+      this.liftS = (this.liftS || 0) + (lift - (this.liftS || 0)) * kt;
       inst.root.rotation.x += (pitch - inst.root.rotation.x) * kt; inst.root.rotation.z += (bank - inst.root.rotation.z) * kt;
       inst.proc.lean = flying ? inst.root.rotation.x : 0;
-      if (!inst.fly && spc) { const hc = spc.h * 0.45, rx = inst.root.rotation.x; inst.root.position.y = hc * (1 - Math.cos(rx)); inst.root.position.z = -hc * Math.sin(rx); }   // gira em torno do meio do corpo, não dos pés
+      if (!inst.fly && spc && !onSlope) { const hc = spc.h * 0.45, rx = inst.root.rotation.x; inst.root.position.y = hc * (1 - Math.cos(rx)); inst.root.position.z = -hc * Math.sin(rx); }   // gira em torno do meio do corpo, não dos pés
+      else if (onSlope) inst.root.position.z = 0;          // na encosta gira em torno dos pés, que ficam no chão
+      inst.root.position.y += this.liftS;
+      if (this.top && waterU.uSea.value.z) { const r = seaR(this.x, this.z); if (r > 0.01) inst.root.position.y += S.seaWaveH(this.x, this.z, t, r); }      // na superfície do mar agitado, o corpo sobe e desce com a onda
     }
     if (this.cap) {
       const c = this.cap; c.t += dt;
@@ -3669,6 +3999,7 @@ const handlers = {
     const dot = m.src === 'burn' || m.src === 'poison';     // dano contínuo: o número sai na cor do status e não conta como golpe
     const env = dot || m.src === 'lava' || m.src === 'air'; // as mensagens do ambiente e do dano contínuo não trazem a máscara: quem a tem fica com ela
     if (m.dmg > 0 && m.hp > 0 && !env && ents.has(m.src)) monFight(e);      // golpe de outra criatura (lava e falta de ar não contam)
+    if (m.dmg > 0 && !env && e.top && !e.far) waterHit(e.x, e.z, Math.min(1.6, 0.6 + m.dmg / Math.max(40, e.maxHp || 80)));      // o golpe pegou quem está na água: ela espirra
     if (e === me && !env && m.src !== me.id && ents.has(m.src)) autoStruck(ents.get(m.src));      // fui atacado (mesmo esquivando ou bloqueando): o ataque automático revida
     dmgText(e, m.dg ? 'esquivou' : m.blk ? (m.dmg ? '🛡 quebrou · ' + m.dmg : '🛡 bloqueado') : m.cr ? 'crítico! ' + m.dmg : m.dmg, dot ? m.src : (e === me ? 'mine ' : '') + (m.eff > 1 ? 'strong' : m.eff < 1 ? 'weak' : ''));
     if (m.src === me?.id && m.eff > 1) log('Super eficaz!');
@@ -5255,7 +5586,7 @@ function updateMe(dt) {
   if (!alive) wantDef = false;
   // habitat: todos podem mergulhar (Q na água); só escavadores cavam (Q em terra) e só voadores decolam (Espaço). O ar é contado pelo servidor.
   const sp0 = S.SPECIES[me.species], hab = sp0.hab || 'land', h = sp0.h, A = S.ARENAS[curArena];
-  const swimmer = S.swims(hab), flier = S.flies(hab), canDive = !A.lava || hab === 'aquatic';
+  const swimmer = S.swims(hab), flier = S.flies(hab), canDive = !A.lava || hab === 'aquatic', sinkV = A.lava ? 0 : S.sinkOf(me.species);
   const up = alive && (keys.has('Space') || keys.has('KeyE')), down = alive && keys.has('KeyQ');
   let mode = state.mode || 'walk';
   const inWater = state.y < WATER_Y - 0.15 && mode !== 'dig' && mode !== 'sub';
@@ -5276,6 +5607,12 @@ function updateMe(dt) {
     if (k > 0.5 && !WIND.felt) { WIND.felt = true; log(`💨 Corrente de ar forte nesta altura, soprando para ${dirName(WIND.x, WIND.z)}. Voar contra ela é mais lento.`); }
     else if (k < 0.15) WIND.felt = false;
   } else WIND.felt = false;
+  if (A.open && inWater && state.y > WATER_Y - 2.5) {      // mar agitado: na superfície as ondas empurram e seguram o nado (quem mergulha fundo passa por baixo delas)
+    const W = S.SEA_WAVE, r = seaR(state.x, state.z), f = r * (hab === 'aquatic' ? 0.35 : swimmer ? 0.6 : 1);
+    if (f > 0.01) { state.x += (W.dir[0] * W.push - state.vx * W.slow) * f * dt; state.z += (W.dir[1] * W.push - state.vz * W.slow) * f * dt; }
+    if (r > 0.45 && !SEAP.felt) { SEAP.felt = true; log(`🌊 Mar agitado aqui: as ondas empurram para ${dirName(W.dir[0], W.dir[1])} e nadar fica mais lento. Mergulhe (Q) para passar por baixo delas.`); }
+    else if (r < 0.1) SEAP.felt = false;
+  } else SEAP.felt = false;
   if (hab === 'aquatic') {                                 // peixe não sai da água: desliza ao longo da margem
     const ok = (x, z) => (A.open && S.underBridge(x, z, state.y)) || height(x, z) < WATER_Y - S.AQ_DEPTH;
     if (!ok(state.x, state.z) && ok(px, pz)) { if (ok(state.x, pz)) state.z = pz; else if (ok(px, state.z)) state.x = px; else { state.x = px; state.z = pz; } }
@@ -5314,16 +5651,21 @@ function updateMe(dt) {
     const door = state.grounded && state.y >= gy - 0.05 ? nearTun(state.x, g - 2.2, state.z, 2.4, 0.9) : null;      // entrada de túnel aos pés
     if (door && door !== state.door) log('Entrada de túnel: Q desce. Para sair, volte até a boca e aperte Espaço.');
     state.door = door;
-    if (deep && state.y <= WATER_Y - 0.3 && (swimmer || down)) mode = 'swim';
+    if (deep && state.y <= WATER_Y - 0.3 && (swimmer || down || (sinkV > 0 && !up))) {      // quem é denso afunda: só fica à tona nadando ou segurando o comando de subir
+      if (!swimmer && !down && !state.sinkMsg) { state.sinkMsg = true; log(`⚓ ${sp0.name} é ${sinkV > 0.9 ? 'muito pesado' : 'pesado'} para boiar e afunda parado. Nade (ande) ou segure ${TOUCH ? '▲' : 'Espaço'} para ficar à tona.`); }
+      mode = 'swim';
+    }
     else if (down && state.qFree && door) { mode = 'sub'; state.qFree = false; state.x = door[0]; state.z = door[2]; state.vx = state.vz = 0; }
     else if (down && state.qFree && state.grounded && canDig && state.y >= gy - 0.05) { mode = 'dig'; state.qFree = false; }
     else if (flier && up) { mode = 'fly'; state.vy = 4; state.grounded = false; }
   }
   if (mode === 'swim') {                                   // nadadores ficam na profundidade que escolherem; os outros boiam de volta
-    state.vy = lerp(state.vy, v ? v * (swimmer ? 5 : 3.5) * wind : aimV && (swimmer || aimV < 0) ? aimV : swimmer ? 0 : 2.2, k8);
+    // parado, o corpo desce na velocidade da sua densidade; o esforço de nadar (andar dentro d'água) segura ou vence a descida. Subir custa mais a quem é pesado
+    const effort = Math.hypot(state.vx, state.vz) / 4.5, drift = sinkV > 0 ? (swimmer ? Math.min(0, S.buoyancy(sinkV, effort)) : S.buoyancy(sinkV, effort)) : swimmer ? 0 : 2.2;
+    state.vy = lerp(state.vy, v ? (v > 0 ? Math.max(1.2, (swimmer ? 5 : 3.5) - sinkV * 1.2) : (swimmer ? -5 : -3.5)) * wind : aimV && (swimmer || aimV < 0) ? aimV : drift, k8);
     state.y = state.y > top ? Math.max(top, state.y - 4 * dt) : Math.max(g + 0.05, Math.min(Math.max(top, g + 0.05), state.y + state.vy * dt));
     state.grounded = true;
-    if (!swimmer && !down && !(aimV < 0) && state.y >= top - 0.05) mode = 'walk';
+    if (!swimmer && !down && !(aimV < 0) && state.y >= top - 0.05 && (sinkV === 0 || up)) mode = 'walk';
   } else if (mode === 'fly') {
     { const V = (hab === 'sky' ? 11 : 6.5) * wind; state.vy = lerp(state.vy, Math.max(-V * 1.8, Math.min(V, v * V + aimV)), k8); }      // no mergulho a descida passa da velocidade normal
     state.y = Math.min(state.y + state.vy * dt, gy + S.ceilOf(curArena, hab));
@@ -5448,18 +5790,23 @@ function update(dt, t) {
   // debaixo d'água a vista fica curta e da cor da água; voando alto, o horizonte se abre; no subterrâneo é escuro
   const cg = height(camera.position.x, camera.position.z);
   const camUnder = !AR.lava && camera.position.y < WATER_Y && cg < WATER_Y, alt = Math.max(0, camera.position.y - Math.max(cg, WATER_Y) - 10);
+  const dayL = updateDay(AR, !view && !camUnder, dt); updateGlows(t, DAYC.nightK, !view && !camUnder);
+  DAYC.fluo.value = 1.5 * Math.max(DAYC.nightK, view ? 0.7 : 0);      // fluorescência das criaturas: de noite e no escuro do subterrâneo
   if (view) { scene.fog.color.set(view === 'tunnel' ? 0x120c08 : S.CAVE_BIOMES[view].fog); scene.fog.near = view === 'tunnel' ? 0.5 : 5; scene.fog.far = view === 'tunnel' ? 20 : 90; }
-  else if (camUnder) { scene.fog.color.set(AR.water).multiplyScalar(0.72); scene.fog.near = 12; scene.fog.far = perf.far + 20; }      // debaixo d'água enxerga-se até onde as criaturas aparecem: dá para caçar e ver adversários de longe
-  else { scene.fog.color.set(AR.sky); scene.fog.near = AR.fog[0] + alt * 1.5; scene.fog.far = Math.min(AR.fog[1] + alt * 3.2, chunkSys ? chunkSys.reach() : 400); }
+  else if (camUnder) { scene.fog.color.set(AR.water).multiplyScalar(0.72 * (0.3 + 0.7 * dayL)); scene.fog.near = 12; scene.fog.far = perf.far + 20; }      // debaixo d'água enxerga-se até onde as criaturas aparecem: dá para caçar e ver adversários de longe
+  else { scene.fog.color.copy(DAYC.hor); scene.fog.near = AR.fog[0] + alt * 1.5; scene.fog.far = Math.min(AR.fog[1] + alt * 3.2, chunkSys ? chunkSys.reach() : 400); }
   scene.background.copy(scene.fog.color);
   hemi.userData.base ??= hemi.intensity;
-  sun.intensity = AR.sunI * (view ? 0.3 : 1); hemi.intensity = hemi.userData.base * (view ? 0.75 : 1);
+  sun.intensity = AR.sunI * (view ? 0.3 : 1) * DAYC.k; sun.color.copy(DAYC.col); hemi.intensity = hemi.userData.base * (view ? 0.75 : 1) * DAYC.hemiK;
   if (water) water.visible = !view;
   updateBores(); updateTracks(dt);
   const sunY = Math.max(0, state.y);
-  sun.position.set(state.x + 25, sunY + 40, state.z + 15);
+  sun.position.set(state.x + DAYC.src.x * 50, sunY + DAYC.src.y * 50, state.z + DAYC.src.z * 50);      // a luz vem de onde está o sol (ou a lua)
   sun.target.position.set(state.x, sunY, state.z);
   waterU.uTime.value = t; updateHoles(dt);
+  updateWakes();
+  { const p = S.seaPhase(Date.now() / 1000); SEAP[0] = p[0]; SEAP[1] = p[1]; waterU.uSea.value.set(p[0], p[1], AR.open && !AR.lava ? 1 : 0); }
+  if ((SPRAY.pts.visible = t < SPRAY.until)) { SPRAY.mat.uniforms.uScale.value = renderer.domElement.height / (2 * Math.tan(camera.fov * Math.PI / 360)); SPRAY.mat.uniforms.uWaterY.value = WATER_Y; }
   water.position.y = WATER_Y;                            // o nível não sobe nem desce: a água fica retida na bacia
   updateVolcano(dt);
   updateWind();
@@ -5489,6 +5836,9 @@ if (new URLSearchParams(location.search).has('debug')) window.feralisDebug = {
   perf: () => ({ ...perf, device, quality: { ...Q }, pending: creatures.pending(), loaded: creatures.loaded().length, pixelRatio: renderer.getPixelRatio(), shadows: sun.castShadow }),
   perfSim: frames => { for (let i = 0; i < frames; i++) perfTick(0.06); return perf.level; },
   goto: (x, z) => { state.x = x; state.z = z; state.y = groundY(x, z); state.vx = state.vz = state.vy = 0; },
+  // teste: adianta o relógio só nesta tela. day(h) vai para a hora h; moon(p) vai para a fase p (0 nova, 0,5 cheia) sem mudar a hora
+  day: h => { const now = () => S.dayAt(Date.now() / 1000 + DAYC.off); if (h !== undefined) { DAYC.off += ((h - now().hour + 24) % 24) / 24 * S.DAY.len; DAYC.hudT = 0; } const d = now(); return { hour: d.hour, phase: d.phase, lit: d.lit, light: d.light, sunY: d.sun[1], moonY: d.moon[1] }; },
+  moon: p => { const d = S.dayAt(Date.now() / 1000 + DAYC.off); DAYC.off += Math.round(((p - d.phase + 1) % 1) * S.DAY.moonDays) * S.DAY.len; return S.dayAt(Date.now() / 1000 + DAYC.off).phase; },
   move: () => ({ nodes: TUN.count, mouths: [...TUN.mouths.values()].filter(Boolean).map(m => [m.x, m.z]), deep: meDeep, sheet: S.sheetAt(curArena, state.x, state.z), mode: state.mode, y: state.y, ground: height(state.x, state.z), water: WATER_Y, air: my.air, hab: S.habitatOf(me.species), holes: holes.length, fogFar: scene.fog.far }),
   key: (code, on) => { if (on) keys.add(code); else keys.delete(code); },
   tp: (x, y, z, mode) => { Object.assign(state, { x, y, z, mode, vx: 0, vz: 0, vy: 0, grounded: true }); },
