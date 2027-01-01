@@ -285,6 +285,13 @@
   #capbtn { all: unset; position: relative; flex: none; box-sizing: border-box; width: 46px; height: 46px; cursor: pointer; border-radius: 10px; display: grid; place-items: center; color: #5ff0e0; font-size: 20px; line-height: 1;
             background: rgba(0,0,0,.4); border: 2px solid rgba(95,240,224,.6); }
   #capbtn.on { background: rgba(42,212,192,.55); border-color: #fff; }
+  #autobtn { all: unset; position: relative; flex: none; box-sizing: border-box; width: 46px; height: 46px; cursor: pointer; border-radius: 10px; display: grid; place-items: center; color: #ffb36b; pointer-events: auto;
+             background: rgba(0,0,0,.4); border: 2px solid rgba(255,179,107,.55); }
+  #autobtn svg { width: 28px; height: 28px; opacity: .75; } #autobtn:focus-visible { outline: 2px solid #fff; outline-offset: 1px; }
+  #autobtn .autoa { position: absolute; right: 2px; bottom: 1px; font-size: 10px; line-height: 1; color: #fff; opacity: .55; }
+  #autobtn.on { background: rgba(255,140,50,.5); border-color: #fff; color: #fff; box-shadow: 0 0 10px rgba(255,150,60,.7); } #autobtn.on svg, #autobtn.on .autoa { opacity: 1; }
+  body.touch #autobtn { position: fixed; left: calc(50% - 79px); bottom: max(14px, env(safe-area-inset-bottom)); width: 44px; height: 44px; border-radius: 50%; touch-action: none; opacity: var(--pad-a, .6); z-index: 4; } body.touch #autobtn.on { opacity: 1; }      /* no toque: à esquerda do cristal de captura */
+  #autobtn.on.fight { animation: autopulse .7s ease-in-out infinite alternate; } @keyframes autopulse { to { box-shadow: 0 0 16px 3px rgba(255,90,60,.9); } }
   #reticle { position: fixed; left: 0; top: 0; display: none; pointer-events: none; z-index: 5; }
   #reticle::before { content: ''; position: absolute; left: -17px; top: -17px; width: 30px; height: 30px; border: 2px solid #fff; border-radius: 50%; box-shadow: 0 0 4px #000, inset 0 0 4px #000; }
   #reticle::after { content: ''; position: absolute; left: -3px; top: -3px; width: 6px; height: 6px; border-radius: 50%; background: #fff; box-shadow: 0 0 3px #000; }
@@ -737,6 +744,7 @@
   <div id="hbslots">
     <div id="moves"></div>
     <button id="capbtn" title="Mira de captura (C): cada lançamento gasta 1 Cristal de Captura">◆<kbd>C</kbd><b class="capn">0</b></button>
+    <button id="autobtn" aria-pressed="false" title="Ataque automático (R): sua criatura revida sozinha quem a atacar" aria-label="Ataque automático"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 7l3.500 0L27 22.500l-3 3L8.500 10Z" fill="currentColor"/><path d="M32 7l-3.500 0L13 22.500l3 3L31.500 10Z" fill="currentColor"/><path d="M10.500 24l5.500 5.500M29.500 24l-5.500 5.500" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M9.500 31.500l3-3M30.500 31.500l-3-3" stroke="currentColor" stroke-width="3.400" stroke-linecap="round"/></svg><kbd>R</kbd><b class="autoa">A</b></button>
     <div id="useslots"></div>
   </div>
   <div id="hbsys">
@@ -3431,6 +3439,44 @@ function tryBasic() {                                      // ataque básico: fr
   if (tg) { state.facing = me.f = Math.atan2(tg.x - state.x, tg.z - state.z); sendMsg({ t: 'pos', x: state.x, z: state.z, y: state.y, f: state.facing, d: wantDef }); }
   sendMsg(tg ? { t: 'attack', m: B.id, tid: tg.id } : { t: 'attack', m: B.id });
 }
+// ---------- ataque automático ----------
+// Ligado (botão na barra ou tecla R), a criatura revida sozinha quem a atacar, com todos os golpes que tiver: o mais forte que estiver
+// pronto, ao alcance e com energia para pagar, e o ataque básico quando não houver outro. É só revide: não começa briga, não toma
+// poção, não liga nem desliga a defesa, não lança cristal e não sai correndo atrás de ninguém (corpo a corpo só em quem está encostado).
+// O revide dura enquanto o agressor continuar batendo: AUTO_KEEP ms depois do último golpe dele, a criatura sossega.
+const AUTO = { on: false, tg: null, at: 0, by: new Map() }, AUTO_KEEP = 8000, AUTO_ORDER = [3, 1, 2, 0], autoBtn = $('autobtn');
+function setAuto(on) {
+  AUTO.on = !!on; AUTO.tg = null; AUTO.by.clear();
+  autoBtn.classList.toggle('on', AUTO.on); autoBtn.classList.remove('fight'); autoBtn.setAttribute('aria-pressed', AUTO.on);
+  try { localStorage.setItem('feralis-auto', AUTO.on ? '1' : '0'); } catch {}
+  log(AUTO.on ? 'Ataque automático ligado: sua criatura revida quem a atacar.' : 'Ataque automático desligado.');
+}
+autoBtn.addEventListener('click', () => { autoBtn.blur(); setAuto(!AUTO.on); });
+try { if (localStorage.getItem('feralis-auto') === '1') { AUTO.on = true; autoBtn.classList.add('on'); autoBtn.setAttribute('aria-pressed', 'true'); } } catch {}
+function autoStruck(a) {                                   // a me atacou agora
+  if (!AUTO.on || !a || a === me) return;
+  const t = performance.now(); AUTO.by.set(a, t);
+  const cur = AUTO.tg;                                     // fica no alvo atual enquanto ele ainda estiver batendo; senão passa para quem bateu agora
+  if (!cur || cur.dead || cur.gone || !ents.has(cur.id) || t - (AUTO.by.get(cur) || 0) > 3000) AUTO.tg = a;
+}
+function autoTick() {
+  if (!AUTO.on || !AUTO.tg) { if (AUTO.tg) AUTO.tg = null; return; }
+  const t = performance.now(), tg = AUTO.tg;
+  if (!me || me.dead || tg.dead || tg.gone || ents.get(tg.id) !== tg || t - (AUTO.by.get(tg) || 0) > AUTO_KEEP) {      // acabou: o agressor caiu, sumiu ou parou de bater
+    AUTO.by.delete(tg); AUTO.tg = null;
+    for (const [a, at] of AUTO.by) { if (a.dead || a.gone || ents.get(a.id) !== a || t - at > AUTO_KEEP) AUTO.by.delete(a); else if (!AUTO.tg || at > AUTO.by.get(AUTO.tg)) AUTO.tg = a; }      // outro ainda batendo: é a vez dele
+    if (!AUTO.tg) autoBtn.classList.remove('fight');
+    return;
+  }
+  autoBtn.classList.add('fight');
+  if (me.def || wantDef || aiming || t < globalCd || !S.fxCanAct(me.cx || 0)) return;      // defendendo, mirando o cristal ou sem poder agir: não mexe em nada, só espera
+  const d = Math.hypot(tg.x - state.x, tg.z - state.z), near = d <= MELEE_NEAR + 0.1;
+  const can = i => { const sl = S.SLOTS[i]; return me.level >= sl.unlock && t >= cdEnd[i] && my.energy >= sl.cost && (sl.kind === 'melee' ? near : sl.kind === 'area' ? d <= sl.radius - 0.5 : d <= sl.range - 1); };
+  const i = AUTO_ORDER.find(can), basic = i === undefined && near && t >= basicCd && my.energy >= S.BASIC.cost;
+  if (i === undefined && !basic) return;
+  if (lock !== tg) setLock(tg);                            // os golpes vão em quem está na mira
+  if (basic) tryBasic(); else tryAttack(i);
+}
 function tryAttack(i) {
   const slot = S.SLOTS[i], t = performance.now();
   if (!me || me.dead || me.def || wantDef || me.level < slot.unlock || t < cdEnd[i] || t < globalCd) return;
@@ -3623,6 +3669,7 @@ const handlers = {
     const dot = m.src === 'burn' || m.src === 'poison';     // dano contínuo: o número sai na cor do status e não conta como golpe
     const env = dot || m.src === 'lava' || m.src === 'air'; // as mensagens do ambiente e do dano contínuo não trazem a máscara: quem a tem fica com ela
     if (m.dmg > 0 && m.hp > 0 && !env && ents.has(m.src)) monFight(e);      // golpe de outra criatura (lava e falta de ar não contam)
+    if (e === me && !env && m.src !== me.id && ents.has(m.src)) autoStruck(ents.get(m.src));      // fui atacado (mesmo esquivando ou bloqueando): o ataque automático revida
     dmgText(e, m.dg ? 'esquivou' : m.blk ? (m.dmg ? '🛡 quebrou · ' + m.dmg : '🛡 bloqueado') : m.cr ? 'crítico! ' + m.dmg : m.dmg, dot ? m.src : (e === me ? 'mine ' : '') + (m.eff > 1 ? 'strong' : m.eff < 1 ? 'weak' : ''));
     if (m.src === me?.id && m.eff > 1) log('Super eficaz!');
     if (m.src === me?.id && m.eff < 1) log('Pouco eficaz…');
@@ -5123,6 +5170,7 @@ addEventListener('keydown', e => {
   keys.add(e.code);
   if (e.code === 'Space') e.preventDefault();
   if (e.code === 'KeyC' && !e.repeat) setAim(!aiming);
+  if (e.code === 'KeyR' && !e.repeat) setAuto(!AUTO.on);
   if (e.code === 'KeyK' && !e.repeat) toggleDef();
   if (e.code === 'KeyB' && !e.repeat) openDex(!dexOpen);
   if (e.code === 'KeyG' && !e.repeat) openGems(!gemsOpen);
@@ -5336,6 +5384,7 @@ function updateMe(dt) {
     state.facing += d * (1 - Math.exp(-dt * 12));
   }
   if (keys.has('KeyF') || act.hold) tryBasic();
+  autoTick();
   if (keys.has('Digit1') || keys.has('Numpad1') || keys.has('KeyJ')) tryAttack(0);
   for (let i = 1; i < 4; i++) if (keys.has('Digit' + (i + 1)) || keys.has('Numpad' + (i + 1))) tryAttack(i);
   const tn = performance.now();
