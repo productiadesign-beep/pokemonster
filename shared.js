@@ -110,7 +110,7 @@
     // cascas do prédio, de baixo para cima: raio médio, recorte da estrela, giro, altura da base, da parede de vidro e da cúpula;
     // droop é quanto a beirada desce nas pontas (a de baixo encosta no chão: é por ali que se sobe)
     layers: [{ R: 35, e: 0.30, ph: 0, base: 0, wall: 3.4, droop: 0.9, rise: 5.5 }, { R: 22, e: 0.30, ph: 0.314, base: 6.5, wall: 2.8, droop: 0.6, rise: 6 }, { R: 13, e: 0.26, ph: 0.733, base: 12.5, wall: 2.5, droop: 0.8, rise: 7 }],
-    roads: [0, 1, 2, 3, 4].map(i => ({ a: i * Math.PI * 0.4, w: i === 0 ? 12 : i % 3 === 1 ? 6 : 8, bridge: i % 3 === 1 })) };      // a 0 é a avenida que vem do ponto de chegada; a 1 e a 4 são pontes
+    roads: [0, 1, 2, 3, 4].map(i => ({ a: i * Math.PI * 0.4, w: i === 0 ? 12 : i % 3 === 1 ? 6 : 8, bridge: true })) };      // a 0 é a avenida que vem do ponto de chegada. Todas são pontes: a água passa por baixo e o anel é um só
   {
     const V = VILLAGE;
     V.foot = (k, th) => { const L = V.layers[k]; return L.R * (1 + L.e * Math.cos(5 * (th - L.ph)) + 0.05 * Math.cos(2 * th + 1 + k)); };      // contorno da casca k
@@ -202,13 +202,22 @@
     for (const M of V.ramps) { const dip = V.coveDip(M, th, M.inner ? pin - r : r - pout); if (dip > 0) return V.y - dip; }      // numa prainha escavada
     return V.y;
   }
+  // As duas pontes passam por cima da água: o chão do jogo tem uma altura só por ponto (ali, o tabuleiro), então quem está na água, com
+  // os pés em y abaixo do piso, é tratado à parte — para ele o chão debaixo da ponte é o fundo do espelho, e dá para nadar por baixo.
+  function underBridge(x, z, y) {
+    const V = VILLAGE; if (!(y < V.y - 0.5)) return false;
+    const dx = x - V.x, dz = z - V.z, r = Math.hypot(dx, dz); if (r >= V.R || r < 30) return false;
+    const th = Math.atan2(dx, dz); if (r <= V.pin(th) || r >= V.pout(th)) return false;
+    for (const R of V.roads) if (R.bridge && dx * R.sx + dz * R.cz > 0 && Math.abs(dx * R.cz - dz * R.sx) < R.w / 2) return true;
+    return false;
+  }
   // Parede de espelho d'água: quem está na água da vila, com os pés em y, não passa de (x0, z0) para (x1, z1) se lá o chão sobe de
-  // uma vez acima d'água (a margem, uma ponte por cima). Só se sai andando pelas prainhas, onde o chão sobe aos poucos.
+  // uma vez acima d'água (a margem). Só se sai andando pelas prainhas, onde o chão sobe aos poucos.
   function poolWall(x0, z0, x1, z1, y) {
     const V = VILLAGE;
     if (Math.hypot(x1 - V.x, z1 - V.z) >= V.R || Math.hypot(x0 - V.x, z0 - V.z) >= V.R) return false;
-    const g0 = villageH(x0, z0); if (g0 > V.y - 0.3) return false;
-    const g1 = villageH(x1, z1);
+    const g0 = underBridge(x0, z0, y) ? V.bottom : villageH(x0, z0); if (g0 > V.y - 0.3) return false;
+    const g1 = underBridge(x1, z1, y) ? V.bottom : villageH(x1, z1);
     return g1 > y + 0.4 && g1 > g0 + 1 && g1 > V.y - 0.95;      // chão que fica bem debaixo d'água (a boca de uma prainha) nunca é parede
   }
   // O que há num ponto da vila: 'hall' (prédio), 'water', 'bridge', 'plaza' (piso) ou null (fora do pátio).
@@ -217,27 +226,22 @@
     const h = villageH(x, z);
     return h < V.y ? 'water' : h === V.y ? 'plaza' : Math.hypot(x - V.x, z - V.z) < V.hallR ? 'hall' : h > V.y + 0.02 ? 'bridge' : 'plaza';
   }
-  // Contorno de cada espelho d'água, como o navegador desenha: [[x, z], ...]. Sob as pontes a água continua, então há um espelho
-  // entre cada par de estradas pavimentadas vizinhas.
+  // Contorno da água da vila, como o navegador desenha: [[x, z], ...]. Todas as travessias são pontes, então a água é um anel só,
+  // com duas margens fechadas: a de fora (com o recorte das bocas dos canais) e a de dentro, que cerca a ilha do Centro de Combate
+  // (vem marcada com island = true). As duas trazem o recorte das prainhas (pinE e poutE).
   function villagePools() {
-    const V = VILLAGE, ways = V.roads.filter(R => !R.bridge), out = [];
-    const edge = (R, f, side) => { let th = R.a; for (let i = 0; i < 6; i++) th = R.a + side * Math.asin((R.w / 2 + 0.001) / f(th)); return th; };      // onde a margem cruza a beira da estrada
-    ways.forEach((A, i) => {
-      const B = ways[(i + 1) % ways.length], turn = B.a > A.a ? 0 : 2 * Math.PI, pts = [];
-      const arc = (f, t0, t1) => { const n = Math.max(2, Math.ceil(Math.abs(t1 - t0) / 0.01)); for (let j = 0; j <= n; j++) { const th = t0 + (t1 - t0) * j / n, r = f(th); pts.push([V.x + Math.sin(th) * r, V.z + Math.cos(th) * r]); } };
-      arc(V.pinE, edge(A, V.pin, 1), edge(B, V.pin, -1) + turn);      // pinE e poutE: as margens com o recorte das prainhas
-      // margem de fora, de B para A; em cada boca de canal o contorno sai pela beira do canal até a borda do pátio e volta pela outra
-      const t0 = edge(B, V.pout, -1) + turn, t1 = edge(A, V.pout, 1), hw = CANAL.hw; let from = t0;
-      const gs = CANAL.gates.map(G => ({ G, a: G.a > t0 ? G.a - 2 * Math.PI : G.a < t1 ? G.a + 2 * Math.PI : G.a })).filter(g => g.a < t0 && g.a > t1).sort((p, q) => q.a - p.a);
-      for (const { G, a } of gs) {
-        const side = s => { let th = a; for (let i = 0; i < 6; i++) th = a + s * Math.asin(hw / V.pout(th)); return th; };
-        const out = (s, r) => { const al = Math.sqrt(r * r - hw * hw); return [V.x + G.sx * al + s * hw * G.cz, V.z + G.cz * al - s * hw * G.sx]; };
-        arc(V.poutE, from, side(1)); pts.push(out(1, V.R - 0.9), out(1, V.R - 0.4), out(-1, V.R - 0.4), out(-1, V.R - 0.9)); from = side(-1);
-      }
-      arc(V.poutE, from, t1);
-      out.push(pts);
-    });
-    return out;
+    const V = VILLAGE, hw = CANAL.hw, TAU = 2 * Math.PI, outer = [], inner = [];
+    const arc = (pts, f, t0, t1) => { const n = Math.max(2, Math.ceil(Math.abs(t1 - t0) / 0.01)); for (let j = 0; j <= n; j++) { const th = t0 + (t1 - t0) * j / n, r = f(th); pts.push([V.x + Math.sin(th) * r, V.z + Math.cos(th) * r]); } };
+    // margem de fora, dando a volta; em cada boca de canal o contorno sai pela beira do canal até a borda do pátio e volta pela outra
+    let from = TAU;
+    for (const G of CANAL.gates.slice().sort((p, q) => q.a - p.a)) {
+      const side = s => { let th = G.a; for (let i = 0; i < 6; i++) th = G.a + s * Math.asin(hw / V.pout(th)); return th; };
+      const out = (s, r) => { const al = Math.sqrt(r * r - hw * hw); return [V.x + G.sx * al + s * hw * G.cz, V.z + G.cz * al - s * hw * G.sx]; };
+      arc(outer, V.poutE, from, side(1)); outer.push(out(1, V.R - 0.9), out(1, V.R - 0.4), out(-1, V.R - 0.4), out(-1, V.R - 0.9)); from = side(-1);
+    }
+    arc(outer, V.poutE, from, 0); outer.pop();                   // o último ponto repetiria o primeiro
+    arc(inner, V.pinE, 0, TAU); inner.pop(); inner.island = true;
+    return [outer, inner];
   }
   function heightA(a, x, z) {
     const A = ARENAS[a], L = limitOf(a);
@@ -438,7 +442,7 @@
   const ceilOf = (a, hab) => hab === 'sky' ? (ARENAS[a].open ? 80 : 9) : hab === 'fly' ? (ARENAS[a].open ? 18 : 7) : 0;
   // Em que meio está um corpo de altura h com os pés em y: 'water' (cabeça submersa), 'earth' (enterrado) ou 'air'.
   function mediumAt(a, x, y, z, h) {
-    const A = ARENAS[a], g = heightA(a, x, z);
+    const A = ARENAS[a], g = a === OPEN && underBridge(x, z, y) ? VILLAGE.bottom : heightA(a, x, z);      // debaixo de uma ponte da vila: água
     if (!A.lava && g < A.waterY - 0.3 && y + h * 0.7 < A.waterY) return 'water';
     if (y >= g - 0.6) return 'air';
     return A.open && caveSpace(x, y, z, h) ? 'cave' : 'earth';                          // 'earth' = dentro da rocha ou num túnel
@@ -1120,7 +1124,7 @@
 
   // A vila é maciça: sob o pátio, os lagos e o Centro de Combate (e numa folga de 4 m em volta) não existe túnel nem se cava.
   const villageSolid = (x, z) => Math.hypot(x - VILLAGE.x, z - VILLAGE.z) < VILLAGE.R + 4;
-  const F = { villageSolid, poolWall, CANAL, canalDist, canalZone, VILLAGE, villageMask, villageH, villageZone, villagePools, SEA, seaDist, inSea, BEACON, beaconOn, POTIONS, CAP_ITEM, CAP_START, CAP_DROP, crystalRoll, SHOP, CAP_PRICE, ownTotem, shopCost, POT_DROP, POT_START, BAR_SLOTS, POT_COOLDOWN, potionRoll, BUFF_MAX, BUFF_DROP, BUFF_KEYS, BUFF_SIZES, buffClick, buffRoll, isPotion, GEM_MAX_LV, LV_BONUS, refineCost, keyOf, parseKey, isItem, itemOf, itemName, itemBonus, itemVal, TOTEMS, TOTEM_RANGE, totemNear, totemTakes, ITEMS, TYPE_ITEMS, RARITIES, ITEM_MAX, LOOT, lootRoll, STATS, GEM_SLOTS, GEM_PLACES, GEM_PLACE_NAMES, GEM_SET, gemKind, gemFits, gemPlace, canUse, cleanGems, gemBonus, WORLD, LIMIT, SPAWN, MAX_LIVES, ARENAS, BATTLE, OPEN, limitOf, biomeW, biomeAt, setArena, waterY, heightA, groundYA, arenaMult, flora, floraChunk, CHUNK, FOOD, FRUIT_TREES, lerp, smooth, height, groundY,
+  const F = { villageSolid, poolWall, underBridge, CANAL, canalDist, canalZone, VILLAGE, villageMask, villageH, villageZone, villagePools, SEA, seaDist, inSea, BEACON, beaconOn, POTIONS, CAP_ITEM, CAP_START, CAP_DROP, crystalRoll, SHOP, CAP_PRICE, ownTotem, shopCost, POT_DROP, POT_START, BAR_SLOTS, POT_COOLDOWN, potionRoll, BUFF_MAX, BUFF_DROP, BUFF_KEYS, BUFF_SIZES, buffClick, buffRoll, isPotion, GEM_MAX_LV, LV_BONUS, refineCost, keyOf, parseKey, isItem, itemOf, itemName, itemBonus, itemVal, TOTEMS, TOTEM_RANGE, totemNear, totemTakes, ITEMS, TYPE_ITEMS, RARITIES, ITEM_MAX, LOOT, lootRoll, STATS, GEM_SLOTS, GEM_PLACES, GEM_PLACE_NAMES, GEM_SET, gemKind, gemFits, gemPlace, canUse, cleanGems, gemBonus, WORLD, LIMIT, SPAWN, MAX_LIVES, ARENAS, BATTLE, OPEN, limitOf, biomeW, biomeAt, setArena, waterY, heightA, groundYA, arenaMult, flora, floraChunk, CHUNK, FOOD, FRUIT_TREES, lerp, smooth, height, groundY,
               BASIC, battleBonus, battlePerks, attackOf, defenseOf, damageOf, SPECIES, STARTERS, FIRST, LIBRARY, RECORDS, PENDING, register, HABITATS, RARITY, LAIR, lairOf, LEGENDS, ZONES, RELIEFS, reliefAt, homesOf, heightOfSize, envOf, zoneFit, typeMultSp, fbm, habitatOf, swims, flies, ceilOf, mediumAt, needsAir, airUse, AIR, sheetAt, lastSheet: () => lastSheet, ashBand, VOLCANO, volcanoNear, RIVER, LAKES, CAVE, CAVE_BIOMES, caveFloor, caveHead, caveBiome, caveSpace, caveMouth, MOUTH_CELL, AQ_DEPTH, findWater, SLOTS, MOVES, typeMult, maxHp, xpNeed, resolve, CATCH, catchChance, rootOf, minLevel,
               FX, FX_NOACT, FX_DOTS, FX_IMM, FX_WAKE, FX_KINDS, MOVE_FX, moveFx, moveOf, moveFxOf, moveFxTextOf, kitOf, kitLineOf, fxText, moveFxText, fxMask, fxCanAct, fxSpeedMul, fxCdMul, fxAtkMul, fxDefMul, fxCatchMul, fxUse, fxHit, fxTick, fxClear, SHINY, shinyRoll, carried, stays };
   root.FERALIS = F;

@@ -1885,18 +1885,18 @@ function makeVillage() {
   const glass = new THREE.MeshStandardMaterial({ color: 0x10243a, emissive: 0x3b8fc4, emissiveIntensity: 0.5, roughness: 0.2, metalness: 0.4 });
   const led = new THREE.MeshBasicMaterial({ color: 0xcdeeff, side: THREE.DoubleSide });
   const stone = new THREE.MeshStandardMaterial({ color: 0xe2e4e7, roughness: 0.85, flatShading: true, side: THREE.DoubleSide });
-  // ---- piso: um disco do tamanho do pátio, com um furo para cada espelho d'água ----
-  const pools = S.villagePools(), shape = new THREE.Shape();
+  // ---- piso: um disco do tamanho do pátio com o furo do anel de água, e dentro dele a ilha do Centro de Combate ----
+  const pools = S.villagePools(), shape = new THREE.Shape(), v2 = P => P.map(p => new THREE.Vector2(p[0], -p[1]));
   shape.absarc(V.x, -V.z, V.R, 0, TAU, false);
-  for (const P of pools) shape.holes.push(new THREE.Path(P.map(p => new THREE.Vector2(p[0], -p[1]))));
-  const pg = new THREE.ShapeGeometry(shape, 96); pg.rotateX(-Math.PI / 2); cutMouths(pg, V.R - 1.2, 0.01);
+  shape.holes.push(new THREE.Path(v2(pools[0])));
+  const pg = new THREE.ShapeGeometry([shape, new THREE.Shape(v2(pools[1]))], 96); pg.rotateX(-Math.PI / 2); cutMouths(pg, V.R - 1.2, 0.01);
   { const p = pg.attributes.position, uv = pg.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / 8, p.getZ(i) / 8); }
   const pave = add(pg, new THREE.MeshStandardMaterial({ map: pavementTexture(), roughness: 0.92, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
   pave.position.y = V.y + 0.04;
   // ---- borda dos espelhos d'água: uma guia de pedra clara em volta e a parede que desce até o fundo ----
   for (const P of pools) {
     let area = 0; for (let i = 0; i < P.length; i++) { const a = P[i], b = P[(i + 1) % P.length]; area += a[0] * b[1] - b[0] * a[1]; }
-    const sg = area > 0 ? 1 : -1, n = P.length, out = P.map((p, i) => {      // para fora do espelho, sobre o piso
+    const sg = (area > 0 ? 1 : -1) * (P.island ? -1 : 1), n = P.length, out = P.map((p, i) => {      // para fora da água, sobre o piso (na ilha isso é para dentro do contorno)
       const a = P[(i + n - 1) % n], b = P[(i + 1) % n], dx = b[0] - a[0], dz = b[1] - a[1], d = Math.hypot(dx, dz) || 1;
       return [p[0] + sg * dz / d * 0.5, p[1] - sg * dx / d * 0.5];
     });
@@ -3159,7 +3159,9 @@ class Ent {
   // Altura do terreno debaixo da criatura: só é refeita quando ela sai do lugar (a conta do relevo é cara e a maioria das criaturas
   // passa a maior parte do tempo parada).
   ground() {
-    if (!(Math.abs(this.x - this.gX) < 0.02 && Math.abs(this.z - this.gZ) < 0.02 && this.gA === curArena)) { this.gX = this.x; this.gZ = this.z; this.gA = curArena; this.g0 = height(this.x, this.z); this.gY = groundY(this.x, this.z); }
+    if (!(Math.abs(this.x - this.gX) < 0.02 && Math.abs(this.z - this.gZ) < 0.02 && this.gA === curArena)) { this.gX = this.x; this.gZ = this.z; this.gA = curArena; this.g0r = height(this.x, this.z); this.gYr = groundY(this.x, this.z); }
+    const ub = S.ARENAS[curArena].open && S.underBridge(this.x, this.z, this.y);      // nadando sob uma ponte da vila: o chão é o fundo do espelho, não o tabuleiro
+    this.g0 = ub ? S.VILLAGE.bottom : this.g0r; this.gY = ub ? WATER_Y - 0.45 : this.gYr;      // gY: onde se fica de pé ou boiando
     return this;
   }
   // O modelo só fica pendurado na cena enquanto pode aparecer: fora dela, o Three não percorre os ossos a cada quadro.
@@ -5227,7 +5229,7 @@ function updateMe(dt) {
     else if (k < 0.15) WIND.felt = false;
   } else WIND.felt = false;
   if (hab === 'aquatic') {                                 // peixe não sai da água: desliza ao longo da margem
-    const ok = (x, z) => height(x, z) < WATER_Y - S.AQ_DEPTH;
+    const ok = (x, z) => (A.open && S.underBridge(x, z, state.y)) || height(x, z) < WATER_Y - S.AQ_DEPTH;
     if (!ok(state.x, state.z) && ok(px, pz)) { if (ok(state.x, pz)) state.z = pz; else if (ok(px, state.z)) state.x = px; else { state.x = px; state.z = pz; } }
   }
   if (A.open && S.poolWall(px, pz, state.x, state.z, state.y)) {      // margem de espelho d'água da vila: desliza ao longo dela; só se sai pelas prainhas
@@ -5246,7 +5248,8 @@ function updateMe(dt) {
   const dc = Math.hypot(state.x, state.z);
   const lim = S.ARENAS[curArena].endless ? Infinity : S.limitOf(curArena);
   if (dc > lim) { state.x *= lim / dc; state.z *= lim / dc; }
-  const g = height(state.x, state.z), sheet = A.open ? S.lastSheet() : null, gy = groundY(state.x, state.z), k8 = 1 - Math.exp(-dt * 8);
+  const gTop = height(state.x, state.z), sheet = A.open ? S.lastSheet() : null, ub = A.open && S.underBridge(state.x, state.z, state.y);
+  const g = ub ? S.VILLAGE.bottom : gTop, gy = ub ? WATER_Y - 0.45 : groundY(state.x, state.z), k8 = 1 - Math.exp(-dt * 8);      // ub: nadando sob uma ponte da vila, o chão é o fundo do espelho
   const top = WATER_Y - 0.6 * h;                           // boiando, com parte do corpo fora d'água
   const deep = canDive && g < top - 0.1, canDig = hab === 'burrow' && g > WATER_Y + 0.25 && sheet !== 'lava' && !(A.open && S.villageSolid(state.x, state.z)), v = (up ? 1 : 0) - (down ? 1 : 0);
   // mira vertical: voando ou nadando, avançar leva a criatura para onde a câmera aponta — mirar para baixo mergulha, para cima sobe.

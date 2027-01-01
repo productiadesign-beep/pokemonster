@@ -386,7 +386,7 @@ function wildVertical(w, a, target) {
     const ty = S.flies(hab) ? Math.min(top, target ? Math.max(f, target.y) : f + w.alt * 0.4) : f, d = ty - (w.y ?? ty);
     w.y = (w.y ?? ty) + (Math.abs(d) <= 0.5 ? d : Math.sign(d) * 0.5); return;
   }
-  const g = S.heightA(a, w.x, w.z), wy = A.waterY, surf = Math.max(g, wy - 0.45);
+  const g = a === OPEN && S.underBridge(w.x, w.z, w.y ?? 1e9) ? S.VILLAGE.bottom : S.heightA(a, w.x, w.z), wy = A.waterY, surf = Math.max(g, wy - 0.45);      // nadando sob uma ponte da vila: o chão é o fundo do espelho
   let ty = surf, rate = 0;
   if (S.swims(hab) && !A.lava && g < wy - 0.6 * h - 0.1) {
     const top = wy - 0.6 * h, bot = g + 0.1;
@@ -1582,7 +1582,7 @@ setInterval(() => {
         const nx = w.x + (gx - w.x) / d * step, nz = w.z + (gz - w.z) / d * step;
         const wall = a === OPEN && !w.cave && !S.flies(hab) && S.poolWall(w.x, w.z, nx, nz, w.y ?? 0);      // margem de espelho d'água da vila: só se sai pelas prainhas
         if (wall) { if (!target) { w.tx = w.x; w.tz = w.z; } }  // passeando, desiste desse rumo e sorteia outro
-        else if (w.cave ? S.caveHead(nx, nz) >= Math.min(S.SPECIES[w.sp].h, 3) * 0.75 + 0.4 : hab !== 'aquatic' || S.heightA(a, nx, nz) < A.waterY - S.AQ_DEPTH) { w.x = nx; w.z = nz; }      // peixe não sai da água nem para perseguir
+        else if (w.cave ? S.caveHead(nx, nz) >= Math.min(S.SPECIES[w.sp].h, 3) * 0.75 + 0.4 : hab !== 'aquatic' || (a === OPEN && S.underBridge(nx, nz, w.y ?? 1e9)) || S.heightA(a, nx, nz) < A.waterY - S.AQ_DEPTH) { w.x = nx; w.z = nz; }      // peixe não sai da água nem para perseguir
       }
       wildVertical(w, a, target);
     }

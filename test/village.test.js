@@ -55,7 +55,9 @@ test('os canais têm calçada seca dos dois lados e não passam pelo ponto de ch
 });
 
 test('há espelhos d\'água em volta do prédio, fundos o bastante para os peixes, e perto do ponto de chegada', () => {
-  const pools = S.villagePools(); assert.equal(pools.length, V.roads.filter(R => !R.bridge).length);
+  const pools = S.villagePools(); assert.equal(pools.length, 2); assert.ok(pools[1].island && !pools[0].island);      // um anel só: margem de fora e a ilha do prédio
+  assert.ok(V.roads.every(R => R.bridge), 'toda travessia é ponte: a água passa por baixo');
+  for (const p of pools[1]) assert.ok(Math.hypot(p[0] - V.x, p[1] - V.z) < 62); for (const p of pools[0]) assert.ok(Math.hypot(p[0] - V.x, p[1] - V.z) > 70);
   for (let d = 20; d < 360; d += 72) { const [x, z] = at((V.pin(d * Math.PI / 180) + V.pout(d * Math.PI / 180)) / 2, d); assert.equal(S.villageZone(x, z), 'water'); assert.ok(H(x, z) < wy - S.AQ_DEPTH); }
   assert.ok(S.findWater(O, S.SPAWN.x, S.SPAWN.z, 60));
 });
@@ -109,9 +111,13 @@ test('da água da vila só se sai pelas prainhas: a margem e a ponte barram; a b
     assert.ok(!wall(at(mid, deg), at(mid + 0.5, deg)), 'dentro da água é livre');
     assert.ok(!wall(at(V.pin(th) + 0.3, deg), at(V.pin(th) - 0.3, deg), V.y + 1.5), 'quem voa passa por cima');
   }
-  for (const R of V.roads) if (R.bridge) {                                       // por baixo da ponte não se passa (o chão ali é o tabuleiro)
+  for (const R of V.roads) if (R.bridge) {                                       // a ponte tem dois níveis: por baixo se nada, por cima se anda
     const deg = R.a * 180 / Math.PI, r = (R.a0 + R.a1) / 2, side = (R.w / 2 + 0.4) / r * 180 / Math.PI, in_ = (R.w / 2 - 0.4) / r * 180 / Math.PI;
-    assert.ok(wall(at(r, deg + side), at(r, deg + in_), wy - 3));
+    for (const y of [floatY, wy - 3]) { assert.ok(!wall(at(r, deg + side), at(r, deg + in_), y), 'a ponte barra quem nada'); assert.ok(!wall(at(r, deg), at(r, deg - side), y)); }
+    assert.ok(S.underBridge(...at(r, deg), floatY) && !S.underBridge(...at(r, deg), V.y + 0.5) && !S.underBridge(...at(r, deg + side), floatY));
+    assert.equal(S.mediumAt(O, at(r, deg)[0], wy - 3, at(r, deg)[1], 1), 'water');                              // debaixo da ponte é água, não rocha
+    assert.equal(S.villageZone(...at(r, deg)), 'bridge'); assert.ok(H(...at(r, deg)) > V.y);                     // em cima continua sendo ponte
+    const pin = V.pin(R.a); assert.ok(wall(at(pin + 0.3, deg), at(pin - 0.3, deg)), 'debaixo da ponte dá para subir a margem');
   }
   for (const M of V.ramps) {                                                     // pela prainha: da água funda até o piso, passo a passo, sem barreira
     const deg = M.a * 180 / Math.PI, d = M.inner ? -1 : 1; let y = floatY, p = at(M.rm - d * 2, deg);
