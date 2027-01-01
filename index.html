@@ -1928,6 +1928,24 @@ function makeVillage() {
       for (let i = 1; i < N; i += 2) { const h = bow[i].y - dy(i), m = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, h, 5), white); m.position.set(x, dy(i) + h / 2, al(i)); b.add(m); }
     }
   }
+  // ---- prainhas: enseadas escavadas no piso, a partir da margem dos espelhos d'água (S.VILLAGE.ramps). O furo no piso, a guia e a
+  // parede já vêm do contorno dos espelhos (villagePools); aqui entra o chão delas, uma concha de areia que sobe até o piso ----
+  { const sand = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.95, side: THREE.DoubleSide });
+    const dry = new THREE.Color(0xecdcae), wet = new THREE.Color(0xb7a574), rim = new THREE.Color(0xe2e4e7), c = new THREE.Color();
+    for (const M of V.ramps) {
+      const NT = 18, NS = 16, hw = M.w / 2, col = [];
+      const geo = gridGeo(NT + 2, NS + 1, false, (i, j) => {    // linha 0: a saia que fecha a boca até o fundo do espelho; depois, da boca à ponta
+        const t = Math.max(0, i - 1) / NT, sd = j / NS * 2 - 1, th = M.a + Math.asin(sd * hw * (1 - Math.pow(t, 2.4)) * 0.999 / M.rm);
+        const r = M.inner ? V.pin(th) - t * M.len : V.pout(th) + t * M.len;
+        const y = i ? V.y - M.deep * Math.pow(1 - t, 1.2) * (1 - Math.pow(Math.abs(sd), 2.4)) + 0.03 : V.bottom - 0.2;
+        c.copy(dry).lerp(wet, S.smooth(WATER_Y + 0.2, WATER_Y - 1.4, y)).lerp(rim, Math.max(S.smooth(0.82, 1, Math.abs(sd)), S.smooth(0.88, 1, t)));      // areia clara no seco, escura no molhado, pedra na borda
+        col.push(c.r, c.g, c.b);
+        return [V.x + Math.sin(th) * r, y, V.z + Math.cos(th) * r];
+      });
+      geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+      add(geo, sand);
+    }
+  }
   return mergeStatic(g, new THREE.Group());      // as dezenas de tirantes e arcos das pontes viram uma malha por material
 }
 
@@ -3171,8 +3189,11 @@ class Ent {
     const med = wetHere ? (this.y < WATER_Y - 0.5 ? 'water' : 'air') : this.y < g0 - 0.6 ? 'earth' : 'air';
     const flying = this.air && S.flies(hab) && med !== 'water', floating = med === 'water' || flying;
     this.deepE = S.ARENAS[curArena].open && this.y < g0 - 3;                    // no subterrâneo (túnel ou caverna)
+    this.wetT = med === 'water' ? 0 : (this.wetT ?? 9) + dt;   // há quanto tempo saiu da água
     if (med !== this.med) {
-      if (this.med !== undefined && (med === 'earth') !== (this.med === 'earth') && !this.far) digMark(this.x, this.z, Math.max(0.7, S.SPECIES[this.species].h * 0.6));
+      // buraco de escavação: só em chão de terra (o piso da vila é pavimentado) e nunca de quem acabou de sair da água, que por um instante
+      // fica abaixo do nível da margem sem ter cavado nada
+      if (this.med !== undefined && (med === 'earth') !== (this.med === 'earth') && !this.far && this.wetT > 2 && !(S.ARENAS[curArena].open && S.villageSolid(this.x, this.z))) digMark(this.x, this.z, Math.max(0.7, S.SPECIES[this.species].h * 0.6));
       this.med = med;
     }
     if (!this.far && !this.dead) {
@@ -5208,6 +5229,11 @@ function updateMe(dt) {
   if (hab === 'aquatic') {                                 // peixe não sai da água: desliza ao longo da margem
     const ok = (x, z) => height(x, z) < WATER_Y - S.AQ_DEPTH;
     if (!ok(state.x, state.z) && ok(px, pz)) { if (ok(state.x, pz)) state.z = pz; else if (ok(px, state.z)) state.x = px; else { state.x = px; state.z = pz; } }
+  }
+  if (A.open && S.poolWall(px, pz, state.x, state.z, state.y)) {      // margem de espelho d'água da vila: desliza ao longo dela; só se sai pelas prainhas
+    const wall = (x, z) => S.poolWall(px, pz, x, z, state.y);
+    if (!wall(state.x, pz)) state.z = pz; else if (!wall(px, state.z)) state.x = px; else { state.x = px; state.z = pz; }
+    if (performance.now() - (state.rampT || 0) > 8000) { state.rampT = performance.now(); log('A margem é alta demais: saia da água por uma das prainhas escavadas na borda do espelho.'); }
   }
   if (mode === 'dig' && A.open && S.villageSolid(state.x, state.z) && !S.villageSolid(px, pz)) {      // sob o pátio pavimentado da vila não se cava: o escavador para na borda
     state.x = px; state.z = pz; state.vx = state.vz = 0;

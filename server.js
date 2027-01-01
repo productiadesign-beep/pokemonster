@@ -1580,7 +1580,9 @@ setInterval(() => {
       if (speed > 0) {
         const d = Math.hypot(gx - w.x, gz - w.z) || 1, step = Math.min(d, speed * DT);
         const nx = w.x + (gx - w.x) / d * step, nz = w.z + (gz - w.z) / d * step;
-        if (w.cave ? S.caveHead(nx, nz) >= Math.min(S.SPECIES[w.sp].h, 3) * 0.75 + 0.4 : hab !== 'aquatic' || S.heightA(a, nx, nz) < A.waterY - S.AQ_DEPTH) { w.x = nx; w.z = nz; }      // peixe não sai da água nem para perseguir
+        const wall = a === OPEN && !w.cave && !S.flies(hab) && S.poolWall(w.x, w.z, nx, nz, w.y ?? 0);      // margem de espelho d'água da vila: só se sai pelas prainhas
+        if (wall) { if (!target) { w.tx = w.x; w.tz = w.z; } }  // passeando, desiste desse rumo e sorteia outro
+        else if (w.cave ? S.caveHead(nx, nz) >= Math.min(S.SPECIES[w.sp].h, 3) * 0.75 + 0.4 : hab !== 'aquatic' || S.heightA(a, nx, nz) < A.waterY - S.AQ_DEPTH) { w.x = nx; w.z = nz; }      // peixe não sai da água nem para perseguir
       }
       wildVertical(w, a, target);
     }

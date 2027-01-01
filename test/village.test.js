@@ -83,3 +83,39 @@ test('nada cresce no pátio, e o relevo em volta chega ao piso sem degrau', () =
   for (let cx = -30; cx <= 30; cx++) for (const f of S.floraChunk(cx, 3)) assert.ok(S.canalDist(f.x, f.z) > S.CANAL.hw + S.CANAL.path);
   assert.equal(S.villageMask(...at(V.R + V.blend + 1, 0)), 0);
 });
+
+test('prainhas: enseadas escavadas no piso, fundas na boca e subindo até o nível do pátio, sem nada construído dentro da água', () => {
+  assert.ok(V.ramps.length >= 6 && V.ramps.some(M => M.inner) && V.ramps.some(M => !M.inner));
+  for (const M of V.ramps) {
+    const deg = M.a * 180 / Math.PI, d = M.inner ? -1 : 1, h = u => H(...at(M.rm + d * u, deg));
+    assert.ok(Math.abs(h(0.01) - (wy - 3)) < 0.1, `boca da prainha de ${deg}° fora da profundidade`);      // funda o bastante para quem boia entrar
+    let prev = h(0.01); for (let u = 0.5; u <= M.len + 1; u += 0.5) { const now = h(u); assert.ok(now >= prev - 1e-9 && now - prev < 0.6, `degrau na prainha de ${deg}° a ${u} m`); prev = now; }
+    assert.equal(h(M.len + 0.5), V.y);                                                                    // termina no piso
+    assert.ok(h(M.len * 0.9) > wy, `a prainha de ${deg}° não tem areia seca`);
+    assert.ok(H(...at(M.rm - d * 1.5, deg)) <= wy - 8, 'a água diante da boca continua funda');            // nada foi construído dentro do espelho
+    const off = (M.w / 2 + 1.5) / M.rm * 180 / Math.PI; for (const s of [-1, 1]) { const th = (deg + s * off) * Math.PI / 180; assert.equal(H(...at((M.inner ? V.pin(th) : V.pout(th)) + d * 2, deg + s * off)), V.y); }      // ao lado da boca o piso segue inteiro
+    for (const R of V.roads) assert.ok(Math.abs(Math.atan2(Math.sin(M.a - R.a), Math.cos(M.a - R.a))) * M.rm > M.w / 2 + R.w / 2 + 2, 'prainha em cima de uma travessia');
+  }
+  for (let d = 0; d < 360; d += 1) { const th = d * Math.PI / 180; assert.ok(V.pinE(th) > V.foot(0, th) + 1, `prainha encosta no prédio em ${d}°`); assert.ok(V.poutE(th) < V.R - 15); }
+});
+
+test('da água da vila só se sai pelas prainhas: a margem e a ponte barram; a boca da prainha e quem voa, não', () => {
+  const floatY = wy - 0.5, wall = (a, b, y = floatY) => S.poolWall(a[0], a[1], b[0], b[1], y);
+  for (const deg of [90, 200, 236, 340]) {                                       // longe das prainhas, das travessias e das bocas dos canais
+    const th = deg * Math.PI / 180, mid = (V.pin(th) + V.pout(th)) / 2;
+    assert.ok(wall(at(V.pin(th) + 0.3, deg), at(V.pin(th) - 0.3, deg)), `margem de dentro aberta em ${deg}°`);
+    assert.ok(wall(at(V.pout(th) - 0.3, deg), at(V.pout(th) + 0.3, deg)), `margem de fora aberta em ${deg}°`);
+    assert.ok(!wall(at(V.pin(th) - 0.3, deg), at(V.pin(th) + 0.3, deg)), 'do piso para a água é livre');
+    assert.ok(!wall(at(mid, deg), at(mid + 0.5, deg)), 'dentro da água é livre');
+    assert.ok(!wall(at(V.pin(th) + 0.3, deg), at(V.pin(th) - 0.3, deg), V.y + 1.5), 'quem voa passa por cima');
+  }
+  for (const R of V.roads) if (R.bridge) {                                       // por baixo da ponte não se passa (o chão ali é o tabuleiro)
+    const deg = R.a * 180 / Math.PI, r = (R.a0 + R.a1) / 2, side = (R.w / 2 + 0.4) / r * 180 / Math.PI, in_ = (R.w / 2 - 0.4) / r * 180 / Math.PI;
+    assert.ok(wall(at(r, deg + side), at(r, deg + in_), wy - 3));
+  }
+  for (const M of V.ramps) {                                                     // pela prainha: da água funda até o piso, passo a passo, sem barreira
+    const deg = M.a * 180 / Math.PI, d = M.inner ? -1 : 1; let y = floatY, p = at(M.rm - d * 2, deg);
+    for (let u = -1.5; u <= M.len + 1; u += 0.5) { const q = at(M.rm + d * u, deg); assert.ok(!wall(p, q, y), `barrado na prainha de ${deg}° a ${u} m`); y = Math.max(y, H(q[0], q[1]) + 0.05); p = q; }
+    assert.equal(S.villageZone(p[0], p[1]), 'plaza');
+  }
+});
