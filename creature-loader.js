@@ -92,9 +92,11 @@ export function createCreatureLoader({ THREE, GLTFLoader, SkeletonUtils, records
   // e aplica texturas externas listadas em model.textures a materiais que ficaram sem nenhuma.
   // Fluorescência noturna. De noite (fluo.value > 0, quem manda é o jogo), as cores vivas de detalhe de cada criatura acendem com luz própria:
   // penas, cristas, enfeites, marcas, chamas. "Detalhe" é o ponto de cor saturada que destoa da cor dominante do corpo, então o corpo em
-  // si não acende (a criatura não vira uma lâmpada) e não é preciso marcar nada modelo por modelo. A cor dominante é medida uma vez, ao
+  // si não acende (a criatura não vira uma lâmpada) e não é preciso marcar nada modelo por modelo. A exceção são as peças que o próprio
+  // modelo chama de fogo ou raio: essas acendem inteiras, mesmo tendo a cor do corpo (a chama laranja de um monstro laranja). A cor dominante é medida uma vez, ao
   // carregar o modelo (média das texturas, pesada pelo tamanho de cada peça). A conta é feita no sombreador: não custa nada por criatura.
   const fluoCv = typeof document !== 'undefined' ? document.createElement('canvas') : null;
+  const FLUO_HOT = /fire|flame|hono|lightning|thunder|spark/i;
   function fluoMaterials(mats) {
     const proto = THREE.Material.prototype, sum = [0, 0, 0]; let tot = 0;
     if (fluoCv) { fluoCv.width = fluoCv.height = 16; }
@@ -112,16 +114,16 @@ export function createCreatureLoader({ THREE, GLTFLoader, SkeletonUtils, records
       sum[0] += r * w; sum[1] += g * w; sum[2] += b * w; tot += w;
     }
     const dom = new THREE.Color(sum[0] / tot, sum[1] / tot, sum[2] / tot);
-    for (const [m] of mats) {
+    for (const [m, o] of mats) {
       if (!m.isMeshStandardMaterial && !m.isMeshPhongMaterial && !m.isMeshLambertMaterial) continue;
-      const prev = m.onBeforeCompile, base = m.customProgramCacheKey === proto.customProgramCacheKey ? '' : m.customProgramCacheKey();
+      const hot = FLUO_HOT.test((m.name || '') + ' ' + (o.name || '')) ? 1 : 0, prev = m.onBeforeCompile, base = m.customProgramCacheKey === proto.customProgramCacheKey ? '' : m.customProgramCacheKey();
       m.customProgramCacheKey = () => 'fluo+' + base;
       m.onBeforeCompile = (sh, r) => {
-        prev.call(m, sh, r); sh.uniforms.uFluo = fluo; sh.uniforms.uFluoDom = { value: dom };
-        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uFluo; uniform vec3 uFluoDom;').replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+        prev.call(m, sh, r); sh.uniforms.uFluo = fluo; sh.uniforms.uFluoDom = { value: dom }; sh.uniforms.uFluoHot = { value: hot };
+        sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uFluo, uFluoHot; uniform vec3 uFluoDom;').replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
           { vec3 fc = diffuseColor.rgb; float fmx = max(fc.r, max(fc.g, fc.b)), fmn = min(fc.r, min(fc.g, fc.b)), fdm = max(uFluoDom.r, max(uFluoDom.g, uFluoDom.b));
             float fsat = (fmx - fmn) / max(fmx, 0.001), fdif = length(fc / max(fmx, 0.001) - uFluoDom / max(fdm, 0.001));      // saturação, e quanto a cor destoa da dominante do corpo
-            totalEmissiveRadiance += fc * (smoothstep(0.45, 0.8, fsat) * smoothstep(0.1, 0.35, fmx) * smoothstep(0.3, 0.6, fdif) * uFluo); }`);
+            totalEmissiveRadiance += fc * (mix(smoothstep(0.45, 0.8, fsat) * smoothstep(0.3, 0.6, fdif), 1.0, uFluoHot) * smoothstep(0.1, 0.35, fmx) * uFluo); }`);
       };
     }
   }
