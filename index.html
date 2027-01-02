@@ -1199,7 +1199,268 @@ function updateDay(AR, sky, dt) {
 
 // ---------- mundo: cada arena é um mapa inteiro, montado ao entrar nela ----------
 let WATER_Y = S.waterY();
-let world = null, water = null, obstacles = [], clouds = [], curArena = -1;
+let world = null, water = null, obstacles = [], canopies = [], clouds = [], curArena = -1;      // canopies: os obstáculos que são árvores da mata (têm copa)
+// Árvores. Folhosas e coníferas saem de uns poucos moldes (tronco com raiz e galhos, copa de volumes arredondados ou saias de conífera),
+// com a cor por vértice: verde escuro por baixo e por dentro, claro no topo, e cada volume num tom. Cada bloco do terreno funde as suas
+// árvores (e pedras) numa malha só, em três níveis de detalhe montados só quando o jogador chega perto: o de longe tem 28 triângulos por
+// árvore, o de perto uns 650. O vento, o tremor das pancadas e o tremular das folhas são contas do sombreador (aSway diz quanto cada
+// vértice se mexe): não custam nada por árvore no processador. As folhas que caem são um único desenho de pontos.
+const WOOD = (() => {
+  const LV = ({ low: [0, 46], mid: [22, 72], high: [40, 110] })[Q.tier] || [22, 72];      // distância até a borda do bloco: abaixo de LV[0] o nível de perto, abaixo de LV[1] o médio
+  const HITS = 6, U = { uT: { value: 0 }, uWind: { value: new THREE.Vector2() }, uHit: { value: Array.from({ length: HITS }, () => new THREE.Vector4(0, 0, -99, 0)) } };
+  const hookOf = UU => sh => {
+    Object.assign(sh.uniforms, UU);
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>
+      attribute vec2 aSway; uniform float uT; uniform vec2 uWind; uniform vec4 uHit[${HITS}];`).replace('#include <begin_vertex>', `#include <begin_vertex>
+      { float sw = aSway.x * aSway.x; vec2 pw = position.xz; float ph = uT * 1.25 + pw.x * 0.09 + pw.y * 0.07;
+        transformed.xz += uWind * (sw * (0.5 + 0.5 * sin(ph) + 0.22 * sin(ph * 2.7 + 1.3)));      // o vento verga a árvore e ela balança em ondas que atravessam a mata
+        transformed.y += aSway.y * 0.07 * sin(uT * 3.3 + pw.x * 1.1 + pw.y * 0.9 + position.y);   // as folhas tremulam
+        transformed.xz += aSway.y * 0.05 * vec2(sin(uT * 2.9 + position.y * 1.7 + pw.y), cos(uT * 2.3 + pw.x * 1.3));
+        for (int i = 0; i < ${HITS}; i++) { vec4 h = uHit[i]; float age = uT - h.z;               // pancadas: as árvores em volta tremem e param aos poucos
+          if (h.w > 0.0 && age < 3.0) { vec2 d = pw - h.xy; float dl = length(d) + 0.001, k = h.w * exp(-age * 2.0) * smoothstep(20.0, 2.0, dl);
+            transformed.xz += d / dl * (k * sin(age * 13.0 - dl * 0.5) * aSway.x * 0.75);                                   // o tronco verga para longe da pancada e volta
+            float rs = k * aSway.y * sin(age * 34.0 + position.y * 6.0 + pw.x * 3.0);                                       // a copa farfalha: as folhas chacoalham depressa
+            transformed.y += rs * 0.16; transformed.xz += rs * 0.13 * vec2(cos(position.y * 4.0 + pw.y), sin(position.y * 3.0 + pw.x)); } } }`);
+  };
+  const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 }); mat.onBeforeCompile = hookOf(U);
+  const depth = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking }); depth.onBeforeCompile = hookOf(U);      // a sombra balança junto
+  // ---- moldes ----
+  const rng = seed => { let s = seed; return () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; }; };
+  const ICO = [0, 1].map(det => {                          // esfera de triângulos com os vértices soldados
+    const g = new THREE.IcosahedronGeometry(1, det), P = g.attributes.position, v = [], i = [], seen = new Map();
+    for (let k = 0; k < P.count; k++) { const key = Math.round(P.getX(k) * 1e4) + ',' + Math.round(P.getY(k) * 1e4) + ',' + Math.round(P.getZ(k) * 1e4); let j = seen.get(key); if (j === undefined) { j = v.length / 3; seen.set(key, j); v.push(P.getX(k), P.getY(k), P.getZ(k)); } i.push(j); }
+    g.dispose(); return { v, i };
+  });
+  const mk = () => ({ p: [], n: [], c: [], s: [], i: [] });   // c: [sombra, é folha, tom] · s: [quanto balança, quanto tremula]
+  const tube = (T, pts, sides, H, shade, tone, amp = 1) => {      // tone: cor de folha nesse tom (coral, esponja); sem ele, cor de tronco              // tronco ou galho: anéis [x, y, z, raio]
+    const b = T.p.length / 3;
+    for (let k = 0; k < pts.length; k++) { const [x, y, z, r] = pts[k]; for (let j = 0; j < sides; j++) { const a = j / sides * 6.2832, cx = Math.cos(a), sz = Math.sin(a);
+      T.p.push(x + cx * r, y, z + sz * r); T.n.push(cx * 0.98, 0.18, sz * 0.98); T.c.push(shade * (0.7 + 0.3 * Math.min(1, Math.max(0, y) / (H * 0.45))) * (0.92 + 0.16 * ((j * 7 + k * 3) % 5) / 4), tone === undefined ? 0 : 1, tone === undefined ? 0 : Math.min(1, tone + 0.35 * Math.max(0, y) / H)); T.s.push(Math.max(0, y) / H * amp, 0); } }
+    for (let k = 0; k < pts.length - 1; k++) for (let j = 0; j < sides; j++) { const a = b + k * sides + j, a2 = b + k * sides + (j + 1) % sides; T.i.push(a, a + sides, a2, a2, a + sides, a2 + sides); }
+  };
+  const blob = (T, det, cx, cy, cz, rx, ry, tone, H0, H1, seed, cc, move = 1, dark = 1) => {      // volume de folhas: esfera amassada, de base achatada
+    const I = ICO[det], b = T.p.length / 3;
+    for (let k = 0; k < I.v.length; k += 3) {
+      const x = I.v[k], y = I.v[k + 1], z = I.v[k + 2], nz = 1 + 0.16 * Math.sin(x * 3.1 + seed) * Math.cos(z * 2.7 + seed * 1.7) + 0.1 * Math.sin(y * 4.3 + seed * 2.3);
+      const px = cx + x * rx * nz, py = cy + (y < 0 ? y * 0.6 : y) * ry * nz, pz = cz + z * rx * nz;
+      const nx = x + (px - cc[0]) / cc[3] * 0.6, ny = y + (py - cc[1]) / cc[4] * 0.6 + 0.15, nzz = z + (pz - cc[2]) / cc[3] * 0.6, l = Math.hypot(nx, ny, nzz) || 1;      // a luz trata a copa como um volume só, macio
+      T.p.push(px, py, pz); T.n.push(nx / l, ny / l, nzz / l);
+      const up = Math.min(1, Math.max(0, (py - H0) / (H1 - H0)));
+      T.c.push((0.56 + 0.58 * up + (y < -0.2 ? -0.1 : 0) + 0.07 * Math.sin(x * 5 + z * 4 + seed)) * dark, 1, Math.min(1, Math.max(0, tone * 0.75 + 0.25 * up + 0.28 * Math.sin(x * 2.3 + y * 3.1 + seed * 3))));
+      T.s.push(move * py / H1, move * (0.35 + 0.65 * Math.abs(Math.sin(k * 12.9 + seed))));
+    }
+    for (const j of I.i) T.i.push(b + j);
+  };
+  const pack = T => ({ p: new Float32Array(T.p), n: new Float32Array(T.n), c: new Float32Array(T.c), s: new Float32Array(T.s), i: new Uint16Array(T.i) });
+  const DIM = { wood: S.forestTree({ sc: 1, kind: 'wood' }), fir: S.forestTree({ sc: 1, kind: 'fir' }) };
+  const wood = (lod, seed) => {
+    const d = DIM.wood, T = mk(), r = rng(seed), Tk = d.trunk, C = d.crown, K = d.thick, R = d.r, H = Tk + K, bx = (r() - 0.5) * 0.8, bz = (r() - 0.5) * 0.8;
+    if (lod === 0) tube(T, [[0, -0.4, 0, R * 1.9], [0, 0.35, 0, R * 1.25], [bx * 0.4, Tk * 0.45, bz * 0.4, R], [bx, Tk * 0.85, bz, R * 0.85], [bx * 1.2, Tk + K * 0.4, bz * 1.2, R * 0.5]], 7, H, 1);
+    else if (lod === 1) tube(T, [[0, -0.4, 0, R * 1.5], [bx * 0.4, Tk * 0.45, bz * 0.4, R], [bx * 1.2, Tk + K * 0.4, bz * 1.2, R * 0.55]], 5, H, 1);
+    else tube(T, [[0, -0.4, 0, R * 1.3], [bx, Tk + K * 0.4, bz, R * 0.6]], 4, H, 1);
+    const cc = [bx, Tk + K * 0.45, bz, C, K * 0.6], a0 = r() * 6.28;
+    blob(T, lod === 2 ? 0 : 1, bx, Tk + K * (lod === 2 ? 0.45 : 0.5), bz, C * (lod === 2 ? 0.95 : 0.66), K * (lod === 2 ? 0.55 : 0.5), 0.5, Tk, H, seed, cc);
+    for (let k = 0; k < 5; k++) {                          // os volumes em volta (o sorteio é o mesmo nos três níveis: a árvore não muda de forma ao trocar)
+      const a = a0 + k * 1.2566 + (r() - 0.5) * 0.5, dist = C * (0.5 + 0.12 * r()), rad = C * (0.4 + 0.12 * r()), y = Tk + K * (0.26 + 0.22 * r()), tone = r(), ry = K * (0.3 + 0.1 * r());
+      if (lod === 2 || (lod === 1 && k % 2)) continue;
+      if (lod === 0) tube(T, [[bx * 0.9, Tk * (0.7 + 0.05 * k), bz * 0.9, R * 0.32], [bx + Math.cos(a) * dist * 0.8, y - ry * 0.2, bz + Math.sin(a) * dist * 0.8, R * 0.14]], 4, H, 0.9);
+      blob(T, lod === 0 ? 1 : 0, bx + Math.cos(a) * dist, y, bz + Math.sin(a) * dist, rad * (lod ? 1.12 : 1), ry * (lod ? 1.1 : 1), tone, Tk, H, seed + k * 7.1, cc);
+    }
+    if (lod === 0) blob(T, 1, bx * 1.2 + (r() - 0.5) * C * 0.3, Tk + K * 0.78, bz * 1.2 + (r() - 0.5) * C * 0.3, C * 0.4, K * 0.26, 0.85, Tk, H, seed + 50, cc);
+    return pack(T);
+  };
+  const fir = (lod, seed) => {
+    const d = DIM.fir, T = mk(), r = rng(seed), Tk = d.trunk, C = d.crown, K = d.thick, R = d.r, H = Tk + K;
+    tube(T, lod === 0 ? [[0, -0.4, 0, R * 1.7], [0, 0.4, 0, R * 1.1], [0, Tk + K * 0.5, 0, R * 0.35]] : [[0, -0.4, 0, R * 1.3], [0, Tk + K * 0.5, 0, R * 0.4]], lod === 0 ? 6 : lod === 1 ? 5 : 4, H, 1);
+    const tiers = lod === 0 ? 5 : lod === 1 ? 3 : 2, sides = lod === 0 ? 9 : lod === 1 ? 7 : 5, step = K * 0.86 / tiers, a0 = r() * 6.28;
+    for (let k = 0; k < tiers; k++) {                      // saias: cada uma um cone de borda ondulada e caída, fechado por baixo
+      const u = k / tiers, rad = C * (1 - u * 0.78) * (0.92 + 0.16 * r()), y0 = Tk + step * k, y1 = Math.min(H, y0 + step * 1.6), tone = 0.25 + 0.5 * r(), b = T.p.length / 3;
+      const put = (x, y, z, nx, ny, nz, shade, fl) => { const l = Math.hypot(nx, ny, nz) || 1; T.p.push(x, y, z); T.n.push(nx / l, ny / l, nz / l); T.c.push(shade, 1, tone); T.s.push(y / H, fl); };
+      put(0, y1, 0, 0, 1, 0, 0.78 + 0.25 * u, 0.2); put(0, y0 + step * 0.25, 0, 0, -1, 0, 0.45, 0);
+      for (let j = 0; j < sides; j++) { const a = a0 + j / sides * 6.2832, cx = Math.cos(a), sz = Math.sin(a), rj = rad * (j % 2 ? 1.1 : 0.9); put(cx * rj, y0 - (j % 2 ? step * 0.16 : 0), sz * rj, cx * 0.75, 0.66, sz * 0.75, 0.98 + 0.2 * u + (j % 2 ? 0.08 : 0), 1); }
+      if (lod === 0) for (let j = 0; j < sides; j++) { const a = a0 + (j + 0.5) / sides * 6.2832, cx = Math.cos(a), sz = Math.sin(a); put(cx * rad * 0.52, y0 + (y1 - y0) * 0.42, sz * rad * 0.52, cx * 0.7, 0.7, sz * 0.7, 0.82 + 0.2 * u, 0.4); }
+      for (let j = 0; j < sides; j++) { const o = b + 2 + j, o2 = b + 2 + (j + 1) % sides;
+        if (lod === 0) { const m = b + 2 + sides + j, mp = b + 2 + sides + (j + sides - 1) % sides, mn = b + 2 + sides + (j + 1) % sides; T.i.push(o, m, o2, o, mp, m, m, b, mn); }
+        else T.i.push(o, b, o2);
+        T.i.push(o, o2, b + 1);
+      }
+    }
+    return pack(T);
+  };
+  const TPL = { wood: [0, 1, 2].map(l => (l === 2 ? [11] : [11, 23, 37]).map(s => wood(l, s))), fir: [0, 1, 2].map(l => (l === 2 ? [5] : [5, 17]).map(s => fir(l, s))) };
+  const LIGHT = new THREE.Color(0xb4dc5e), COOL = new THREE.Color(0x1d6a4c), tA = new THREE.Color(), tB = new THREE.Color(), tL = new THREE.Color();
+  // ---- vida do fundo d'água (S.seaChunk): mesmos moldes, mesma fusão por bloco, outro material (balança com a corrente, não com o vento) ----
+  const US = { uT: U.uT, uWind: { value: new THREE.Vector2(0.7, 0.2) }, uHit: U.uHit };
+  const seaMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, side: THREE.DoubleSide }); seaMat.onBeforeCompile = hookOf(US);
+  const strip = (T, pts, H, tone, amp, fl) => {            // fita (alga, capim, tentáculo): [x, y, z, meia largura, dx, dz]
+    const b = T.p.length / 3;
+    for (const [x, y, z, w, dx, dz] of pts) for (const s of [-1, 1]) { T.p.push(x + dx * w * s, y, z + dz * w * s); T.n.push(-dz * 0.35, 0.9, dx * 0.35); T.c.push(0.62 + 0.5 * y / H, 1, Math.min(1, tone + 0.3 * y / H)); T.s.push(y / H * amp, fl); }
+    for (let k = 0; k < pts.length - 1; k++) { const a = b + k * 2; T.i.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  };
+  const SEAT = {
+    kelp(lod, seed) { const T = mk(), r = rng(seed), H = 8;
+      for (let k = 0, n = lod === 2 ? 2 : 4; k < n; k++) { const bx = (r() - 0.5) * 1.1, bz = (r() - 0.5) * 1.1, ph = r() * 6.28, a = r() * 3.14, dx = Math.cos(a), dz = Math.sin(a), h = H * (0.6 + 0.4 * r()), tone = r() * 0.7, pts = [];
+        for (let j = 0, m = lod === 2 ? 3 : 6; j <= m; j++) { const y = h * j / m; pts.push([bx + Math.sin(y * 0.7 + ph) * 0.35, y, bz + Math.cos(y * 0.6 + ph) * 0.35, 0.3 * (1 - 0.65 * j / m), dx, dz]); }
+        strip(T, pts, H, tone, 1, 0.5);
+        if (lod < 2) for (let j = 1; j <= 3; j++) { const y = h * j / 4, sx = bx + Math.sin(y * 0.7 + ph) * 0.35, sz = bz + Math.cos(y * 0.6 + ph) * 0.35, q = j % 2 ? 1 : -1; strip(T, [[sx, y, sz, 0.12, dz, -dx], [sx + dx * 0.7 * q, y + 0.5, sz + dz * 0.7 * q, 0.16, dz, -dx], [sx + dx * 1.2 * q, y + 0.6, sz + dz * 1.2 * q, 0.03, dz, -dx]], H, tone + 0.2, 1, 1); }
+      }
+      return pack(T); },
+    grass(lod, seed) { const T = mk(), r = rng(seed); if (lod === 2) return pack(T);
+      for (let k = 0; k < 7; k++) { const a = r() * 6.28, d = r() * 0.5, x = Math.cos(a) * d, z = Math.sin(a) * d, h = 0.7 + 0.7 * r(), dx = Math.cos(a + 1.3), dz = Math.sin(a + 1.3), ln = 0.25 * r();
+        strip(T, [[x, 0, z, 0.07, dx, dz], [x + Math.cos(a) * ln * 0.4, h * 0.55, z + Math.sin(a) * ln * 0.4, 0.06, dx, dz], [x + Math.cos(a) * ln, h, z + Math.sin(a) * ln, 0.01, dx, dz]], 1.4, r() * 0.6, 0.5, 0.6); }
+      return pack(T); },
+    coral(lod, seed) { const T = mk(), r = rng(seed), H = 1.7, sides = lod === 2 ? 3 : 4;
+      tube(T, [[0, -0.1, 0, 0.2], [0, 0.45, 0, 0.15]], sides, H, 1, 0.2, 0);
+      for (let k = 0, n = 3 + Math.floor(r() * 2); k < n; k++) { const a = k / n * 6.28 + r(), dx = Math.cos(a), dz = Math.sin(a), l = 0.5 + 0.4 * r(), e = [dx * l, 0.9 + 0.3 * r(), dz * l];
+        tube(T, [[0, 0.35, 0, 0.13], [dx * l * 0.6, 0.6, dz * l * 0.6, 0.1], [e[0], e[1], e[2], 0.075]], sides, H, 1, 0.45, 0);
+        if (lod < 2) for (const q of [-1, 1]) { const a2 = a + q * (0.6 + 0.4 * r()), l2 = 0.3 + 0.25 * r(); tube(T, [[e[0], e[1], e[2], 0.07], [e[0] + Math.cos(a2) * l2, e[1] + 0.35 + 0.2 * r(), e[2] + Math.sin(a2) * l2, 0.045]], 3, H, 1, 0.8, 0); }
+      }
+      return pack(T); },
+    fan(lod, seed) { const T = mk(), r = rng(seed), H = 1.5, n = lod === 2 ? 4 : 9, b = 0;
+      T.p.push(0, 0.05, 0); T.n.push(0, 0.3, 1); T.c.push(0.6, 1, 0.1); T.s.push(0, 0);
+      for (let k = 0; k <= n; k++) { const a = 0.35 + (Math.PI - 0.7) * k / n, rad = 1.2 * (0.85 + 0.3 * r()), y = 0.05 + Math.sin(a) * rad; T.p.push(Math.cos(a) * rad, y, (r() - 0.5) * 0.12); T.n.push(0, 0.3, 1); T.c.push(0.85 + 0.3 * (k % 2), 1, 0.5 + 0.5 * (k % 2)); T.s.push(y / H * 0.5, 0.3); if (k) T.i.push(b, b + k, b + k + 1); }
+      tube(T, [[0, -0.1, 0, 0.09], [0, 0.25, 0, 0.05]], 3, H, 0.8, 0.1, 0);
+      return pack(T); },
+    brain(lod, seed) { const T = mk(), r = rng(seed), cc = [0, 0.3, 0, 1, 0.8]; blob(T, lod === 2 ? 0 : 1, 0, 0.4, 0, 0.75 + 0.3 * r(), 0.6, 0.5, 0, 1, seed, cc, 0, 1); return pack(T); },
+    tube(lod, seed) { const T = mk(), r = rng(seed), H = 1.6;
+      for (let k = 0, n = 3 + Math.floor(r() * 2); k < n; k++) { const a = r() * 6.28, d = 0.15 + r() * 0.35, x = Math.cos(a) * d, z = Math.sin(a) * d, h = 0.7 + 0.9 * r(), ln = 0.2 * r();
+        tube(T, [[x, -0.1, z, 0.13], [x + Math.cos(a) * ln * 0.5, h * 0.6, z + Math.sin(a) * ln * 0.5, 0.17], [x + Math.cos(a) * ln, h, z + Math.sin(a) * ln, 0.24]], lod === 2 ? 4 : 6, H, 1, 0.3 + 0.5 * r(), 0.15); }
+      return pack(T); },
+    anemone(lod, seed) { const T = mk(), r = rng(seed); if (lod === 2) return pack(T);
+      tube(T, [[0, -0.05, 0, 0.32], [0, 0.28, 0, 0.26]], 6, 1, 0.9, undefined, 0);
+      for (let k = 0; k < 10; k++) { const a = k / 10 * 6.28 + r() * 0.3, dx = Math.cos(a), dz = Math.sin(a), l = 0.55 + 0.35 * r(); strip(T, [[dx * 0.2, 0.26, dz * 0.2, 0.05, -dz, dx], [dx * (0.2 + l * 0.5), 0.55 + 0.2 * r(), dz * (0.2 + l * 0.5), 0.04, -dz, dx], [dx * (0.2 + l), 0.5 + 0.35 * r(), dz * (0.2 + l), 0.012, -dz, dx]], 1, 0.3 + 0.5 * r(), 0.6, 1); }
+      return pack(T); },
+    boulder(lod, seed) { const T = mk(), r = rng(seed), cc = [0, 0.2, 0, 1.2, 1]; blob(T, lod === 0 ? 1 : 0, 0, 0.45, 0, 1, 0.75 + 0.3 * r(), 0.4 + 0.3 * r(), 0, 1.2, seed, cc, 0, 1); return pack(T); },
+    den(lod, seed) {                                      // toca: pedras grandes em ferradura com uma laje por cima; a boca fica aberta e o miolo, escuro
+      const T = mk(), r = rng(seed), cc = [0, 1.2, 0, 4, 3], det = lod === 0 ? 1 : 0;
+      for (let k = 0; k < 6; k++) { const a = 0.9 + k * (6.2832 - 1.8) / 5, rad = 1.5 + 0.5 * r(); blob(T, det, Math.cos(a) * 3, 1.1, Math.sin(a) * 3, rad, 1.7 + 0.6 * r(), 0.35 + 0.3 * r(), 0, 3.4, seed + k * 3.3, cc, 0, 1); }
+      blob(T, det, -0.5, 3.0, 0, 3.6, 1.0, 0.6, 0, 3.6, seed + 40, cc, 0, 1); blob(T, det, 0.8, 3.5, 0.6, 2.2, 0.7, 0.75, 0, 3.8, seed + 50, cc, 0, 1);
+      blob(T, 0, 0, 0.05, 0, 2.3, 0.12, 0, 0, 1, seed + 60, cc, 0, 0.28);
+      return pack(T); },
+  };
+  for (const k in SEAT) TPL[k] = [0, 1, 2].map(l => [3, 19, 41].map(s => SEAT[k](l, s)));
+  const P4 = (a, t) => { const c = new THREE.Color(a); return { a: c, b: c.clone().multiplyScalar(0.55), l: c.clone().lerp(new THREE.Color(0xffffff), 0.45), t: new THREE.Color(t) }; };
+  const SEAPAL = {
+    coral: [0xff5f9a, 0xff8a3d, 0x9a5cff, 0xffd84a, 0x2fd6c2, 0xe8483a, 0x4a8cff, 0xf4efe6, 0xff7ad8].map(c => P4(c, 0xcdb9a0)),
+    kelp: [0x2f8a3a, 0x5f8a2a, 0x8a7a2a, 0x2a7a5a].map(c => P4(c, 0x3a4a22)), grass: [0x3fae5a, 0x6fbe4a, 0x2f9a6a].map(c => P4(c, 0x3a5a2a)),
+    rock: [0x6f7377, 0x7a7266, 0x5c6a66].map(c => P4(c, 0x3a3d40)), glow: [0x35e8ff, 0xc65cff, 0x6affc0, 0xff5ad0].map(c => P4(c, 0x1a2436)),
+  };
+  function seaItem(f) {
+    const kind = f.kind, big = kind === 'den' || kind === 'boulder', grp = f.zone === 'abyss' && !big ? 'glow' : kind === 'kelp' ? 'kelp' : kind === 'grass' ? 'grass' : big ? 'rock' : 'coral';
+    const L = SEAPAL[grp], sc = kind === 'coral' || kind === 'fan' ? f.sc * 1.35 : kind === 'boulder' ? f.sc * (f.i % 3 ? 0.9 : 1.9) : f.sc;
+    return { x: f.x, y: f.y - 0.05, z: f.z, rot: f.rot, v: f.i, tint: 0.9 + 0.2 * (f.i % 5) / 4, hue: 0, pal: L[Math.abs(f.i * 7 + Math.floor(f.x * 0.37) + Math.floor(f.z * 0.53)) % L.length], kind, sH: sc, sV: kind === 'kelp' ? Math.min(sc * 1.1, (f.deep - 1.2) / 8) : sc };
+  }
+  // Cores de um bioma para as árvores: dois verdes da paleta dele, um sobretom claro e o tronco.
+  const palette = (leaf, trunk) => ({ a: leaf[0].color, b: leaf[1].color, l: leaf[0].color.clone().lerp(LIGHT, 0.5), t: trunk.color });
+  // Uma árvore de S.flora/S.floraChunk vira um item de montagem (ou null, se não for árvore de folha). y: o chão sob ela.
+  function item(f, y, pal) {
+    const spot = (Math.sin(f.x * 12.9898 + f.z * 78.233) * 43758.5453) % 1, tint = 0.86 + 0.26 * Math.abs(spot), hue = (Math.sin(f.x * 39.3467 + f.z * 11.135) * 24634.6345) % 1, o = { x: f.x, y: y - 0.1, z: f.z, rot: f.rot, v: f.i, tint, hue, pal };      // hue: de -1 (verde frio) a 1 (verde-amarelado)
+    if (f.big) { const d = S.forestTree(f), D = DIM[f.kind]; return Object.assign(o, { kind: f.kind, sH: d.crown / D.crown, sV: d.trunk / D.trunk, obs: { x: f.x, z: f.z, r: d.r, h: d.trunk + d.thick, cr: d.crown, cb: y + d.trunk, lr: d.crown, ly: y + d.trunk + d.thick * 0.3 } }); }
+    if (f.kind === 'oak') return Object.assign(o, { kind: 'wood', sH: 0.34 * f.sc, sV: 0.3 * f.sc, obs: { x: f.x, z: f.z, r: 0.45 * f.sc, lr: 1.5 * f.sc, ly: y + 1.6 * f.sc } });
+    if (f.kind === 'pine') return Object.assign(o, { kind: 'fir', sH: 0.42 * f.sc, sV: 0.42 * f.sc, obs: { x: f.x, z: f.z, r: 0.45 * f.sc, lr: 1.1 * f.sc, ly: y + 2.4 * f.sc } });
+    return null;
+  }
+  // Funde as árvores (e o bloco rígido: pedras e afins, já em triângulos soltos) numa malha, no nível de detalhe pedido.
+  function build(items, lod, rigid, m0 = mat) {
+    let nv = 0, ni = 0;
+    const tp = items.map(it => { const L = TPL[it.kind][lod], t = L[it.v % L.length]; nv += t.p.length / 3; ni += t.i.length; return t; }), rn = rigid ? rigid.pos.length / 3 : 0;
+    const pos = new Float32Array((nv + rn) * 3), nor = new Float32Array((nv + rn) * 3), col = new Float32Array((nv + rn) * 3), sw = new Float32Array((nv + rn) * 2), idx = new (nv + rn > 65535 ? Uint32Array : Uint16Array)(ni + rn);
+    let vo = 0, io = 0;
+    for (let q = 0; q < items.length; q++) {
+      const it = items[q], t = tp[q], c = Math.cos(it.rot), s = Math.sin(it.rot), n = t.p.length / 3, P = it.pal, hm = it.hue > 0 ? LIGHT : COOL, hk = Math.abs(it.hue) * 0.2, A = tA.copy(P.a).lerp(hm, hk), B = tB.copy(P.b).lerp(hm, hk), Lc = tL.copy(P.l).lerp(hm, hk), Tc = P.t, sq = Math.min(1.15, Math.sqrt(it.sV));
+      for (let k = 0; k < n; k++) {
+        const k3 = k * 3, x = t.p[k3] * it.sH, z = t.p[k3 + 2] * it.sH, o = (vo + k) * 3, nx = t.n[k3], nz = t.n[k3 + 2], sh = t.c[k3] * it.tint;
+        pos[o] = it.x + x * c + z * s; pos[o + 1] = it.y + t.p[k3 + 1] * it.sV; pos[o + 2] = it.z - x * s + z * c;
+        nor[o] = nx * c + nz * s; nor[o + 1] = t.n[k3 + 1]; nor[o + 2] = -nx * s + nz * c;
+        if (t.c[k3 + 1]) { const tn = t.c[k3 + 2], lo = tn < 0.5, u = lo ? tn * 2 : (tn - 0.5) * 2, X = lo ? B : A, Y = lo ? A : Lc; col[o] = (X.r + (Y.r - X.r) * u) * sh; col[o + 1] = (X.g + (Y.g - X.g) * u) * sh; col[o + 2] = (X.b + (Y.b - X.b) * u) * sh; }
+        else { col[o] = Tc.r * sh; col[o + 1] = Tc.g * sh; col[o + 2] = Tc.b * sh; }
+        sw[(vo + k) * 2] = t.s[k * 2] * sq; sw[(vo + k) * 2 + 1] = t.s[k * 2 + 1] * sq;
+      }
+      for (let k = 0; k < t.i.length; k++) idx[io + k] = vo + t.i[k];
+      vo += n; io += t.i.length;
+    }
+    if (rn) { pos.set(rigid.pos, vo * 3); nor.set(rigid.nor, vo * 3); col.set(rigid.col, vo * 3); for (let k = 0; k < rn; k++) idx[io + k] = vo + k; }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setAttribute('color', new THREE.BufferAttribute(col, 3)); geo.setAttribute('aSway', new THREE.BufferAttribute(sw, 2));
+    geo.setIndex(new THREE.BufferAttribute(idx, 1)); geo.computeBoundingSphere(); geo.boundingSphere.radius += 1.5;
+    const m = new THREE.Mesh(geo, m0); if (m0 === mat) { m.customDepthMaterial = depth; m.castShadow = lod < 2 || !items.length; m.receiveShadow = true; } m.matrixAutoUpdate = false; m.matrixWorldAutoUpdate = false;
+    return m;
+  }
+  // O resto do bloco (pedras, cactos, árvores secas) é fundido como sempre; o que é cor chapada entra na malha das árvores como bloco rígido
+  // (não balança), para o bloco continuar sendo um desenho só. O que tem material próprio (cristais) fica em dst.
+  function rigidFrom(still, dst) {
+    const tmp = mergeStatic(still, new THREE.Group()), parts = []; let n = 0;
+    for (const m of [...tmp.children]) { if (m.material === bakedMat || m.material === bakedMatNoShade) { parts.push(m.geometry); n += m.geometry.attributes.position.count; } else dst.add(m); }
+    if (!n) return null;
+    const out = { pos: new Float32Array(n * 3), nor: new Float32Array(n * 3), col: new Float32Array(n * 3) }; let o = 0;
+    for (const g of parts) { out.pos.set(g.attributes.position.array, o); out.col.set(g.attributes.color.array, o); o += g.attributes.position.array.length; g.dispose(); }
+    for (let k = 0, p = out.pos; k < n * 3; k += 9) {      // faces lisas: a normal é a do triângulo
+      const ax = p[k + 3] - p[k], ay = p[k + 4] - p[k + 1], az = p[k + 5] - p[k + 2], bx = p[k + 6] - p[k], by = p[k + 7] - p[k + 1], bz = p[k + 8] - p[k + 2];
+      let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx; const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
+      for (let j = 0; j < 9; j += 3) { out.nor[k + j] = nx; out.nor[k + j + 1] = ny; out.nor[k + j + 2] = nz; }
+    }
+    return out;
+  }
+  // Nível de detalhe de um bloco (c.wood = { items, rigid, lods, cur }) pela distância d até a borda dele. Os níveis de perto são montados
+  // na hora em que fazem falta, um por quadro (budget); enquanto não existem, fica o que já há.
+  function pick(c, W, d, budget) {
+    const cur = W.cur; let w = d < LV[0] + (cur === 0 ? 6 : 0) ? 0 : d < LV[1] + (cur <= 1 ? 8 : 0) ? 1 : 2;
+    if (!W.lods[w]) { if (budget[0]-- > 0) { W.lods[w] = build(W.items, w, W.rigid, W.mat); W.lods[w].visible = false; c.g.add(W.lods[w]); } else w = cur < 0 ? 2 : cur; }
+    if (w !== cur && W.lods[w]) { if (cur >= 0 && W.lods[cur] !== W.lods[w]) W.lods[cur].visible = false; W.lods[w].visible = true; W.cur = w; }
+  }
+  // ---- folhas que caem ----
+  const LN = Q.tier === 'low' ? 60 : 170, lp = new Float32Array(LN * 3), lc = new Float32Array(LN * 4), lz = new Float32Array(LN), lv = new Float32Array(LN * 4), ly = new Float32Array(LN), lgeo = new THREE.BufferGeometry();      // lv: [vx, vz, fase, vida] · ly: velocidade vertical (o salto ao se soltar)
+  lgeo.setAttribute('position', new THREE.BufferAttribute(lp, 3).setUsage(THREE.DynamicDrawUsage)); lgeo.setAttribute('aCol', new THREE.BufferAttribute(lc, 4).setUsage(THREE.DynamicDrawUsage)); lgeo.setAttribute('aSize', new THREE.BufferAttribute(lz, 1).setUsage(THREE.DynamicDrawUsage));
+  const lmat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uScale: { value: 500 }, uL: { value: 1 }, uT: U.uT },
+    vertexShader: `attribute vec4 aCol; attribute float aSize; uniform float uScale, uT; varying vec4 vC; varying float vA;
+      void main() { vC = aCol; vA = uT * 2.3 + position.x * 3.0 + position.z * 2.0; vec4 mv = viewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = clamp(aSize * uScale / max(0.5, -mv.z), 1.5, 40.0); }`,
+    fragmentShader: `uniform float uL; varying vec4 vC; varying float vA;
+      void main() { vec2 c = gl_PointCoord - 0.5; float cs = cos(vA), sn = sin(vA); c = vec2(c.x * cs - c.y * sn, c.x * sn + c.y * cs); if (c.x * c.x * 4.0 + c.y * c.y * 18.0 > 1.0) discard;      // folha: uma elipse fina que gira ao cair
+        gl_FragColor = vec4(vC.rgb * (0.25 + 0.75 * uL), vC.a);
+        #include <colorspace_fragment>
+      }` });
+  const lpts = new THREE.Points(lgeo, lmat); lpts.frustumCulled = false; lpts.visible = false; scene.add(lpts);
+  let lnext = 0, lalive = 0, lamb = 0;
+  const LEAFC = [new THREE.Color(0x3f9b4b), new THREE.Color(0x58b35a), new THREE.Color(0x8fc24a), new THREE.Color(0x2f8a45)];
+  function leaf(x, y, z, push) {
+    const i = lnext; lnext = (lnext + 1) % LN; const c = LEAFC[Math.floor(Math.random() * LEAFC.length)], a = Math.random() * 6.283;
+    lp[i * 3] = x; lp[i * 3 + 1] = y; lp[i * 3 + 2] = z; lc[i * 4] = c.r; lc[i * 4 + 1] = c.g; lc[i * 4 + 2] = c.b; lc[i * 4 + 3] = 1; lz[i] = 0.16 + Math.random() * 0.14;
+    lv[i * 4] = Math.cos(a) * push; lv[i * 4 + 1] = Math.sin(a) * push; lv[i * 4 + 2] = Math.random() * 6.283; lv[i * 4 + 3] = 3.5 + Math.random() * 2.5; ly[i] = push > 0.3 ? push * (0.6 + Math.random() * 1.4) : 0;
+  }
+  const trees = () => obstacles;
+  // Animação padrão de folhas derrubadas de uma árvore: um punhado salta da copa, abre para os lados e desce girando. k: quanto (0 a ~1,6).
+  function shed(o, k, push) {
+    for (let j = 0, n = Math.round(k * (Q.tier === 'low' ? 3 : 8) * (0.6 + Math.random() * 0.8)); j < n; j++) { const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * o.lr; leaf(o.x + Math.cos(a) * r, o.ly + Math.random() * o.lr * 0.4, o.z + Math.sin(a) * r, push); }
+  }                          // as árvores têm lr (raio de onde caem folhas) e ly (altura da copa)
+  // Uma pancada em (x, z): as árvores em volta tremem (no sombreador) e soltam folhas. power ~0,3 (esbarrão) a 1,6 (golpe grande).
+  let hitI = 0, hitT = -9;
+  function hit(x, z, power) {
+    if (!S.ARENAS[curArena] || power < 0.25) return;
+    let any = false;
+    for (const o of trees()) { if (!o.lr) continue; const d = Math.hypot(o.x - x, o.z - z); if (d > 14 + o.lr) continue; any = true; shed(o, power * (1 - d / (15 + o.lr)), 0.5 + power * 0.9); }
+    if (!any || (U.uT.value - hitT < 0.12 && power < 1)) return;
+    hitT = U.uT.value; U.uHit.value[hitI].set(x, z, U.uT.value, Math.min(1.6, power)); hitI = (hitI + 1) % HITS;
+  }
+  function tick(t, dt, light) {
+    const gust = Math.max(0, Math.sin(t / 6.3) * Math.sin(t / 2.9 + 1.1));      // rajadas: o vento aperta por uns segundos e afrouxa
+    US.uWind.value.set(0.55 + 0.35 * Math.sin(t * 0.13), 0.35 * Math.cos(t * 0.17));      // a corrente do fundo muda devagar de rumo
+    U.uT.value = t; U.uWind.value.set(WIND.x * 0.1 * (1 + gust), WIND.z * 0.1 * (1 + gust)); lmat.uniforms.uL.value = light;
+    if (obstacles.length && (lamb -= dt) < 0) {             // de vez em quando cai uma folha sozinha; na rajada, caem várias
+      lamb = gust > 0.45 ? 0.08 + Math.random() * 0.12 : 0.25 + Math.random() * 0.5;
+      for (let k = 0; k < 5; k++) { const o = obstacles[Math.floor(Math.random() * obstacles.length)]; if (o.lr && Math.hypot(o.x - state.x, o.z - state.z) < 28) { shed(o, gust > 0.45 ? 0.16 : 0.1, 0.15 + gust * 0.5); break; } }
+    }
+    lalive = 0;
+    for (let i = 0; i < LN; i++) {
+      if (lv[i * 4 + 3] <= 0) { if (lc[i * 4 + 3] !== 0) lc[i * 4 + 3] = 0; continue; }
+      const life = lv[i * 4 + 3] -= dt, ph = lv[i * 4 + 2] += dt * 3.1, g = height(lp[i * 3], lp[i * 3 + 2]) + 0.06;
+      if (lp[i * 3 + 1] > g) { lp[i * 3] += (lv[i * 4] + WIND.x * 0.28 + Math.sin(ph) * 0.7) * dt; lp[i * 3 + 2] += (lv[i * 4 + 1] + WIND.z * 0.28 + Math.cos(ph * 0.8) * 0.7) * dt; ly[i] = Math.max(-(1.25 + 0.5 * Math.sin(ph * 1.7)), ly[i] - 4.5 * dt); lp[i * 3 + 1] = Math.max(g, lp[i * 3 + 1] + ly[i] * dt); lv[i * 4] *= 1 - dt; lv[i * 4 + 1] *= 1 - dt; }
+      lc[i * 4 + 3] = Math.min(1, Math.max(0, life) * 1.5); lalive++;
+    }
+    if ((lpts.visible = lalive > 0)) { for (const k of ['position', 'aCol']) lgeo.attributes[k].needsUpdate = true; lgeo.attributes.aSize.needsUpdate = true; lmat.uniforms.uScale.value = renderer.domElement.height / (2 * Math.tan(camera.fov * Math.PI / 360)); }
+  }
+  return { U, mat, seaMat, seaItem, LV, item, build, rigidFrom, pick, palette, hit, shed, tick, leaf, info: () => ({ leaves: lalive, tris: TPL.wood.map(l => l[0].i.length / 3).concat(TPL.fir.map(l => l[0].i.length / 3)) }) };
+})();
+
 let props = [];
 let chunkSys = null;                                   // Mundo Aberto: terreno em blocos montados ao redor do jogador
 const ashC = new THREE.Color(0x231f22);                 // terra vulcânica
@@ -1226,6 +1487,147 @@ function ripple(x, z, amp, wake) {                      // metade das vagas é d
 }
 const SEAP = [0, 0];
 const seaR = (x, z) => S.seaRough(x, z, SEAP[0], SEAP[1]);
+// Vida em movimento no fundo d'água: cardumes e bolhas (S.seaChunk: 'school' e 'vent'). Os peixes são um único desenho de cópias: cada um
+// nada em volta do centro do seu cardume, e o caminho, o rumo e o abanar da cauda são contas do sombreador. As bolhas sobem do mesmo jeito.
+// O processador só trabalha quando os blocos do terreno mudam (refill), para escolher os cardumes e fontes mais próximos.
+const SEAFX = (() => {
+  const NF = Q.tier === 'low' ? 140 : 420, NB = Q.tier === 'low' ? 80 : 240, uL = { value: 1 }, uScale = { value: 500 };
+  const fg = new THREE.InstancedBufferGeometry();
+  fg.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0.5, 0, 0.2, 0, 0, -0.2, 0, 0, 0, -0.35, 0, 0.19, -0.62, 0, -0.19, -0.62, -0.11, 0, 0.12, 0.11, 0, 0.12, 0, 0, -0.3], 3));
+  fg.setIndex([0, 1, 2, 1, 3, 2, 3, 4, 5, 6, 7, 8]);
+  const aC = new THREE.InstancedBufferAttribute(new Float32Array(NF * 4), 4), aP = new THREE.InstancedBufferAttribute(new Float32Array(NF * 4), 4), aCol = new THREE.InstancedBufferAttribute(new Float32Array(NF * 3), 3);
+  fg.setAttribute('aC', aC); fg.setAttribute('aP', aP); fg.setAttribute('aCol', aCol); fg.instanceCount = 0;
+  const fmat = new THREE.ShaderMaterial({ side: THREE.DoubleSide, fog: true, uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uT: WOOD.U.uT, uL },
+    vertexShader: `attribute vec4 aC, aP; attribute vec3 aCol; uniform float uT; varying vec3 vC;
+      #include <fog_pars_vertex>
+      void main() {
+        float a = uT * aP.y + aP.x, rr = aC.w * (0.75 + 0.25 * sin(a * 2.0 + aP.x * 3.0));
+        vec3 c = aC.xyz + vec3(cos(a) * rr, sin(uT * 0.6 + aP.x * 5.0) * aP.w, sin(a) * rr * 0.7);      // cada peixe dá voltas em torno do centro do cardume
+        vec2 hd = normalize(vec2(-sin(a), cos(a) * 0.7)) * sign(aP.y);
+        vec3 p = position * aP.z; p.x += sin(uT * 11.0 + aP.x * 7.0 + position.z * 4.0) * 0.14 * aP.z * (0.5 - position.z);      // a cauda abana
+        vec4 mvPosition = viewMatrix * vec4(c + vec3(p.x * hd.y + p.z * hd.x, p.y, -p.x * hd.x + p.z * hd.y), 1.0);
+        vC = aCol * (0.75 + 0.5 * position.y / 0.2 * 0.5 + 0.25); gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
+      }`,
+    fragmentShader: `uniform float uL; varying vec3 vC;
+      #include <fog_pars_fragment>
+      void main() { gl_FragColor = vec4(vC * (0.25 + 0.75 * uL), 1.0);
+        #include <colorspace_fragment>
+        #include <fog_fragment>
+      }` });
+  const fish = new THREE.Mesh(fg, fmat); fish.frustumCulled = false; fish.visible = false; scene.add(fish);
+  const bg = new THREE.BufferGeometry(), bp = new Float32Array(NB * 3), bs = new Float32Array(NB * 3);
+  bg.setAttribute('position', new THREE.BufferAttribute(bp, 3)); bg.setAttribute('aSeed', new THREE.BufferAttribute(bs, 3));
+  const bmat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: WOOD.U.uT, uL, uScale },
+    vertexShader: `attribute vec3 aSeed; uniform float uT, uScale; varying float vA;
+      void main() { float ph = fract(aSeed.x + uT * aSeed.y); vec3 p = position; p.y += ph * aSeed.z; p.x += sin(ph * 23.0 + aSeed.x * 9.0) * 0.22; p.z += cos(ph * 19.0 + aSeed.x * 5.0) * 0.22;
+        vA = smoothstep(0.0, 0.05, ph) * (1.0 - ph * 0.6); vec4 mv = viewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = clamp((0.1 + 0.12 * ph) * uScale / max(0.5, -mv.z), 1.5, 26.0); }`,
+    fragmentShader: `uniform float uL; varying float vA;
+      void main() { float d = length(gl_PointCoord - 0.5) * 2.0; if (d > 1.0) discard; gl_FragColor = vec4(vec3(0.8, 0.95, 1.0) * (0.3 + 0.7 * uL), vA * (0.25 + 0.75 * smoothstep(0.55, 0.95, d)));      // bolha: borda clara, miolo quase vazio
+        #include <colorspace_fragment>
+      }` });
+  const bub = new THREE.Points(bg, bmat); bub.frustumCulled = false; bub.visible = false; bub.renderOrder = 1; scene.add(bub);
+  const FISHC = [0xffa12e, 0xffe14a, 0x4ab8ff, 0xff5a7a, 0xd8e8f0, 0x7affc8, 0xc58bff, 0xff7a3a].map(c => new THREE.Color(c));
+  // Recolhe cardumes e fontes dos blocos carregados, os mais próximos primeiro, até encher os dois desenhos.
+  function refill(chunks) {
+    const sch = [], ven = [];
+    for (const c of chunks.values()) if (c.life) for (const f of c.life) { const d = Math.hypot(f.x - state.x, f.z - state.z); if (d < 190) (f.kind === 'school' ? sch : ven).push([d, f]); }
+    sch.sort((a, b) => a[0] - b[0]); ven.sort((a, b) => a[0] - b[0]);
+    let n = 0;
+    for (const [, f] of sch) { const col = FISHC[Math.abs(f.i * 5 + Math.floor(f.x)) % FISHC.length], dir = f.i % 2 ? 1 : -1, size = 0.45 + (f.i % 4) * 0.16;
+      for (let k = 0; k < f.n && n < NF; k++, n++) { const q = Math.sin(f.x * 3.7 + k * 12.9898) * 43758.5453, u = q - Math.floor(q);
+        aC.setXYZW(n, f.x, f.y + f.up + (u - 0.5) * 1.6, f.z, f.r * (0.55 + 0.6 * u)); aP.setXYZW(n, k * 0.55 + u * 6.28, dir * (0.25 + 0.3 * u) * 3 / Math.max(2.5, f.r), size * (0.85 + 0.3 * u), 0.3 + 0.6 * u); aCol.setXYZ(n, col.r, col.g, col.b); } }
+    fg.instanceCount = n; fish.visible = n > 0; aC.needsUpdate = aP.needsUpdate = aCol.needsUpdate = true;
+    let m = 0;
+    for (const [, f] of ven) for (let k = 0; k < 6 && m < NB; k++, m++) { const q = Math.sin(f.z * 2.3 + k * 78.233) * 43758.5453, u = q - Math.floor(q); bp[m * 3] = f.x + (u - 0.5) * 0.8; bp[m * 3 + 1] = f.y + 0.2; bp[m * 3 + 2] = f.z + (0.5 - u) * 0.8; bs[m * 3] = u + k / 6; bs[m * 3 + 1] = 0.9 / Math.max(3, f.deep) * (0.8 + 0.5 * u); bs[m * 3 + 2] = f.deep - 0.3; }
+    bg.setDrawRange(0, m); bub.visible = m > 0; bg.attributes.position.needsUpdate = bg.attributes.aSeed.needsUpdate = true;
+    return [n, m];
+  }
+  function tick(light) { uL.value = light; uScale.value = renderer.domElement.height / (2 * Math.tan(camera.fov * Math.PI / 360)); }
+  function clear() { fg.instanceCount = 0; fish.visible = bub.visible = false; }
+  return { refill, tick, clear, info: () => ({ fish: fg.instanceCount, bubbles: bg.drawRange.count }) };
+})();
+// Cachoeiras (S.FALLS). O terreno já vem moldado (poço, paredão, leito e nascente: fallShape em shared.js); aqui entra a água de cima, que
+// não é a do nível do mundo: o olho d'água da nascente, o riacho até a borda, a queda, a espuma no poço e a névoa que sobe. Tudo animado no
+// sombreador, sem conta por quadro; cada cachoeira são 5 desenhos e só aparece de perto (props). Perto do jogador, a queda também faz anéis
+// e jorro na água do poço, com o que a água já tem.
+const FALLFX = (() => {
+  const F = S.FALL, uL = { value: 1 }, uScale = { value: 500 }, near = [];
+  const flowMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: true, uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uT: WOOD.U.uT, uL },
+    vertexShader: `attribute float aFoam; varying vec2 vUv; varying float vFoam;
+      #include <fog_pars_vertex>
+      void main() { vUv = uv; vFoam = aFoam; vec4 mvPosition = modelViewMatrix * vec4(position, 1.0); gl_Position = projectionMatrix * mvPosition;
+        #include <fog_vertex>
+      }`,
+    fragmentShader: `uniform float uT, uL; varying vec2 vUv; varying float vFoam;
+      #include <fog_pars_fragment>
+      void main() {
+        float col = floor(vUv.x * 14.0), st = fract(sin(col * 91.7) * 43758.5), fl = fract(vUv.y * (0.5 + 0.5 * st) - uT * (0.55 + 0.5 * st));      // fios d'água: cada coluna corre no seu passo
+        float streak = smoothstep(0.0, 0.3, fl) * smoothstep(1.0, 0.5, fl), fine = 0.5 + 0.5 * sin(vUv.x * 57.0 + vUv.y * 9.0 - uT * 7.0);
+        float white = clamp(streak * 0.55 + fine * 0.18 + vFoam, 0.0, 1.0), edge = smoothstep(0.0, 0.12, vUv.x) * smoothstep(1.0, 0.88, vUv.x);
+        gl_FragColor = vec4(mix(vec3(0.1, 0.32, 0.5), vec3(0.86, 0.95, 1.0), white) * (0.2 + 0.8 * uL), (0.5 + 0.42 * white) * edge);
+        #include <colorspace_fragment>
+        #include <fog_fragment>
+      }` });
+  const discMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: true, uniforms: { ...THREE.UniformsUtils.clone(THREE.UniformsLib.fog), uT: WOOD.U.uT, uL },
+    vertexShader: flowMat.vertexShader,
+    fragmentShader: `uniform float uT, uL; varying vec2 vUv; varying float vFoam;
+      #include <fog_pars_fragment>
+      void main() {      // vUv: (ângulo, raio). vFoam 1: espuma branca que se abre em anéis; 0: olho d'água, azul com ondas leves
+        float ring = 0.5 + 0.5 * sin(vUv.y * 16.0 - uT * (2.0 + 3.0 * vFoam) + sin(vUv.x * 18.85) * 1.3), nz = 0.5 + 0.5 * sin(vUv.x * 43.98 + uT * 1.7 + vUv.y * 9.0);
+        float white = clamp(vFoam * (0.5 + 0.5 * ring * nz + (1.0 - vUv.y) * 0.45) + (1.0 - vFoam) * ring * 0.22, 0.0, 1.0);
+        gl_FragColor = vec4(mix(vec3(0.1, 0.32, 0.5), vec3(0.88, 0.96, 1.0), white) * (0.2 + 0.8 * uL), mix(0.74, white, vFoam) * smoothstep(1.0, mix(0.86, 0.25, vFoam), vUv.y));
+        #include <colorspace_fragment>
+        #include <fog_fragment>
+      }` });
+  const mistMat = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uT: WOOD.U.uT, uL, uScale },
+    vertexShader: `attribute vec3 aSeed; uniform float uT, uScale; varying float vA;
+      void main() { float ph = fract(aSeed.x + uT * aSeed.y); vec3 p = position + vec3(cos(aSeed.z), 0.0, sin(aSeed.z)) * ph * 4.0; p.y += ph * (3.5 + 6.0 * aSeed.x);      // sobe, abre e some
+        vA = sin(ph * 3.1416) * 0.3; vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = clamp(mix(2.5, 9.0, ph) * uScale / max(0.5, -mv.z), 2.0, 420.0); }`,
+    fragmentShader: `uniform float uL; varying float vA;
+      void main() { float d = length(gl_PointCoord - 0.5) * 2.0; if (d > 1.0) discard; float a = 1.0 - d; gl_FragColor = vec4(vec3(0.93, 0.97, 1.0) * (0.2 + 0.8 * uL), vA * a * a);
+        #include <colorspace_fragment>
+      }` });
+  function geo(pos, uv, foam, idx) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('aFoam', new THREE.Float32BufferAttribute(foam, 1)); g.setIndex(idx); return g; }
+  function disc(P, u, y, r, foam) {
+    const pos = [...P(u, 0, y)], uv = [0, 0], fo = [foam], idx = [], N = 22;
+    for (let k = 0; k <= N; k++) { const a = k / N * 6.2832; pos.push(...P(u + Math.cos(a) * r, Math.sin(a) * r, y)); uv.push(k / N, 1); fo.push(foam); if (k) idx.push(0, k, k + 1); }
+    return new THREE.Mesh(geo(pos, uv, fo, idx), discMat);
+  }
+  function build(world) {
+    near.length = 0;
+    for (const f of S.FALLS) {
+      const g = new THREE.Group(); g.position.set(f.x, 0, f.z);
+      const P = (u, v, y) => [f.dx * u - f.dz * v, y, f.dz * u + f.dx * v], ws = WATER_Y + f.h - 0.28, lip = F.lip - 0.3, drop = ws - WATER_Y;
+      const pos = [], uv = [], fo = [], idx = [], COLS = 4; let row = 0, len = 0, pu = 0, py = 0;
+      const ring = (u, y, half, bulge, foam) => {            // uma fileira da fita d'água, atravessada ao eixo
+        if (row) len += Math.hypot(u - pu, y - py) / (y < ws - 0.01 ? 7 : 4); pu = u; py = y;
+        for (let k = 0; k <= COLS; k++) { const t = k / COLS; pos.push(...P(u - bulge * Math.sin(t * Math.PI), (t - 0.5) * 2 * half, y)); uv.push(t, len); fo.push(foam); }
+        if (row) for (let k = 0; k < COLS; k++) { const a = (row - 1) * (COLS + 1) + k, b = a + COLS + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+        row++;
+      };
+      for (let k = 0; k <= 6; k++) ring(F.lip + F.run - (F.lip + F.run - lip) * k / 6, ws, F.half + 0.9, 0, 0);                                       // o riacho, da nascente à borda
+      for (let k = 1; k <= 12; k++) { const s = k / 12; ring(lip - 3.2 * s, ws - drop * s * s, F.half + 0.9 + 0.7 * s, 0.5 * s, 0.1 + 0.3 * s); }   // a queda: sai reta e despenca
+      const flow = new THREE.Mesh(geo(pos, uv, fo, idx), flowMat), pond = disc(P, F.lip + F.run, ws, F.spring + 1.6, 0), foam = disc(P, lip - 3.4, WATER_Y + 0.07, 6.5, 1);
+      const mp = [], ms = [];
+      for (let k = 0; k < 18; k++) { const a = Math.random() * 6.2832, r = Math.random() * 2.8, top = k >= 14; mp.push(...P((top ? lip - 0.5 : lip - 3.4) + Math.cos(a) * r * (top ? 0.4 : 1), Math.sin(a) * r * (top ? 0.5 : 1), top ? ws - 1 - Math.random() * drop * 0.5 : WATER_Y + 0.4)); ms.push(Math.random(), 0.16 + Math.random() * 0.14, Math.random() * 6.2832); }
+      const mg = new THREE.BufferGeometry(); mg.setAttribute('position', new THREE.Float32BufferAttribute(mp, 3)); mg.setAttribute('aSeed', new THREE.Float32BufferAttribute(ms, 3));
+      const mist = new THREE.Points(mg, mistMat);
+      for (const m of [flow, pond, foam, mist]) { m.frustumCulled = false; m.renderOrder = 2; g.add(m); }
+      g.visible = false; world.add(g); props.push(g);
+      near.push({ g, x: f.x + f.dx * (lip - 3.4), z: f.z + f.dz * (lip - 3.4), t: 0 });
+    }
+  }
+  function tick(dt, light) {
+    uL.value = light; uScale.value = renderer.domElement.height / (2 * Math.tan(camera.fov * Math.PI / 360));
+    for (const n of near) {
+      if (!n.g.visible || Math.hypot(n.x - state.x, n.z - state.z) > 75 || (n.t -= dt) > 0) continue;
+      n.t = 0.35 + Math.random() * 0.3;                      // de perto, a queda mexe a água do poço de verdade: anéis e respingos
+      ripple(n.x + rnd(-1.2, 1.2), n.z + rnd(-1.2, 1.2), 0.75, false); spray(n.x + rnd(-1, 1), WATER_Y + 0.1, n.z + rnd(-1, 1), 7, 2.4, 3.6, 0.17, 1.5);
+    }
+  }
+  return { build, tick };
+})();
 function waterMaterial(A) {
   const m = new THREE.MeshStandardMaterial(A.lava
     ? { color: A.water, emissive: 0xff3a00, emissiveIntensity: 0.9, roughness: 0.6, side: THREE.DoubleSide }
@@ -2147,7 +2549,7 @@ function buildWorld(a) {
   const biomes = S.ARENAS.slice(0, S.BATTLE);          // no Mundo Aberto, cada ponto usa o visual do seu bioma
   const biomeOf = (x, z) => A.open ? S.biomeAt(x, z) : a;
   seed = 1337 + a * 977;
-  world = new THREE.Group(); world.matrixAutoUpdate = false; scene.add(world); obstacles = []; clouds = []; props = [];
+  world = new THREE.Group(); world.matrixAutoUpdate = false; scene.add(world); obstacles = []; canopies = []; clouds = []; props = []; SEAFX.clear();
   for (const o of holes) scene.remove(o.g); holes.length = 0;
   scene.background = new THREE.Color(A.sky); scene.fog = new THREE.Fog(A.sky, A.fog[0], A.fog[1]);
   hemi.color.set(A.light[0]); hemi.groundColor.set(A.light[1]); sun.color.set(A.sun); sun.intensity = A.sunI;
@@ -2159,7 +2561,7 @@ function buildWorld(a) {
     const pos = geo.attributes.position, colors = new Float32Array(pos.count * 3);
     const col = hex => new THREE.Color(hex), src = A.open ? biomes : [A];
     const G1 = src.map(B => col(B.ground[0])), G2 = src.map(B => col(B.ground[1])), SH = src.map(B => col(B.shore)), RK = src.map(B => col(B.rock));
-    const c = new THREE.Color(), sh = new THREE.Color(), rk = new THREE.Color(), one = [1];
+    const c = new THREE.Color(), sh = new THREE.Color(), rk = new THREE.Color(), one = [1], litterC = new THREE.Color(0x4d5a2c), SEABEDC = { sand: new THREE.Color(0xd8c690), reef: new THREE.Color(0xe6cfae), kelp: new THREE.Color(0x4a6a3a), rock: new THREE.Color(0x6a6f72), abyss: new THREE.Color(0x1c2740) };
     const rockLo = A.open ? 9 : 5, rockHi = A.open ? 17 : 10, snow = new THREE.Color(0xf4f8fb), snowLo = A.open ? 27 : 19;
     for (let i = 0; i < pos.count; i++) {
       const x = pos.getX(i) + ox, z = pos.getZ(i) + oz, hh = height(x, z), sheet = A.open ? S.lastSheet() : null, r = noise(x, z), w = A.open ? S.biomeW(x, z) : one;
@@ -2170,10 +2572,16 @@ function buildWorld(a) {
         sh.r += k * SH[b].r; sh.g += k * SH[b].g; sh.b += k * SH[b].b;
         rk.r += k * RK[b].r; rk.g += k * RK[b].g; rk.b += k * RK[b].b;
       }
+      if (A.open && hh > WATER_Y + 0.4) {                 // chão da mata: mais escuro e puxado para a folha seca (nas qualidades sem sombra é isso que escurece a floresta)
+        let fk = 0; for (let b = 0; b < w.length; b++) if (S.FOREST.kinds[b]) fk += w[b];
+        const fo = fk > 0.05 ? S.forestAt(x, z) * fk : 0;
+        if (fo > 0.02) { c.lerp(litterC, 0.22 * fo); c.multiplyScalar(1 - (Q.shadow ? 0.12 : 0.36) * fo); }
+      }
       pos.setY(i, hh);
       const vil = A.open && S.villageMask(x, z) >= 1, vsunk = vil && Math.hypot(x - S.VILLAGE.x, z - S.VILLAGE.z) < S.VILLAGE.R - 3;
       if (vsunk) pos.setY(i, S.VILLAGE.bottom);      // sob o pátio da vila o terreno desenhado desce até o fundo dos espelhos d'água: o que se vê ali é o piso, o prédio e as pontes (makeVillage)
       c.lerp(sh, 1 - smooth(WATER_Y + 0.1, WATER_Y + 0.7, hh));
+      if (A.open && hh < WATER_Y - 2 && S.inSea(x, z)) c.lerp(SEABEDC[S.seabedAt(x, z)], 0.6 * smooth(WATER_Y - 2, WATER_Y - 7, hh));      // cada paisagem do fundo do mar tem o seu chão
       c.multiplyScalar(1 - 0.28 * smooth(WATER_Y - 1.5, WATER_Y - 14, hh));     // o fundo escurece um pouco com a profundidade (sem esconder os detalhes)
       c.lerp(rk, smooth(rockLo, rockHi, hh));
       c.lerp(snow, smooth(snowLo, snowLo + 7, hh) * (1 - smooth(0.3, 0.6, w[4] || 0)));      // picos nevados (menos na Cratera de Magma: o vulcão é rocha escura)
@@ -2244,8 +2652,11 @@ function buildWorld(a) {
     spire(g, i, M) { const s = mesh(new THREE.ConeGeometry(0.9, 4.2, 5), M.rock, 0, 2.1); s.rotation.z = rr(-0.12, 0.12); g.add(s); return 0.8; },
     crystal(g) { const s = mesh(new THREE.OctahedronGeometry(0.8, 0), iceM, 0, 1.3); s.scale.y = 2.2; g.add(s); return 0.7; },
   };
+  for (const s of sets) s.pal = WOOD.palette(s.leaf, s.trunk);
+  const woodItems = [];                                 // árvores de folha da arena (as do Mundo Aberto vão por bloco)
   const still = new THREE.Group();                      // árvores e pedras da arena, fundidas no fim (mergeStatic)
   for (const f of S.flora(a)) {                         // árvores: mesmas posições que o servidor conhece
+    const it = WOOD.item(f, height(f.x, f.z), setOf(f.b).pal); if (it) { woodItems.push(it); obstacles.push(it.obs); continue; }
     const g = new THREE.Group(), r = builders[f.kind](g, f.i, setOf(f.b));
     g.traverse(o => { if (o.isMesh) o.castShadow = true; });
     g.scale.setScalar(f.sc); g.rotation.y = f.rot;
@@ -2260,7 +2671,7 @@ function buildWorld(a) {
     r.castShadow = r.receiveShadow = true;
     still.add(r); obstacles.push({ x, z, r: sc * 0.85 });
   }
-  if (still.children.length) mergeStatic(still, world);
+  { const rigid = still.children.length ? WOOD.rigidFrom(still, world) : null; if (woodItems.length || rigid) world.add(WOOD.build(woodItems, Q.tier === 'low' ? 1 : 0, rigid)); }
   const cloudRoot = new THREE.Group(); world.add(cloudRoot);   // no Mundo Aberto as nuvens acompanham o jogador
   if (A.cloud !== null) {
     // Nuvens: cúmulos de bolhas arredondadas e macias (base achatada, topo cheio), de tamanhos variados, em camadas de altura.
@@ -2295,7 +2706,9 @@ function buildWorld(a) {
       const ground = new THREE.Mesh(geo, groundMat); ground.position.set(ox, 0, oz); ground.receiveShadow = true; g.add(ground);
       const cave = buildCave(ox, oz, CH); if (cave) g.add(cave);
       const still = new THREE.Group();                     // árvores e pedras do bloco, fundidas no fim (mergeStatic)
+      const items = [];
       for (const f of S.floraChunk(cx, cz)) {              // árvores: mesmas posições que o servidor conhece
+        const it = WOOD.item(f, height(f.x, f.z), setOf(f.b).pal); if (it) { items.push(it); obs.push(it.obs); continue; }
         const t = new THREE.Group(), r = builders[f.kind](t, f.i, setOf(f.b));
         t.traverse(o => { if (o.isMesh) o.castShadow = true; });
         t.scale.setScalar(f.sc); t.rotation.y = f.rot; t.position.set(f.x, height(f.x, f.z) - 0.05, f.z);
@@ -2310,14 +2723,20 @@ function buildWorld(a) {
         rock.scale.y = 0.7; rock.rotation.set(rx, ry, 0); rock.castShadow = rock.receiveShadow = true;
         still.add(rock); obs.push({ x, z, r: sc * 0.85 });
       }
-      if (still.children.length) mergeStatic(still, g);
-      world.add(g); freeze(g); chunks.set(cx + ',' + cz, { g, obs, cx, cz });
+      const rigid = still.children.length ? WOOD.rigidFrom(still, g) : null;
+      let wood = null;
+      if (items.length || rigid) { const far = WOOD.build(items, 2, rigid); g.add(far); wood = { items, rigid, lods: items.length ? [null, null, far] : [far, far, far], cur: 2 }; }
+      let sea = null, life = null;                       // vida do fundo d'água: plantas, corais e tocas numa malha; cardumes e bolhas ficam com o SEAFX
+      const sl = S.seaChunk(cx, cz);
+      if (sl.length) { const si = sl.filter(f => f.kind !== 'school' && f.kind !== 'vent').map(WOOD.seaItem); life = sl.filter(f => f.kind === 'school' || f.kind === 'vent');
+        if (si.length) { const far = WOOD.build(si, 2, null, WOOD.seaMat); g.add(far); sea = { items: si, rigid: null, mat: WOOD.seaMat, lods: [null, null, far], cur: 2 }; } }
+      world.add(g); freeze(g); chunks.set(cx + ',' + cz, { g, obs, cx, cz, wood, sea, life });
     };
     const drop = (key, c) => {
       c.g.traverse(o => { if (o.isInstancedMesh) o.dispose(); else if (o.geometry) o.geometry.dispose(); });
       world.remove(c.g); chunks.delete(key);
     };
-    const refreshObstacles = () => { obstacles = []; for (const c of chunks.values()) for (const o of c.obs) obstacles.push(o); };
+    const refreshObstacles = () => { obstacles = []; for (const c of chunks.values()) for (const o of c.obs) obstacles.push(o); canopies = obstacles.filter(o => o.cr); SEAFX.refill(chunks); };
     chunkSys = { count: () => chunks.size, reach: () => R * CH - 24, update() {
       const want = state.y - WATER_Y > 24 ? Q.RHigh : state.y - WATER_Y < 18 ? Q.R : Math.min(Math.max(R, Q.R), Q.RHigh);   // o raio segue o perfil de qualidade
       if (want !== R) { R = want; lastKey = ''; }
@@ -2336,9 +2755,12 @@ function buildWorld(a) {
       // um bloco custa dezenas de milissegundos em máquina lenta: o segundo do mesmo quadro só entra se o primeiro foi rápido
       for (let n = 0, t0 = performance.now(); n < Q.chunkRate && queue.length && (!n || performance.now() - t0 < 8); n++) { const [, cx, cz] = queue.shift(); if (!chunks.has(cx + ',' + cz)) { make(cx, cz); changed = true; } }
       if (changed) refreshObstacles();
+      const budget = [1];
+      for (const c of chunks.values()) if (c.wood || c.sea) { const d = Math.hypot(Math.max(c.cx * CH - state.x, 0, state.x - (c.cx + 1) * CH), Math.max(c.cz * CH - state.z, 0, state.z - (c.cz + 1) * CH)); if (c.wood) WOOD.pick(c, c.wood, d, budget); if (c.sea) WOOD.pick(c, c.sea, d, budget); }      // nível de detalhe das árvores de cada bloco
       water.position.x = state.x; water.position.z = state.z;
     } };
   }
+  if (S.ARENAS[a].open) FALLFX.build(world);
   buildMini(a);
 }
 // No mapa grande, só o que está perto do jogador é desenhado (a névoa esconde a troca).
@@ -2862,6 +3284,7 @@ function waterHit(x, z, power) {
   spray(x, WATER_Y + 0.05, z, 5 + power * 13, 1.2 + power * 1.6, 3.2 + power * 2.6, 0.13 + power * 0.05, 0.25 + power * 0.3);
 }
 function splash(el, x, y, z, n, speed, size = 1) {
+  if (n >= 6) WOOD.hit(x, z, Math.min(1.6, n / 16 * size));      // o impacto também sacode as árvores em volta
   for (let i = 0; i < n; i++) {
     const a = rnd(0, 6.283), u = rnd(-0.3, 1), s = rnd(0.4, 1) * speed;
     part(el, x, y, z, Math.cos(a) * s, u * s + 1.5, Math.sin(a) * s, rnd(0.35, 0.7), size);
@@ -3952,6 +4375,7 @@ const handlers = {
     const dot = m.src === 'burn' || m.src === 'poison';     // dano contínuo: o número sai na cor do status e não conta como golpe
     const env = dot || m.src === 'lava' || m.src === 'air'; // as mensagens do ambiente e do dano contínuo não trazem a máscara: quem a tem fica com ela
     if (m.dmg > 0 && m.hp > 0 && !env && ents.has(m.src)) monFight(e);      // golpe de outra criatura (lava e falta de ar não contam)
+    if (m.dmg > 0 && !env && !e.far) WOOD.hit(e.x, e.z, Math.min(1.6, 0.5 + m.dmg / Math.max(40, e.maxHp || 80)));      // o golpe sacode as árvores em volta de quem apanhou
     if (m.dmg > 0 && !env && e.top && !e.far) waterHit(e.x, e.z, Math.min(1.6, 0.6 + m.dmg / Math.max(40, e.maxHp || 80)));      // o golpe pegou quem está na água: ela espirra
     if (e === me && !env && m.src !== me.id && ents.has(m.src)) autoStruck(ents.get(m.src));      // fui atacado (mesmo esquivando ou bloqueando): o ataque automático revida
     dmgText(e, m.dg ? 'esquivou' : m.blk ? (m.dmg ? '🛡 quebrou · ' + m.dmg : '🛡 bloqueado') : m.cr ? 'crítico! ' + m.dmg : m.dmg, dot ? m.src : (e === me ? 'mine ' : '') + (m.eff > 1 ? 'strong' : m.eff < 1 ? 'weak' : ''));
@@ -5579,9 +6003,14 @@ function updateMe(dt) {
     state.x = px; state.z = pz; state.vx = state.vz = 0;
     if (performance.now() - (state.paveT || 0) > 5000) { state.paveT = performance.now(); log('O pátio da vila é pavimentado: não dá para cavar por baixo dele.'); }
   }
-  if (mode !== 'dig' && mode !== 'sub' && !(state.y > (state.gy ?? 0) + 7.5)) for (const o of obstacles) {      // sob a terra ou acima das copas não há tronco no caminho
+  const upG = state.y - (state.gy ?? 0);
+  if (mode !== 'dig' && mode !== 'sub' && !(upG > 18)) for (const o of obstacles) {      // sob a terra ou acima das copas não há tronco no caminho (as árvores da mata são mais altas: cada uma diz a sua altura)
+    if (upG > (o.h || 7.5)) continue;
     const dx = state.x - o.x, dz = state.z - o.z, d = Math.hypot(dx, dz), min = o.r + 0.55;
-    if (d < min && d > 1e-4) { state.x = o.x + dx / d * min; state.z = o.z + dz / d * min; }
+    if (d < min && d > 1e-4) {
+      state.x = o.x + dx / d * min; state.z = o.z + dz / d * min;
+      if (o.lr && performance.now() - (state.bumpT || 0) > 600) { const sp = Math.hypot(state.vx || 0, state.vz || 0); if (sp > 2.5) { state.bumpT = performance.now(); WOOD.hit(o.x, o.z, Math.min(0.9, 0.3 + sp * 0.06)); } }      // esbarrou correndo: a árvore treme e solta folhas
+    }
   }
   const dc = Math.hypot(state.x, state.z);
   const lim = S.ARENAS[curArena].endless ? Infinity : S.limitOf(curArena);
@@ -5736,18 +6165,36 @@ function update(dt, t) {
     for (let i = 0, d = cam.dist; i < 7 && height(camPos.x, camPos.z) + 0.5 > Math.min(camPos.y, WATER_Y - 0.35); i++) placeCam(d *= 0.65);
     camPos.y = Math.min(Math.max(camPos.y, height(camPos.x, camPos.z) + 0.5), WATER_Y - 0.35);
   }
-  else camPos.y = Math.max(camPos.y, Math.max(camG, WATER_Y) + 0.6);
+  else {
+    // Dentro da mata a câmera desce para baixo das copas: aproxima sozinha até caber sob a copa mais baixa que cobre a criatura, a câmera
+    // ou o meio do caminho. Criatura mais alta que a copa fura a copa, e para ela a câmera segue normal. Aproxima depressa e afasta devagar,
+    // para não ficar indo e voltando a cada clareira.
+    let roof = Infinity;
+    if (AR.open && me && canopies.length) {
+      const top = state.y + myH + 0.4, mx = (state.x + camPos.x) / 2, mz = (state.z + camPos.z) / 2;
+      for (const o of canopies) {
+        if (o.cb < top || o.cb >= roof) continue;
+        const r2 = o.cr * o.cr;
+        if ((o.x - state.x) ** 2 + (o.z - state.z) ** 2 < r2 || (o.x - camPos.x) ** 2 + (o.z - camPos.z) ** 2 < r2 || (o.x - mx) ** 2 + (o.z - mz) ** 2 < r2) roof = o.cb;
+      }
+    }
+    const want = roof < Infinity ? Math.min(cam.dist, Math.max(Math.min(cam.dist, Math.max(3, myH * 1.8)), (roof - 1.6 - state.y) / Math.max(0.05, Math.sin(cam.pitch)))) : cam.dist;
+    cam.eff = cam.eff === undefined ? want : cam.eff + (want - cam.eff) * (1 - Math.exp(-dt * (want < cam.eff ? 7 : 1.2)));
+    if (cam.eff < cam.dist - 0.02) placeCam(cam.eff);
+    if (roof < Infinity) camPos.y = Math.min(camPos.y, roof - 0.5);
+    camPos.y = Math.max(camPos.y, Math.max(cam.eff < cam.dist - 0.02 ? height(camPos.x, camPos.z) : camG, WATER_Y) + 0.6);
+  }
   camera.position.lerp(camPos, 1 - Math.exp(-dt * 14));
   look.set(state.x, state.y + 1.1, state.z);
   camera.lookAt(look);
   // debaixo d'água a vista fica curta e da cor da água; voando alto, o horizonte se abre; no subterrâneo é escuro
   const cg = height(camera.position.x, camera.position.z);
   const camUnder = !AR.lava && camera.position.y < WATER_Y && cg < WATER_Y, alt = Math.max(0, camera.position.y - Math.max(cg, WATER_Y) - 10);
-  const dayL = updateDay(AR, !view && !camUnder, dt); updateGlows(t, DAYC.nightK, !view && !camUnder);
+  const dayL = updateDay(AR, !view && !camUnder, dt); updateGlows(t, DAYC.nightK, !view && !camUnder); WOOD.tick(t, dt, dayL); if (AR.open) { FALLFX.tick(dt, dayL); SEAFX.tick(dayL); }
   DAYC.fluo.value = 1.5 * Math.max(DAYC.nightK, view ? 0.7 : 0);      // fluorescência das criaturas: de noite e no escuro do subterrâneo
   if (view) { scene.fog.color.set(view === 'tunnel' ? 0x120c08 : S.CAVE_BIOMES[view].fog); scene.fog.near = view === 'tunnel' ? 0.5 : 5; scene.fog.far = view === 'tunnel' ? 20 : 90; }
   else if (camUnder) { scene.fog.color.set(AR.water).multiplyScalar(0.72 * (0.3 + 0.7 * dayL)); scene.fog.near = 12; scene.fog.far = perf.far + 20; }      // debaixo d'água enxerga-se até onde as criaturas aparecem: dá para caçar e ver adversários de longe
-  else { scene.fog.color.copy(DAYC.hor); scene.fog.near = AR.fog[0] + alt * 1.5; scene.fog.far = Math.min(AR.fog[1] + alt * 3.2, chunkSys ? chunkSys.reach() : 400); }
+  else { scene.fog.color.copy(DAYC.hor); scene.fog.far = Math.min(AR.fog[1] + alt * 3.2, chunkSys ? chunkSys.reach() : 400); scene.fog.near = Math.min(AR.fog[0] + alt * 1.5, scene.fog.far * 0.6); }      // o começo nunca passa do fim: lá no alto o fim esbarra no alcance do terreno, e névoa invertida apaga tudo o que está perto
   scene.background.copy(scene.fog.color);
   hemi.userData.base ??= hemi.intensity;
   sun.intensity = AR.sunI * (view ? 0.3 : 1) * DAYC.k; sun.color.copy(DAYC.col); hemi.intensity = hemi.userData.base * (view ? 0.75 : 1) * DAYC.hemiK;
@@ -5786,6 +6233,7 @@ if (new URLSearchParams(location.search).has('debug')) window.feralisDebug = {
   fxAll: () => { let n = 0; for (const t of Object.keys(EL)) for (const w of ['melee', 'proj', 'big', 'area']) { window.feralisDebug.fxType(t, w); n++; } return n; },
   fx: (m, d = 9) => handlers.atk({ src: me.id, m, tid: null, dl: 700, tx: state.x + Math.sin(state.facing) * d, tz: state.z + Math.cos(state.facing) * d }),
   promo: () => ({ hero: promo.heroId, loaded: !!promo.hero, on: promo.on, car: car.on && { ui: car.ui, done: car.done, sel: car.ids[carSel()], loaded: car.slots.filter(Boolean).length } }),
+  wood: p => { if (p) WOOD.hit(state.x + 3, state.z + 3, p); return { ...WOOD.info(), ...SEAFX.info() }; },
   perf: () => ({ ...perf, device, quality: { ...Q }, pending: creatures.pending(), loaded: creatures.loaded().length, pixelRatio: renderer.getPixelRatio(), shadows: sun.castShadow }),
   perfSim: frames => { for (let i = 0; i < frames; i++) perfTick(0.06); return perf.level; },
   goto: (x, z) => { state.x = x; state.z = z; state.y = groundY(x, z); state.vx = state.vz = state.vy = 0; },

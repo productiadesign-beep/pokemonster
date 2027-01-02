@@ -243,6 +243,45 @@
     arc(inner, V.pinE, 0, TAU); inner.pop(); inner.island = true;
     return [outer, inner];
   }
+  // Cachoeiras do Mundo Aberto. Cada uma fica numa encosta de serra colada a um rio: [x, z do poço, direção (dx, dz) do paredão, altura da queda].
+  // O terreno é moldado em volta: um poço fundo no rio (o lago da base), um paredão a pique e, lá em cima, o leito de um riacho que vem da
+  // nascente (uma bacia rasa) até a borda. A água de cima (nascente, riacho e queda) é desenhada pelo cliente; a do poço é a do próprio rio.
+  //   pool: raio do poço · deep: fundura · lip: do centro do poço à borda da queda · run: comprimento do riacho · half: meia largura do leito · spring: raio da nascente
+  const FALL = { pool: 11, deep: 3.4, lip: 14, run: 26, half: 2.6, spring: 5.5 };
+  const FALLS = [[140, 140, 0.71, 0.71, 26], [-190, 140, 0, 1, 22], [950, 110, 1, 0, 22], [40, -840, 0.92, -0.38, 20], [610, 610, 0.92, 0.38, 26], [1070, -250, -0.71, -0.71, 30],
+                 [-30, 1270, 0, -1, 28], [450, -1180, -0.71, -0.71, 28], [-1480, 430, -0.92, -0.38, 30], [-1110, 1320, 0, 1, 26], [-1380, 840, -0.92, -0.38, 20]]
+    .map(f => { const l = Math.hypot(f[2], f[3]); return { x: f[0], z: f[1], dx: f[2] / l, dz: f[3] / l, h: f[4] }; });
+  // Coordenadas de um ponto em relação a uma cachoeira: u ao longo do eixo (do poço para a nascente), v para o lado.
+  const fallUV = (f, x, z) => { const ax = x - f.x, az = z - f.z; return [ax * f.dx + az * f.dz, az * f.dx - ax * f.dz]; };
+  // O ponto está no corredor de uma cachoeira (poço, paredão, riacho ou nascente)? Ali não nasce árvore.
+  function fallZone(x, z, pad = 0) {
+    for (const f of FALLS) { if (Math.abs(x - f.x) > 70 || Math.abs(z - f.z) > 70) continue; const [u, v] = fallUV(f, x, z); if (u > -FALL.pool - 3 - pad && u < FALL.lip + FALL.run + FALL.spring + 2 + pad && Math.abs(v) < (u < FALL.lip ? FALL.pool + 3 : FALL.spring + 2) + pad) return f; }
+    return null;
+  }
+  function fallShape(h, x, z, wy) {
+    for (const f of FALLS) {
+      if (Math.abs(x - f.x) > 70 || Math.abs(z - f.z) > 70) continue;
+      const [u, v] = fallUV(f, x, z), av = Math.abs(v), d = Math.hypot(u, v), top = wy + f.h;
+      const pl = Math.max(smooth(FALL.pool + 3, FALL.pool * 0.45, d), smooth(FALL.pool + 1.5, FALL.pool * 0.6, Math.hypot(u - 4, v))); if (pl > 0) h = Math.min(h, lerp(h, wy - FALL.deep, pl));      // o poço encosta no pé do paredão: a queda cai dentro d'água                       // o poço
+      const wall = smooth(FALL.lip - 2.5, FALL.lip, u) * smooth(15, 9, av) * smooth(FALL.lip + FALL.run + 10, FALL.lip + FALL.run, u);      // o paredão e o patamar de cima
+      if (wall > 0 && h < top) h = lerp(h, top, wall);
+      if (u > FALL.lip - 1 && u < FALL.lip + FALL.run + FALL.spring + 2) {
+        const ch = u < FALL.lip + FALL.run ? smooth(FALL.half + 4.5, FALL.half, av) : 0; if (ch > 0) h = Math.min(h, lerp(h, top - 0.6, ch));   // o leito do riacho (corta a serra, se ela subir mais)
+        const sp = smooth(FALL.spring + 4.5, FALL.spring * 0.6, Math.hypot(u - FALL.lip - FALL.run, v)); if (sp > 0) h = Math.min(h, lerp(h, top - 1.4, sp));   // a nascente
+      }
+    }
+    return h;
+  }
+  // Fundo do mar: paisagens diferentes conforme o lugar. Platôs de recife sobem do fundo, uma fossa escura serpenteia entre eles, e o resto
+  // se divide em floresta de algas, campo de pedras (com tocas) e planície de areia com capim. seabedAt devolve a zona de um ponto do mar.
+  const SEABED = { zones: ['sand', 'kelp', 'rock', 'reef', 'abyss'] };
+  const seaReef = (x, z) => smooth(0.52, 0.72, fbm(x / 64 + 11.3, z / 64 - 7.9)), seaTrench = (x, z) => smooth(0.05, 0.012, Math.abs(fbm(x / 150 - 21.7, z / 150 + 3.3) - 0.5));
+  function seabedAt(x, z) {
+    const tr = seaTrench(x, z); if (tr > 0.45) return 'abyss';
+    if (seaReef(x, z) > 0.3) return 'reef';
+    const k = fbm(x / 90 - 3.7, z / 90 + 61.2);
+    return k > 0.56 ? 'kelp' : k < 0.44 ? 'rock' : 'sand';
+  }
   function heightA(a, x, z) {
     const A = ARENAS[a], L = limitOf(a);
     lastSheet = null;
@@ -255,8 +294,8 @@
         h += w[i] * (B.amp * (0.9 * Math.sin(x * B.f1 + B.ph) * Math.cos(z * B.f2) + 0.4 * Math.sin(x * 0.23 + z * 0.19 + B.ph * 2)) + BIOME_OFF[i]);
       }
       const fx = fold(x), fz = fold(z), sk = shoreK(x, z), wy = A.waterY;
-      let lake = 0, dig = 0, li = -1;
-      for (let i = 0; i < LAKES.length; i++) { const k = LAKES[i], d = Math.hypot(fx - k[0], fz - k[1]) * sk, f = smooth(k[2] * 1.7, k[2], d); dig += basin(d, k[2], k[3]); if (f > lake) { lake = f; li = i; } }
+      let lake = 0, dig = 0, li = -1, sdig = 0;
+      for (let i = 0; i < LAKES.length; i++) { const k = LAKES[i], d = Math.hypot(fx - k[0], fz - k[1]) * sk, f = smooth(k[2] * 1.7, k[2], d), bs = basin(d, k[2], k[3]); dig += bs; if (i === LAKES.length - 1) sdig = bs; if (f > lake) { lake = f; li = i; } }
       const m = reliefM(x, z), far = smooth(22, 70, sd), dry = (1 - lake) * far;      // o acampamento e as margens dos lagos ficam em terreno baixo
       // rio principal e braços: cada um segue uma curva de nível de um mapa de ruído, por isso é contínuo, serpenteia e cruza todos os biomas
       const rm = Math.abs(fbm(x / 430 + RIVER.ox, z / 430 + RIVER.oz) - 0.5), rb = Math.abs(fbm(x / 240 - 63.1, z / 240 + 12.9) - 0.5);
@@ -273,6 +312,8 @@
       if (cb > 0) h = Math.min(h, lerp(h, wy - 2.8, cb));
       if (cm > 0) h = Math.min(h, lerp(h, wy - 5.5, cm));
       h -= dig;
+      if (sdig > 9) h += smooth(9, 20, sdig) * (15 * seaReef(x, z) + 2.2 * vnoise(x / 11, z / 11) - 1.1 - 11 * seaTrench(x, z));      // relevo do fundo do mar: só onde já é fundo (praia e rampa não mudam)
+      h = fallShape(h, x, z, wy);
       // vulcão: um cone no coração de cada Cratera de Magma, com um lago de lava na cratera e línguas de lava descendo as encostas
       const vd = Math.hypot(fx - BIOME_C[4][0], fz - BIOME_C[4][1]);
       let vlava = false;
@@ -395,6 +436,17 @@
     }
     return floraCache[a] = out;
   }
+  // Florestas do Mundo Aberto. A mata fechada cobre manchas grandes e contínuas do mapa (um mapa de baixa frequência, como o do relevo),
+  // só nos biomas que têm árvore de verdade; fora delas continua o campo de árvores esparsas. Cada floresta tem a sua altura (FOREST.tall):
+  // há matas baixas e matas de árvores enormes. forestAt devolve 0 fora da mata e sobe até 1 para dentro dela (a orla é rala).
+  //   cell: lado da célula onde nasce no máximo uma árvore · gap: fração de células vazias mesmo no miolo (clareiras, por onde o sol entra)
+  //   trunk: altura do tronco até a copa · crown: raio da copa · thick: espessura da copa (todos × a altura da floresta × o porte da árvore)
+  const FOREST = { scale: 300, off: [39.93, -79.83], edge: [0.47, 0.52], cell: 6.86, gap: 0.24, tall: [0.8, 1.55], trunk: 4.6, crown: 4.3, thick: 3.4, r: 0.42,
+                   kinds: [ 'wood', null, 'wood', 'fir', null ] };      // por bioma: folhosa, conífera ou nada (deserto e vulcão não têm mata)
+  const forestAt = (x, z) => smooth(FOREST.edge[0], FOREST.edge[1], fbm(x / FOREST.scale + FOREST.off[0], z / FOREST.scale + FOREST.off[1]));
+  const forestTall = (x, z) => FOREST.tall[0] + (FOREST.tall[1] - FOREST.tall[0]) * smooth(0.3, 0.7, fbm(x / 420 + 77.7, z / 420 - 33.1));
+  // Medidas de uma árvore da mata (item de floraChunk com big): tronco, copa e o raio que barra a passagem. Cliente e servidor usam as mesmas.
+  const forestTree = t => { const k = t.sc, fir = t.kind === 'fir'; return { trunk: FOREST.trunk * k * (fir ? 0.8 : 1), crown: FOREST.crown * Math.pow(k, 0.75) * (fir ? 0.7 : 1), thick: FOREST.thick * k * (fir ? 2.1 : 1), r: FOREST.r * k }; };
   // Mundo Aberto: vegetação de um bloco do terreno, sempre igual para o mesmo bloco (cliente e servidor concordam).
   const CHUNK = 48, chunkCache = new Map();
   function floraChunk(cx, cz) {
@@ -408,12 +460,69 @@
     for (let i = 0; i < 8; i++) {
       const x = (cx + r()) * CHUNK, z = (cz + r()) * CHUNK, pick = r(), sc = 0.8 + r() * 0.8, rot = r() * 6.28;
       const hh = heightA(OPEN, x, z);
-      if (hh < A.waterY + 0.6 || hh > 22 || Math.hypot(x - SPAWN.x, z - SPAWN.z) < 7 || villageMask(x, z) > 0.35 || canalDist(x, z) < CANAL.hw + CANAL.path + 1.5) continue;      // nada cresce no pátio da vila nem nos canais · acima da linha das árvores a serra é só pedra e neve
+      if (hh < A.waterY + 0.6 || hh > 22 || Math.hypot(x - SPAWN.x, z - SPAWN.z) < 7 || villageMask(x, z) > 0.35 || canalDist(x, z) < CANAL.hw + CANAL.path + 1.5 || fallZone(x, z)) continue;      // nada cresce no pátio da vila nem nos canais · acima da linha das árvores a serra é só pedra e neve
       const b = biomeAt(x, z), fl = ARENAS[b].flora, tot = fl[0][1] + fl[1][1];
       out.push({ kind: pick * tot < fl[0][1] ? fl[0][0] : fl[1][0], x, z, sc, rot, i, b });
     }
+    // Mata fechada: uma grade de células com a árvore fora do centro e algumas células vazias, para o espaçamento variar (dá para
+    // caminhar entre os troncos) e as copas, maiores que a célula, se tocarem quase sempre. O sorteio é próprio de cada célula.
+    const N = Math.round(CHUNK / FOREST.cell), sparse = out.length;
+    for (let gx = 0; gx < N; gx++) for (let gz = 0; gz < N; gz++) {
+      let q = (((cx * N + gx) * 83492791) ^ ((cz * N + gz) * 50331653) ^ 0x51ed270b) >>> 0; q = q % 2147483646 + 1;
+      const h = () => { q = (q * 16807) % 2147483647; return (q - 1) / 2147483646; };
+      const x = cx * CHUNK + (gx + 0.2 + 0.6 * h()) * FOREST.cell, z = cz * CHUNK + (gz + 0.2 + 0.6 * h()) * FOREST.cell, keep = h(), size = h(), rot = h() * 6.28;
+      const f = forestAt(x, z);
+      if (f <= 0 || keep > f * (1 - FOREST.gap)) continue;
+      const b = biomeAt(x, z), kind = FOREST.kinds[b];
+      if (!kind) continue;
+      const hh = heightA(OPEN, x, z);
+      if (hh < A.waterY + 0.6 || hh > 20 || Math.hypot(x - SPAWN.x, z - SPAWN.z) < 14 || villageMask(x, z) > 0.05 || canalDist(x, z) < CANAL.hw + CANAL.path + 4 || fallZone(x, z, 3)) continue;
+      let clash = false; for (let k = 0; k < sparse; k++) if (Math.hypot(out[k].x - x, out[k].z - z) < 2.2) { clash = true; break; }
+      if (clash) continue;
+      out.push({ kind, big: 1, x, z, sc: forestTall(x, z) * (0.8 + 0.4 * size), rot, i: out.length, b });
+    }
     if (chunkCache.size > 4000) chunkCache.clear();
     chunkCache.set(key, out);
+    return out;
+  }
+  // Vida do fundo d'água de um bloco do terreno (só enfeite e morada: nada barra a passagem). No mar, cada zona (seabedAt) tem a sua
+  // paisagem: recife colorido de corais, floresta de algas altas, campo de pedras com tocas, planície de areia com capim e a fossa, rala
+  // e escura. Lagos e rios fundos ganham capim e algumas algas. Também saem daqui os cardumes ('school') e as fontes de bolhas ('vent').
+  //   { kind, x, z, y (chão), sc, rot, i, zone, deep (água acima do chão) }
+  const SEA_LIFE = {
+    reef:  [['coral', 24], ['fan', 14], ['brain', 12], ['tube', 12], ['anemone', 14], ['grass', 8], ['boulder', 4]],
+    kelp:  [['kelp', 46], ['grass', 22], ['boulder', 5], ['anemone', 4]],
+    rock:  [['boulder', 30], ['tube', 9], ['anemone', 9], ['grass', 10], ['coral', 5]],
+    sand:  [['grass', 34], ['brain', 4], ['tube', 4], ['boulder', 3]],
+    abyss: [['tube', 10], ['anemone', 8], ['boulder', 10]],
+    lake:  [['grass', 30], ['kelp', 9], ['boulder', 5]],
+  };
+  const seaCache = new Map();
+  function seaChunk(cx, cz) {
+    const key = cx + ',' + cz; let out = seaCache.get(key); if (out) return out;
+    out = [];
+    const A = ARENAS[OPEN], wy = A.waterY, N = 10, cell = CHUNK / N, x0 = cx * CHUNK, z0 = cz * CHUNK;
+    // bloco sem água funda por perto não tem o que procurar (a maioria): cinco sondagens bastam
+    let wet = false; for (const [ax, az] of [[0.5, 0.5], [0.1, 0.1], [0.9, 0.1], [0.1, 0.9], [0.9, 0.9], [0.5, 0.1], [0.5, 0.9], [0.1, 0.5], [0.9, 0.5]]) if (heightA(OPEN, x0 + ax * CHUNK, z0 + az * CHUNK) < wy - 2.5) { wet = true; break; }
+    if (wet) {
+      let den = false;
+      for (let gx = 0; gx < N; gx++) for (let gz = 0; gz < N; gz++) {
+        let q = (((cx * N + gx) * 40503) ^ ((cz * N + gz) * 2654435761) ^ 0x7f4a7c15) >>> 0; q = q % 2147483646 + 1;
+        const r = () => { q = (q * 16807) % 2147483647; return (q - 1) / 2147483646; };
+        const x = x0 + (gx + 0.1 + 0.8 * r()) * cell, z = z0 + (gz + 0.1 + 0.8 * r()) * cell, pick = r(), sc = 0.7 + 0.8 * r(), rot = r() * 6.28, extra = r();
+        const y = heightA(OPEN, x, z), deep = wy - y;
+        if (deep < 3 || lastSheet || villageMask(x, z) > 0) continue;
+        const sea = inSea(x, z), zone = sea ? seabedAt(x, z) : 'lake', list = SEA_LIFE[zone];
+        let acc = 0, kind = null; for (const [k, w] of list) { acc += w; if (pick * 100 < acc) { kind = k; break; } }
+        const it = { x, z, y, sc, rot, i: out.length, zone, deep };
+        if (zone === 'rock' && !den && deep > 7 && extra > 0.94) { den = true; out.push({ ...it, kind: 'den', sc: 0.9 + 0.5 * r() }); continue; }   // toca: no máximo uma por bloco
+        if (kind) out.push({ ...it, kind });
+        if (sea && deep > 6 && extra < (zone === 'reef' ? 0.09 : zone === 'abyss' ? 0.012 : 0.035)) out.push({ ...it, kind: 'school', i: out.length, n: 6 + Math.floor(r() * 12), r: 2.5 + r() * 5, up: 1.2 + r() * Math.min(9, deep - 3) });
+        else if (deep > 5 && extra > 0.5 && extra < (zone === 'abyss' ? 0.56 : 0.515)) out.push({ ...it, kind: 'vent', i: out.length });
+      }
+    }
+    if (seaCache.size > 4000) seaCache.clear();
+    seaCache.set(key, out);
     return out;
   }
   // Comida: a energia só volta comendo frutinhas (nas árvores) e cogumelos (no chão).
@@ -1158,7 +1267,7 @@
 
   // A vila é maciça: sob o pátio, os lagos e o Centro de Combate (e numa folga de 4 m em volta) não existe túnel nem se cava.
   const villageSolid = (x, z) => Math.hypot(x - VILLAGE.x, z - VILLAGE.z) < VILLAGE.R + 4;
-  const F = { villageSolid, poolWall, underBridge, CANAL, canalDist, canalZone, VILLAGE, villageMask, villageH, villageZone, villagePools, SEA, seaDist, inSea, DAY, dayAt, SINK, sinkOf, buoyancy, SEA_WAVE, seaPhase, seaRough, seaWaveH, TILE, BEACON, beaconOn, POTIONS, CAP_ITEM, CAP_START, CAP_DROP, crystalRoll, SHOP, CAP_PRICE, ownTotem, shopCost, POT_DROP, POT_START, BAR_SLOTS, POT_COOLDOWN, potionRoll, BUFF_MAX, BUFF_DROP, BUFF_KEYS, BUFF_SIZES, buffClick, buffRoll, isPotion, GEM_MAX_LV, LV_BONUS, refineCost, keyOf, parseKey, isItem, itemOf, itemName, itemBonus, itemVal, TOTEMS, TOTEM_RANGE, totemNear, totemTakes, ITEMS, TYPE_ITEMS, RARITIES, ITEM_MAX, LOOT, lootRoll, STATS, GEM_SLOTS, GEM_PLACES, GEM_PLACE_NAMES, GEM_SET, gemKind, gemFits, gemPlace, canUse, cleanGems, gemBonus, WORLD, LIMIT, SPAWN, MAX_LIVES, ARENAS, BATTLE, OPEN, limitOf, biomeW, biomeAt, setArena, waterY, heightA, groundYA, arenaMult, flora, floraChunk, CHUNK, FOOD, FRUIT_TREES, lerp, smooth, height, groundY,
+  const F = { villageSolid, poolWall, underBridge, CANAL, canalDist, canalZone, VILLAGE, villageMask, villageH, villageZone, villagePools, SEA, seaDist, inSea, FOREST, forestAt, forestTall, forestTree, FALL, FALLS, fallUV, fallZone, SEABED, seabedAt, seaReef, seaTrench, SEA_LIFE, seaChunk, DAY, dayAt, SINK, sinkOf, buoyancy, SEA_WAVE, seaPhase, seaRough, seaWaveH, TILE, BEACON, beaconOn, POTIONS, CAP_ITEM, CAP_START, CAP_DROP, crystalRoll, SHOP, CAP_PRICE, ownTotem, shopCost, POT_DROP, POT_START, BAR_SLOTS, POT_COOLDOWN, potionRoll, BUFF_MAX, BUFF_DROP, BUFF_KEYS, BUFF_SIZES, buffClick, buffRoll, isPotion, GEM_MAX_LV, LV_BONUS, refineCost, keyOf, parseKey, isItem, itemOf, itemName, itemBonus, itemVal, TOTEMS, TOTEM_RANGE, totemNear, totemTakes, ITEMS, TYPE_ITEMS, RARITIES, ITEM_MAX, LOOT, lootRoll, STATS, GEM_SLOTS, GEM_PLACES, GEM_PLACE_NAMES, GEM_SET, gemKind, gemFits, gemPlace, canUse, cleanGems, gemBonus, WORLD, LIMIT, SPAWN, MAX_LIVES, ARENAS, BATTLE, OPEN, limitOf, biomeW, biomeAt, setArena, waterY, heightA, groundYA, arenaMult, flora, floraChunk, CHUNK, FOOD, FRUIT_TREES, lerp, smooth, height, groundY,
               BASIC, battleBonus, battlePerks, attackOf, defenseOf, damageOf, SPECIES, STARTERS, FIRST, LIBRARY, RECORDS, PENDING, register, HABITATS, RARITY, LAIR, lairOf, LEGENDS, ZONES, RELIEFS, reliefAt, homesOf, heightOfSize, envOf, zoneFit, typeMultSp, fbm, habitatOf, swims, flies, ceilOf, mediumAt, needsAir, airUse, AIR, sheetAt, lastSheet: () => lastSheet, ashBand, VOLCANO, volcanoNear, RIVER, LAKES, CAVE, CAVE_BIOMES, caveFloor, caveHead, caveBiome, caveSpace, caveMouth, MOUTH_CELL, AQ_DEPTH, findWater, SLOTS, MOVES, typeMult, maxHp, xpNeed, resolve, CATCH, catchChance, rootOf, minLevel,
               FX, FX_NOACT, FX_DOTS, FX_IMM, FX_WAKE, FX_KINDS, MOVE_FX, moveFx, moveOf, moveFxOf, moveFxTextOf, kitOf, kitLineOf, fxText, moveFxText, fxMask, fxCanAct, fxSpeedMul, fxCdMul, fxAtkMul, fxDefMul, fxCatchMul, fxUse, fxHit, fxTick, fxClear, SHINY, shinyRoll, carried, stays };
   root.FERALIS = F;
