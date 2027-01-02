@@ -31,29 +31,45 @@ module.exports = (S, api) => {
   // Uma árvore só entra nas missões de quem já tem nível para chegar perto dela. Cada uma guarda um saber (job): a força
   // (trainer), a cura (doctor), o vínculo entre criaturas (tamer) e a memória do mundo (scientist). Os lugares são sorteados
   // uma vez, com semente fixa: terra firme e plana (o santuário é largo), fora do mar, da lava e de perto dos totens.
+  // Cada mapa tem as suas árvores, que não se repetem: as de "map" vivem naquele mapa, a "mr" metros do centro dele (onde fica o
+  // totem), longe do totem, do portal e uma da outra. Quem recebe uma missão delas precisa atravessar o portal.
   const DEFS = [
     { id: 'lia',     name: 'Áurea',         role: 'Árvore Suprema do Despertar', job: 'trainer',   col: 0xe2574c, r: 42,   lv: 1 },
     { id: 'otto',    name: 'Seivalma',      role: 'Árvore Suprema da Cura',      job: 'doctor',    col: 0x3fb4a0, r: 170,  lv: 3 },
-    { id: 'nina',    name: 'Laço-Verde',    role: 'Árvore Suprema do Vínculo',   job: 'tamer',     col: 0xc98a3a, r: 300,  lv: 5 },
-    { id: 'icaro',   name: 'Mil-Anéis',     role: 'Árvore Suprema da Memória',   job: 'scientist', col: 0x5a7fd6, r: 450,  lv: 7 },
-    { id: 'bento',   name: 'Cerne-Firme',   role: 'Árvore Suprema da Força',     job: 'trainer',   col: 0x8a4fc9, r: 650,  lv: 9 },
-    { id: 'selene',  name: 'Orvalina',      role: 'Árvore Suprema do Alívio',    job: 'doctor',    col: 0x4fc98f, r: 850,  lv: 12 },
-    { id: 'zara',    name: 'Espinho-Rubro', role: 'Árvore Suprema das Feras',    job: 'tamer',     col: 0xd6534f, r: 1100, lv: 15 },
-    { id: 'aurelio', name: 'Raiz-do-Mundo', role: 'Árvore Suprema das Lendas',   job: 'scientist', col: 0xd6b84f, r: 1400, lv: 18 },
+    { id: 'nina',    name: 'Laço-Verde',    role: 'Árvore Suprema do Vínculo',   job: 'tamer',     col: 0xc98a3a, r: 300,  lv: 5,  map: 1, mr: 320 },
+    { id: 'icaro',   name: 'Mil-Anéis',     role: 'Árvore Suprema da Memória',   job: 'scientist', col: 0x5a7fd6, r: 450,  lv: 7,  map: 2, mr: 320 },
+    { id: 'bento',   name: 'Cerne-Firme',   role: 'Árvore Suprema da Força',     job: 'trainer',   col: 0x8a4fc9, r: 650,  lv: 9,  map: 4, mr: 330 },
+    { id: 'selene',  name: 'Orvalina',      role: 'Árvore Suprema do Alívio',    job: 'doctor',    col: 0x4fc98f, r: 850,  lv: 12, map: 3, mr: 320 },
+    { id: 'zara',    name: 'Espinho-Rubro', role: 'Árvore Suprema das Feras',    job: 'tamer',     col: 0xd6534f, r: 1100, lv: 15, map: 4, mr: 800 },
+    { id: 'aurelio', name: 'Raiz-do-Mundo', role: 'Árvore Suprema das Lendas',   job: 'scientist', col: 0xd6b84f, r: 1400, lv: 18, map: 3, mr: 650 },
   ];
   const land = (x, z) => {
     const h = S.heightA(OPEN, x, z);
     return !S.lastSheet() && S.villageMask(x, z) < 1 && h > WY + 0.9 && !S.inSea(x, z) && !S.ARENAS[S.biomeAt(x, z)].lava ? h : null;
   };
+  // Lugar de uma árvore noutro mapa: em volta do centro, à distância pedida, o ponto firme mais plano que fique a 180 m ou mais do
+  // portal, fora do vulcão e longe das outras árvores.
+  function placeInMap(d, out) {
+    const M = S.MAPS[d.map], H = S.mapHome(M), r = rng(9931 + d.mr + d.map * 77), totems = S.TOTEMS(), ports = S.PORTALS().filter(P => P.map === d.map), firm = (x, z) => { const h = S.heightA(OPEN, x, z); return !S.lastSheet() && h > WY + 0.9 ? h : null; };
+    let best = null, bs = -1e9;
+    for (let k = 0; k < 700; k++) {
+      const a = r() * 6.2832, q = d.mr + (r() - 0.5) * 60, x = H.x + Math.cos(a) * q, z = H.z + Math.sin(a) * q, h = firm(x, z), v = S.volcanoNear(x, z);
+      if (h == null || S.inSea(x, z) || S.mapAt(x, z) !== M || (M.theme === 4 && Math.hypot(x - v[0], z - v[1]) < S.VOLCANO.r + 30) || totems.some(t => Math.hypot(t.x - x, t.z - z) < 150) || ports.some(P => Math.hypot(P.x - x, P.z - z) < 180) || out.some(o => Math.hypot(o.x - x, o.z - z) < 250)) continue;
+      let slope = 0, ok = true;
+      for (const [ox, oz] of [[9, 0], [-9, 0], [0, 9], [0, -9], [6, 6], [-6, 6], [6, -6], [-6, -6]]) { const h2 = firm(x + ox, z + oz); if (h2 == null) { ok = false; break; } slope += Math.abs(h2 - h); }
+      if (ok && -slope > bs) { bs = -slope; best = { x, z, y: h }; }
+    }
+    return best || { x: H.x + d.mr, z: H.z, y: Math.max(S.heightA(OPEN, H.x + d.mr, H.z), WY + 0.5) };
+  }
   function placeNpcs() {
-    const r = rng(771177), totems = S.TOTEMS(), out = [];
+    const r = rng(771177), totems = S.TOTEMS(), out = [], ghost = [];
     DEFS.forEach((d, i) => {
       let best = null, bs = -1e9;
       for (let turn = 0; turn < 14 && !best; turn++) {
         const an = 0.9 + i * 2.39996 + turn * 0.45, cx = S.SPAWN.x + Math.cos(an) * d.r, cz = S.SPAWN.z + Math.sin(an) * d.r, R = Math.min(70, d.r * 0.3);
         for (let k = 0; k < 260; k++) {
           const a = r() * 6.2832, q = Math.sqrt(r()) * R, x = cx + Math.cos(a) * q, z = cz + Math.sin(a) * q, h = land(x, z);
-          if (h == null || totems.some(t => Math.hypot(t.x - x, t.z - z) < 70) || out.some(o => Math.hypot(o.x - x, o.z - z) < 110)) continue;
+          if (h == null || totems.some(t => Math.hypot(t.x - x, t.z - z) < 70) || out.some(o => Math.hypot(o.x - x, o.z - z) < 110) || ghost.some(o => Math.hypot(o.x - x, o.z - z) < 110)) continue;
           let slope = 0, ok = true;
           for (const [ox, oz] of [[9, 0], [-9, 0], [0, 9], [0, -9], [6, 6], [-6, 6], [6, -6], [-6, -6]]) { const h2 = land(x + ox, z + oz); if (h2 == null) { ok = false; break; } slope += Math.abs(h2 - h); }
           if (ok && -slope > bs) { bs = -slope; best = { x, z, y: h }; }
@@ -61,12 +77,13 @@ module.exports = (S, api) => {
       }
       if (!best) { const an = 0.9 + i * 2.39996, x = S.SPAWN.x + Math.cos(an) * d.r, z = S.SPAWN.z + Math.sin(an) * d.r; best = { x, z, y: Math.max(S.heightA(OPEN, x, z), WY + 0.5) }; }
       const rd = v => Math.round(v * 10) / 10;
+      if (d.map) { ghost.push(best); best = placeInMap(d, out); }      // a conta acima segue igual (e gasta os mesmos sorteios), para as árvores da Campina não saírem do lugar
       out.push({ ...d, x: rd(best.x), y: rd(best.y), z: rd(best.z), biome: S.biomeAt(best.x, best.z) });
     });
     return out;
   }
   const NPCS = placeNpcs(), NPC = Object.fromEntries(NPCS.map(n => [n.id, n]));
-  const whereOf = n => { const dx = n.x - S.SPAWN.x, dz = n.z - S.SPAWN.z, d = Math.hypot(dx, dz); return d < 70 ? 'ao lado do acampamento' : `a cerca de ${distText(d)} a ${dirName(dx, dz)} do acampamento, nas terras de ${S.ARENAS[n.biome].name}`; };
+  const whereOf = n => { if (n.map) { const M = S.MAPS[n.map], H = S.mapHome(M), dx = n.x - H.x, dz = n.z - H.z; return `em ${M.name}, aonde se chega pelos portais, a cerca de ${distText(Math.hypot(dx, dz))} a ${dirName(dx, dz)} do totem do centro`; } const dx = n.x - S.SPAWN.x, dz = n.z - S.SPAWN.z, d = Math.hypot(dx, dz); return d < 70 ? 'ao lado do acampamento' : `a cerca de ${distText(d)} a ${dirName(dx, dz)} do acampamento, nas terras de ${S.ARENAS[n.biome].name}`; };
   // tipo de selvagem mais comum no bioma de uma árvore (para as caçadas e capturas por tipo)
   const biomeType = (b, k) => {
     const cnt = {};

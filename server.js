@@ -39,6 +39,7 @@ async function db(q, opts = {}) {
 // Modelos 3D importados: servidos do disco quando a pasta existe (desenvolvimento); senão, do bucket público "models" do Storage.
 const ASSETS_BASE = process.env.ASSETS_BASE || (SUPA_URL && !fs.existsSync(path.join(__dirname, 'assets', 'imported')) ? SUPA_URL + '/storage/v1/object/public/models/' : '');
 const PORT = Number(process.env.PORT) || 3000;
+const TEST_MODE = process.env.FERALIS_TEST === '1';      // TEMPORÁRIO: entrega a Poção de Teste (nunca é gravada na conta)
 const ROOT = __dirname;
 const SAVE = path.join(ROOT, 'data', 'players.json');
 const MIME = { '.mp3': 'audio/mpeg', '.ogg': 'audio/ogg', '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.glb': 'model/gltf-binary', '.gltf': 'model/gltf+json', '.bin': 'application/octet-stream', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.ktx2': 'image/ktx2', '.txt': 'text/plain; charset=utf-8' };
@@ -324,11 +325,12 @@ function placeWild(w, caveFor) {
     w.x = w.hx = x; w.z = w.hz = z;
     break;
   }
-  const dist = Math.hypot(w.x, w.z);
+  const M = w.arena === OPEN ? S.mapAt(w.x, w.z) : S.MAPS[0], H = M.id ? S.mapHome(M) : null;      // em cada mapa a distância conta a partir do ponto de chegada dele
+  const dist = H ? Math.hypot(w.x - H.x, w.z - H.z) : Math.hypot(w.x, w.z);
   let pool = A.pool;
   if (w.arena === OPEN) {                                      // Mundo Aberto: espécies do bioma; quanto mais longe do centro, mais fortes
     pool = S.ARENAS[S.biomeAt(w.x, w.z)].pool;
-    w.level = Math.min(40, 1 + Math.floor(dist / 80)) + (Math.random() < 0.35 ? 1 : 0);
+    w.level = S.regionLevel(w.x, w.z) + (Math.random() < 0.35 ? 1 : 0);
     if (w.wet) {                                               // dentro d'água: só espécies que nadam; no mar o nível cresce da margem (1) para o centro (4)
       const f = pool.filter(swims); if (f.length) pool = f; else w.wet = false;
       if (w.wet && S.inSea(w.x, w.z)) w.level = Math.max(1, 1 + Math.floor((S.SEA[2] - 10 - S.seaDist(w.x, w.z)) / 30)) + (Math.random() < 0.35 ? 1 : 0);
@@ -523,7 +525,7 @@ function persist(p) {
   // lugar onde o jogador está no Mundo Aberto: ao voltar ao jogo ele reaparece ali (derrotado, volta ao acampamento)
   if (p.arena === OPEN && !p.dead && num(p.x) && num(p.z)) p.openPos = { x: r1(p.x), z: r1(p.z), y: r1(p.y || 0), f: r2(p.f || 0) };
   else if (p.arena === OPEN && p.dead) p.openPos = null;
-  saved[p.name] = { base: p.base, mons: p.mons, dex: p.dex, dexSh: p.dexSh, arena: battleOf(p), lives: p.lives, titles: p.titles || 0, coins: p.coins | 0, items: p.items || {}, cap0: 1, pot0: 1, sale: p.sale ? { ...p.sale, sid: undefined } : undefined, saleAt: p.saleAt || undefined, bar: p.bar && p.bar.some(Boolean) ? p.bar : undefined, buffs: (b => Object.keys(b).length ? b : undefined)(buffsLeft(p)), buffsOff: p.buffsOff && Object.keys(p.buffsOff).length ? p.buffsOff : undefined, buffId: p.buffId && Object.keys(p.buffId).length ? p.buffId : undefined, heat: p.heat && Object.keys(p.heat).length ? p.heat : undefined, st: p.st, avatar: p.avatar, created: p.created, pos: p.openPos || null, uid: p.uid || undefined, q: Q.save(p), stall: stalls.get(p.name) || undefined, kit: p.kit || undefined, ev: p.ev && Object.keys(p.ev).length ? p.ev : undefined }; save();
+  saved[p.name] = { base: p.base, mons: p.mons, dex: p.dex, dexSh: p.dexSh, arena: battleOf(p), lives: p.lives, titles: p.titles || 0, coins: p.coins | 0, items: TEST_MODE ? { ...(p.items || {}), [S.TEST_POT]: undefined } : p.items || {}, cap0: 1, pot0: 1, sale: p.sale ? { ...p.sale, sid: undefined } : undefined, saleAt: p.saleAt || undefined, bar: p.bar && p.bar.some(Boolean) ? p.bar : undefined, buffs: (b => Object.keys(b).length ? b : undefined)(buffsLeft(p)), buffsOff: p.buffsOff && Object.keys(p.buffsOff).length ? p.buffsOff : undefined, buffId: p.buffId && Object.keys(p.buffId).length ? p.buffId : undefined, heat: p.heat && Object.keys(p.heat).length ? p.heat : undefined, st: p.st, avatar: p.avatar, created: p.created, pos: p.openPos || null, uid: p.uid || undefined, q: Q.save(p), stall: stalls.get(p.name) || undefined, kit: p.kit || undefined, ev: p.ev && Object.keys(p.ev).length ? p.ev : undefined }; save();
 }
 // Bestiário: 1 = avistada, 2 = registrada. Ao jogador vai só a espécie que mudou (o Bestiário inteiro ele recebe ao entrar).
 // O registro completo (captura, evolução) é gravado na hora; o avistamento só entra na conta na próxima gravação periódica
@@ -655,7 +657,7 @@ function toWaterIfNeeded(p) {
 }
 // Coloca o jogador numa arena (a mesma ou outra), no ponto de chegada, com alguns segundos de proteção.
 function moveToArena(p, to, reason, at) {
-  const from = p.arena;
+  const from = p.arena, M = from === OPEN && to === OPEN && !at && num(p.x) && num(p.z) ? S.mapAt(p.x, p.z) : null;
   if (p.duel && to !== from) endDuel(p.duel, foeOf(p), 'left');     // saiu do Mundo Aberto no meio do duelo: perde
   if (from < N_ARENAS && to === OPEN) p.battleArena = from;     // lembra em que arena de batalha o jogador estava
   if (to < N_ARENAS) p.battleArena = to;
@@ -664,6 +666,7 @@ function moveToArena(p, to, reason, at) {
   const wasDead = p.dead;
   p.arena = to; p.dead = false; p.hp = p.maxHp; p.def = false; p.wantDef = false; p.inRound = false; S.fxClear(p);
   spawnAt(p, to); p.f = Math.PI; p.air = S.AIR.max;
+  if (M && M.id && S.habitatOf(p.sp) !== 'aquatic') { const H = S.mapHome(M), a = rnd(0, 6.283), d = rnd(7, 10); p.x = H.x + Math.cos(a) * d; p.z = H.z + Math.sin(a) * d; p.y = S.groundYA(OPEN, p.x, p.z); }      // em volta do totem do centro      // caiu noutro mapa: volta ao ponto de chegada de lá
   if (at) { p.x = at.x; p.z = at.z; p.y = at.y; }               // volta ao lugar em que caiu (ver finishFall)
   if (to === OPEN && from !== OPEN && !wasDead) restorePos(p);
   p.safeUntil = now() + 4000;
@@ -1731,7 +1734,8 @@ wss.on('connection', ws => {
       p = { id: 'p' + nextId++, kind: 'player', ws, name, base, sp, level, xp: mon.xp, mons, dex: loadDex(name, mons), dexSh: loadDexSh(name), arena, battleArena, lives,
             x: S.SPAWN.x + rnd(-2, 2), z: S.SPAWN.z + rnd(-2, 2), y: 0, f: Math.PI, def: false, dead: false, lastAtk: 0, safeUntil: now() + 4000, energy: 100, inRound: false, wantDef: false, air: S.AIR.max, titles: (old && old.titles) | 0,
             st: Object.assign(newStats(), old && old.st), avatar: old ? old.avatar | 0 : pendingAvatar, created: (old && old.created) || now() };
-      p.bx = mon.bx | 0; p.uid = uid || (old && old.uid) || null; p.coins = Math.max(0, (old && old.coins) | 0); p.items = cleanItems(old && old.items); if (!old || !old.cap0) p.items[S.CAP_ITEM] = Math.min(S.ITEM_MAX, (p.items[S.CAP_ITEM] | 0) + S.CAP_START);      // os primeiros cristais de captura, uma vez por conta
+      p.bx = mon.bx | 0; p.uid = uid || (old && old.uid) || null; p.coins = Math.max(0, (old && old.coins) | 0); p.items = cleanItems(old && old.items); if (TEST_MODE) p.items[S.TEST_POT] = 9; else delete p.items[S.TEST_POT];      // poção de teste: só na máquina de desenvolvimento
+      if (!old || !old.cap0) p.items[S.CAP_ITEM] = Math.min(S.ITEM_MAX, (p.items[S.CAP_ITEM] | 0) + S.CAP_START);      // os primeiros cristais de captura, uma vez por conta
       p.heat = cleanHeat(old && old.heat); p.bar = cleanBar(old && old.bar); p.buffs = loadBuffs(old && old.buffs); p.buffsOff = loadBuffsOff(old && old.buffsOff, p.buffs); p.buffId = loadBuffId(old && old.buffId); p.q = Q.load(old && old.q); p.qNo = new Set();
       // Bancada de Vendas: quem já passou do nível da missão que a entrega (3) antes de ela existir ganha a sua uma vez, ao entrar.
       p.kit = !!(old && old.kit); if (!p.kit && level > 3) { p.kit = true; if (!stalls.has(name)) p.items[STALL.item] = (p.items[STALL.item] | 0) + 1; }
@@ -1800,6 +1804,25 @@ wss.on('connection', ws => {
       p.lastMode = t;
       const to = m.to === 'battle' ? battleOf(p) : OPEN;
       if (to !== p.arena) moveToArena(p, to, to === OPEN ? 'explore' : 'battle');
+    } else if (m.t === 'portal') {                            // aceitou pagar a viagem: o portal acende e, um instante depois, leva o jogador ao outro mapa
+      const t = now(), P = S.PORTALS().find(o => o.id === m.id), note = text => send(ws, { t: 'note', text });
+      if (!P || p.arena !== OPEN || p.dead || p.portal || t - (p.lastPortal || 0) < 3000 || !num(p.x) || !num(p.z)) return;
+      if (Math.hypot(p.x - P.x, p.z - P.z) > S.PORTAL_NEAR + 4 || Math.abs((p.y || 0) - P.y) > 12) return note('Chegue mais perto do portal.');
+      if (p.duel || p.trade) return note('Termine o duelo ou a negociação antes de atravessar o portal.');
+      if (S.habitatOf(p.sp) === 'aquatic') return note(S.SPECIES[p.sp].name + ' não sai da água: troque de criatura para atravessar o portal.');
+      if ((p.coins | 0) < S.PORTAL_COST) return note(`Faltam moedas: a viagem custa ${S.PORTAL_COST} e você tem ${p.coins | 0}.`);
+      p.lastPortal = t; p.coins -= S.PORTAL_COST; p.portal = P.id; persist(p);
+      send(ws, { t: 'portalopen', id: P.id, coins: p.coins }); broadcastA(OPEN, { t: 'portalopen', id: P.id }, p);
+      setTimeout(() => {
+        p.portal = null;
+        if (players.get(p.id) !== p) return;                  // saiu do jogo enquanto o portal abria: a viagem fica paga e não acontece
+        if (p.arena !== OPEN || p.dead || p.duel || p.trade || S.habitatOf(p.sp) === 'aquatic') { p.coins += S.PORTAL_COST; persist(p); send(ws, { t: 'portalopen', id: '', coins: p.coins }); return note('A viagem não aconteceu: as moedas voltaram.'); }
+        const hp = p.hp, x = P.ax + rnd(-1, 1), z = P.az + rnd(-1, 1);
+        moveToArena(p, OPEN, 'portal', { x, z, y: S.groundYA(OPEN, x, z) });
+        p.hp = Math.min(p.maxHp, hp); p.openPos = { x: r1(p.x), z: r1(p.z), y: r1(p.y || 0), f: r2(p.f || 0) }; persist(p);
+        broadcastA(OPEN, { t: 'prespawn', id: p.id, x: p.x, z: p.z, hp: p.hp, keep: 1 }, p);
+        note('Você chegou a ' + P.name + '.');
+      }, 1500);
     } else if (m.t === 'capthrow') {                          // lançou um cristal de captura: gasta 1 do Baú, acerte ou não
       const t = now(); if (p.dead || t - (p.lastCap || 0) < 1000) return;
       if (!(p.items[S.CAP_ITEM] >= 1)) return send(ws, { t: 'capused', ok: false, items: p.items });

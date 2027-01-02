@@ -71,16 +71,23 @@
   // O Mundo Aberto não tem fim: o desenho dos biomas é um ladrilho que se repete espelhado para todos os lados,
   // então as bordas sempre casam. A distorção e o relevo usam as coordenadas reais: nenhum trecho é igual a outro.
   const fold = v => { const m = ((v + TILE) % (4 * TILE) + 4 * TILE) % (4 * TILE); return m < 2 * TILE ? m - TILE : 3 * TILE - m; };
+  // Mapas: cada mapa é um mundo aberto próprio, de um tema só (um bioma), e fica tão longe dos outros que não se chega a pé nem se vê
+  // de um para o outro: viaja-se por portais. Todos usam o mesmo relevo, os mesmos blocos e as mesmas contas (servidor e navegador); o
+  // que muda é o lugar e o tema. O espaço é dividido em quadras de MAP_SPAN metros; a quadra (gx, gz) de um mapa é toda do bioma
+  // "theme". A quadra do meio é a Campina Verde, com a vila e o acampamento; o que sobra além dos mapas também é Campina.
+  //   theme: bioma que cobre o mapa inteiro · lv: nível dos selvagens no centro (cresce com a distância dele)
+  //   totem: tipo do totem que fica no centro do mapa · col: cores do véu dos portais que levam a ele
+  const MAP_SPAN = 48 * TILE;                         // cada mapa tem uns 25 km de lado: cabe uma jornada de 40 minutos entre os seus portais
+  const MAPS = [
+    { id: 0, name: 'Campina Verde',   theme: 0, gx: 0,  gz: 0,  lv: 1,  col: [0x7dffa0, 0x1f8f5a] },
+    { id: 1, name: 'Deserto Âmbar',   theme: 1, gx: -1, gz: 0,  lv: 3,  col: [0xffe27a, 0xc98a1e], totem: 'Luta' },
+    { id: 2, name: 'Pântano Sombrio', theme: 2, gx: 0,  gz: 1,  lv: 6,  col: [0xc58bff, 0x4a2a86], totem: 'Veneno' },
+    { id: 3, name: 'Pico Gelado',     theme: 3, gx: 0,  gz: -1, lv: 10, col: [0x9fe8ff, 0x2a78c9], totem: 'Gelo' },
+    { id: 4, name: 'Terras de Fogo',  theme: 4, gx: 1,  gz: 0,  lv: 5,  col: [0xffb13a, 0xd8300c], totem: 'Fogo' },
+  ];
+  const mapAt = (x, z) => { const gx = Math.round(x / MAP_SPAN), gz = Math.round(z / MAP_SPAN); if (gx || gz) for (let i = 1; i < MAPS.length; i++) if (MAPS[i].gx === gx && MAPS[i].gz === gz) return MAPS[i]; return MAPS[0]; };
   function biomeW(x, z) {
-    const wx = (fbm(x / 95 + 31.7, z / 95 - 12.4) - 0.5) * 190, wz = (fbm(x / 95 - 8.2, z / 95 + 44.9) - 0.5) * 190;
-    x = fold(x + wx); z = fold(z + wz);
-    const w = []; let sum = 0;
-    for (let i = 0; i < BATTLE; i++) {
-      const c = BIOME_C[i], s = (i ? 150 : 108) * GROW, v = Math.exp(-((x - c[0]) ** 2 + (z - c[1]) ** 2) / (2 * s * s)) ** 3 + 1e-9;   // ^3: divisas mais nítidas
-      w.push(v); sum += v;
-    }
-    for (let i = 0; i < BATTLE; i++) w[i] /= sum;
-    return w;
+    const w = [1e-9, 1e-9, 1e-9, 1e-9, 1e-9]; w[mapAt(x, z).theme] = 1; return w;      // cada mapa é de um bioma só
   }
   function biomeAt(x, z) { const w = biomeW(x, z); let b = 0; for (let i = 1; i < BATTLE; i++) if (w[i] > w[b]) b = i; return b; }
   // Relevo do Mundo Aberto: um mapa de baixa frequência separa serras (montanhas), morros, planícies e vales (com rio no fundo).
@@ -317,7 +324,7 @@
       // vulcão: um cone no coração de cada Cratera de Magma, com um lago de lava na cratera e línguas de lava descendo as encostas
       const vd = Math.hypot(fx - BIOME_C[4][0], fz - BIOME_C[4][1]);
       let vlava = false;
-      if (vd < VOLCANO.r) {
+      if (vd < VOLCANO.r && w[4] > 0.5) {               // só nas Terras de Fogo
         const t = 1 - vd / VOLCANO.r, rim = VOLCANO.h * (1 - VOLCANO.crater / VOLCANO.r) ** 1.6;
         const an = Math.atan2(fz - BIOME_C[4][1], fx - BIOME_C[4][0]), flow = vnoise(Math.cos(an) * 2.6 + 10.3, Math.sin(an) * 2.6 + 4.1 + vd / 160);
         if (vd < VOLCANO.crater) { h = Math.max(h, 0) + rim - 5; vlava = true; }
@@ -360,6 +367,79 @@
     return h;
   }
   const sheetAt = (a, x, z) => { heightA(a, x, z); return lastSheet; };
+  // Chão firme e mais ou menos plano num raio r em volta de um ponto (sem lava, gelo nem água)?
+  function firmSpot(x, z, r) {
+    const wy = ARENAS[OPEN].waterY, h = heightA(OPEN, x, z); if (lastSheet || h < wy + 0.9) return false;
+    for (let k = 0; k < 16; k++) { const a = k * 0.7854, d = k < 8 ? r * 0.5 : r, hh = heightA(OPEN, x + Math.cos(a) * d, z + Math.sin(a) * d); if (lastSheet || hh < wy + 0.9 || Math.abs(hh - h) > 0.16 * d + 0.4) return false; }
+    return true;
+  }
+  // Centro de um mapa. Na Campina é o acampamento. Nos demais é um lugar firme perto do meio do mapa (nas Terras de Fogo, ao pé do
+  // vulcão, de onde se vê o cone): ali fica o totem do mapa, e é para junto dele que volta quem cai. É sempre o mesmo lugar.
+  function mapHome(M) {
+    if (M.home) return M.home;
+    if (!M.id) return M.home = { x: SPAWN.x, z: SPAWN.z };
+    const fire = M.theme === 4, [cx, cz] = fire ? volcanoNear(M.gx * MAP_SPAN, M.gz * MAP_SPAN) : [M.gx * MAP_SPAN, M.gz * MAP_SPAN], r0 = fire ? VOLCANO.r + 40 : 30;
+    for (let r = r0; r < r0 + 320; r += 6) for (let k = 0; k < 40; k++) { const a = 2.3 + k * 0.157, x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r; if (firmSpot(x, z, 14) && !inSea(x, z)) return M.home = { x: Math.round(x), z: Math.round(z) }; }
+    return M.home = { x: cx + r0 + 20, z: cz };
+  }
+  // Portais: os mapas se ligam numa teia. A ordem é sorteada uma vez (semente fixa): a Campina liga a dois mapas, cada um deles a
+  // mais um, e esses dois entre si, fechando um anel; de qualquer mapa chega-se a todos, por um lado ou pelo outro, e de cada mapa
+  // sai-se para dois lugares. Cada ligação tem um portal em cada ponta. O portal é um totem próprio (não refina joias), em chão firme.
+  // Os dois portais de um mapa ficam em lados opostos dele, com o centro no meio: de um ao outro é uma jornada de PORTAL_TRIP minutos
+  // correndo ou voando em linha reta (PORTAL_PACE m/s), e do centro a qualquer um, metade disso. Quem atravessa sai a poucos passos
+  // do portal do outro lado.
+  //   { id, x, z, y, map (onde está), to (mapa de destino), name, ax, az (onde o viajante aparece) }
+  const PORTAL_TRIP = 40, PORTAL_PACE = 8.5, PORTAL_FAR = PORTAL_TRIP * 60 * PORTAL_PACE / 2;      // FAR: do centro do mapa a cada portal (10,2 km)
+  const PORTAL_R = 2.2, PORTAL_COST = 40, PORTAL_NEAR = 8;      // COST: moedas por viagem · NEAR: distância em que dá para abrir o portal
+  const portalNear = (x, z, d) => PORTALS().some(P => Math.abs(P.x - x) < d && Math.abs(P.z - z) < d && Math.hypot(P.x - x, P.z - z) < d);      // em volta de um portal não nasce árvore
+  let portalCache = null, linkCache = null;
+  function MAP_LINKS() {
+    if (linkCache) return linkCache;
+    let s = 90817; const r = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
+    const o = MAPS.slice(1).map(M => M.id); for (let i = o.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [o[i], o[j]] = [o[j], o[i]]; }
+    const ring = [0, ...o], out = []; for (let i = 0; i < ring.length; i++) out.push([ring[i], ring[(i + 1) % ring.length]]);
+    return linkCache = out;
+  }
+  function PORTALS() {
+    if (portalCache) return portalCache;
+    const out = [], slot = MAPS.map(() => 0);
+    const place = M => {                                   // lugar do próximo portal de um mapa: longe do centro, cada um num rumo
+      const H = mapHome(M), fire = M.theme === 4, [vx, vz] = volcanoNear(H.x, H.z), k0 = slot[M.id]++;
+      const a0 = (M.id ? 0.4 + M.id * 1.7 : 0.9) + k0 * Math.PI;      // o segundo portal fica do lado oposto do mapa
+      for (let r = PORTAL_FAR; r < PORTAL_FAR + 150; r += 6) for (let k = 0; k < 40; k++) {
+        const a = a0 + (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 0.002, x = H.x + Math.cos(a) * r, z = H.z + Math.sin(a) * r;
+        if (villageMask(x, z) <= 0 && canalDist(x, z) > CANAL.reach && !fallZone(x, z, 8) && !inSea(x, z) && !(fire && Math.hypot(x - vx, z - vz) < VOLCANO.r + 25) && firmSpot(x, z, 8)) return { x: Math.round(x), z: Math.round(z) };
+      }
+      return { x: Math.round(H.x + Math.cos(a0) * PORTAL_FAR), z: Math.round(H.z + Math.sin(a0) * PORTAL_FAR) };
+    };
+    for (const [a, b] of MAP_LINKS()) {
+      const A = MAPS[a], B = MAPS[b], pa = place(A), pb = place(B);
+      const toward = (p, M) => { const H = mapHome(M), dx = H.x - p.x, dz = H.z - p.z, d = Math.hypot(dx, dz) || 1; return [p.x + dx / d * 7, p.z + dz / d * 7]; };      // sai do lado do portal que dá para o centro
+      const [ax, az] = toward(pb, B), [bx, bz] = toward(pa, A);
+      out.push({ id: 'p' + a + '_' + b, x: pa.x, z: pa.z, y: heightA(OPEN, pa.x, pa.z), map: a, to: b, name: B.name, ax, az });
+      out.push({ id: 'p' + b + '_' + a, x: pb.x, z: pb.z, y: heightA(OPEN, pb.x, pb.z), map: b, to: a, name: A.name, ax: bx, az: bz });
+    }
+    return portalCache = out;
+  }
+  // Nível dos selvagens de um lugar. Na Campina cresce com a distância do acampamento (1 a cada 80 m, como sempre foi), mas em volta
+  // de cada portal a terra se acalma (PORTAL_LV no portal, +1 a cada LEVEL_STEP m): o trecho mais perigoso fica no meio do caminho.
+  // Nos outros mapas, o centro e os portais são os lugares mais calmos (nível do mapa) e o nível sobe devagar conforme se afasta
+  // deles (1 a cada LEVEL_STEP m).
+  const LEVEL_STEP = 400, PORTAL_LV = 5;
+  function regionLevel(x, z) {
+    const M = mapAt(x, z);
+    if (!M.id) { let lv = Math.min(40, 1 + Math.floor(Math.hypot(x, z) / 80)); if (lv > PORTAL_LV) for (const P of PORTALS()) if (!P.map) lv = Math.min(lv, PORTAL_LV + Math.floor(Math.hypot(x - P.x, z - P.z) / LEVEL_STEP)); return lv; }
+    const H = mapHome(M); let d = Math.hypot(x - H.x, z - H.z);
+    for (const P of PORTALS()) if (P.map === M.id) d = Math.min(d, Math.hypot(x - P.x, z - P.z));
+    return Math.min(40, M.lv + Math.floor(d / LEVEL_STEP));
+  }
+  // Primeiro portal do caminho mais curto de um mapa a outro (null se é o mesmo mapa): é para onde apontam as setas de missão.
+  function portalRoute(from, to) {
+    if (from === to) return null;
+    const P = PORTALS(), first = {}, seen = new Set([from]), q = [from];
+    while (q.length) { const m = q.shift(); for (const p of P) if (p.map === m && !seen.has(p.to)) { seen.add(p.to); first[p.to] = m === from ? p : first[m]; if (p.to === to) return first[to]; q.push(p.to); } }
+    return null;
+  }
 
   // ---------- subterrâneo do Mundo Aberto ----------
   // Sob o chão há uma camada de cavernas: o espaço entre um piso (caveFloor) e um teto (piso + caveHead). Onde caveHead é 0 é rocha.
@@ -460,7 +540,7 @@
     for (let i = 0; i < 8; i++) {
       const x = (cx + r()) * CHUNK, z = (cz + r()) * CHUNK, pick = r(), sc = 0.8 + r() * 0.8, rot = r() * 6.28;
       const hh = heightA(OPEN, x, z);
-      if (hh < A.waterY + 0.6 || hh > 22 || Math.hypot(x - SPAWN.x, z - SPAWN.z) < 7 || villageMask(x, z) > 0.35 || canalDist(x, z) < CANAL.hw + CANAL.path + 1.5 || fallZone(x, z)) continue;      // nada cresce no pátio da vila nem nos canais · acima da linha das árvores a serra é só pedra e neve
+      if (hh < A.waterY + 0.6 || hh > 22 || Math.hypot(x - SPAWN.x, z - SPAWN.z) < 7 || villageMask(x, z) > 0.35 || canalDist(x, z) < CANAL.hw + CANAL.path + 1.5 || fallZone(x, z) || portalNear(x, z, 8)) continue;      // nada cresce no pátio da vila nem nos canais · acima da linha das árvores a serra é só pedra e neve
       const b = biomeAt(x, z), fl = ARENAS[b].flora, tot = fl[0][1] + fl[1][1];
       out.push({ kind: pick * tot < fl[0][1] ? fl[0][0] : fl[1][0], x, z, sc, rot, i, b });
     }
@@ -476,7 +556,7 @@
       const b = biomeAt(x, z), kind = FOREST.kinds[b];
       if (!kind) continue;
       const hh = heightA(OPEN, x, z);
-      if (hh < A.waterY + 0.6 || hh > 20 || Math.hypot(x - SPAWN.x, z - SPAWN.z) < 14 || villageMask(x, z) > 0.05 || canalDist(x, z) < CANAL.hw + CANAL.path + 4 || fallZone(x, z, 3)) continue;
+      if (hh < A.waterY + 0.6 || hh > 20 || Math.hypot(x - SPAWN.x, z - SPAWN.z) < 14 || villageMask(x, z) > 0.05 || canalDist(x, z) < CANAL.hw + CANAL.path + 4 || fallZone(x, z, 3) || portalNear(x, z, 10)) continue;
       let clash = false; for (let k = 0; k < sparse; k++) if (Math.hypot(out[k].x - x, out[k].z - z) < 2.2) { clash = true; break; }
       if (clash) continue;
       out.push({ kind, big: 1, x, z, sc: forestTall(x, z) * (0.8 + 0.4 * size), rot, i: out.length, b });
@@ -1079,8 +1159,12 @@
   for (const [id, name, buff, from, col] of BUFF_POTS) BUFF_SIZES.forEach(([suf, word, shape, mins, k], i) => {
     POTIONS[id + suf] = { name: name + ' ' + word, shape, stat: 'buff', buff, pct: 0.5, mins, from, drop: !i, rar: 'epic', val: 300 * k, col };
   });
+  // TEMPORÁRIO — Poção de Teste: +100% de velocidade por 2 h, para percorrer os mapas. Não cai de selvagem nem é vendida em totem:
+  // o servidor só a entrega quando sobe com FERALIS_TEST=1 (máquina de desenvolvimento). Remover antes de publicar.
+  const TEST_POT = 'pocao-teste';
   const BUFF_KEYS = BUFF_POTS.map(b => b[2]);          // os efeitos temporários que existem: atk, speed, def
   for (const [id, p] of Object.entries(POTIONS)) ITEMS[id] = { name: p.name, shape: p.shape, rar: p.rar, val: p.val, col: p.col, bonus: {}, pot: { stat: p.stat, pct: p.pct, buff: p.buff, mins: p.mins, from: p.from, drop: p.drop } };
+  ITEMS[TEST_POT] = { name: 'Poção de Teste', shape: 'jar', rar: 'epic', val: 0, col: 0xffd76a, bonus: {}, pot: { stat: 'buff', pct: 1, buff: 'speed', mins: 120, from: 'Voador', drop: false } };      // fora de POTIONS: não entra em loja nem em queda
   // ---------- cristal de captura: o item que se lança para capturar um selvagem ----------
   // Cada arremesso gasta 1 (acerte ou não). Fica no Baú como qualquer item: os totens vendem em pacotes (SHOP), os selvagens deixam cair
   // alguns (CAP_DROP) e pode ser negociado com outro jogador ou anunciado no mercado. Conta nova (e conta de antes de o item existir) ganha CAP_START.
@@ -1209,9 +1293,10 @@
     if (totemCache) return totemCache;
     const A = ARENAS[OPEN], wy = A.waterY, out = [], rd = v => Math.round(v * 10) / 10;
     let s = 424243; const r = () => { s = (s * 16807) % 2147483647; return (s - 1) / 2147483646; };
-    const far = (x, z) => out.every(t => Math.hypot(t.x - x, t.z - z) >= TOTEM_APART);
+    const ghost = [];                                   // lugares antigos de totens que mudaram de mapa: seguem afastando os vizinhos, para ninguém sair do lugar
+    const far = (x, z) => out.every(t => Math.hypot(t.x - x, t.z - z) >= TOTEM_APART) && ghost.every(t => Math.hypot(t.x - x, t.z - z) >= TOTEM_APART);
     const land = (x, z) => { const h = heightA(OPEN, x, z); return !lastSheet && h > wy + 0.8 ? h : null; };
-    const flat = (h, x, z) => -Math.abs(heightA(OPEN, x + 2, z) - h) - Math.abs(heightA(OPEN, x, z + 2) - h), high = h => h, low = h => -h;
+    const flat = (h, x, z) => -Math.abs(heightA(OPEN, x + 2, z) - h) - Math.abs(heightA(OPEN, x, z + 2) - h), high = h => h;
     // terra firme perto de (cx, cz), no bioma pedido: entre 600 sorteios fica o de maior nota (sem achar, o raio cresce)
     function pickLand(cx, cz, biome, score) {
       for (let R = 190 * GROW; R <= 380 * GROW; R *= 2) {
@@ -1226,28 +1311,25 @@
       return { x: cx, z: cz, y: Math.max(heightA(OPEN, cx, cz), wy + 0.8) };
     }
     const add = (type, place, where, p) => out.push({ type, place, where, x: rd(p.x), y: rd(p.y), z: rd(p.z) });
-    const T = TILE;      // centros de bioma no ladrilho espelhado: Campina em (2T·a, 2T·b); os outros nos cantos (T + 2T·a, T + 2T·b)
-    const vx = 3 * T, vz = 3 * T; let rim = null;      // Fogo: na borda da cratera do vulcão do sudeste, num trecho sem língua de lava
-    for (let k = 0; k < 24 && !rim; k++) { const an = k * 0.2618, x = vx + Math.cos(an) * (VOLCANO.crater + 3), z = vz + Math.sin(an) * (VOLCANO.crater + 3), h = heightA(OPEN, x, z); if (!lastSheet) rim = { x, z, y: h }; }
-    add('Fogo', 'peak', 'na borda da cratera do vulcão do sudeste', rim || { x: vx + VOLCANO.crater + 3, z: vz, y: heightA(OPEN, vx + VOLCANO.crater + 3, vz) });
-    add('Água', 'sea', 'no fundo do mar do oeste', { x: -2 * T, z: T, y: heightA(OPEN, -2 * T, T) });
+    const T = TILE;
+    // Cada totem fica num mapa. O totem do tema do mapa fica no centro dele (menos na Campina, cujo centro é a vila); os outros ficam
+    // longe, cada um num rumo, a TOTEM_APART ou mais uns dos outros: quem quer refinar precisa viajar, às vezes de mapa.
+    const inMap = (M, k, n, score) => { const H = mapHome(M), a = 0.7 + M.id * 1.3 + k * 6.2832 / n, d = 2.4 * T; return pickLand(H.x + Math.cos(a) * d, H.z + Math.sin(a) * d, null, (h, x, z) => mapAt(x, z) === M ? score(h, x, z) : -1e9); };
+    const offCone = (h, x, z) => { const v = volcanoNear(x, z); return Math.hypot(x - v[0], z - v[1]) > VOLCANO.r + 12 ? h : -1e9; };
+    for (const M of MAPS) if (M.totem) { const H = mapHome(M); add(M.totem, 'land', 'no centro de ' + M.name, { x: H.x, z: H.z, y: heightA(OPEN, H.x, H.z) }); }
+    add('Água', 'sea', 'no fundo do mar da Campina Verde, a oeste', { x: -2 * T, z: T, y: heightA(OPEN, -2 * T, T) });
     add('Neutro', 'land', 'numa clareira da Campina Verde, ao norte do acampamento', pickLand(0, -2 * T, 0, flat));
     add('Planta', 'land', 'num bosque da Campina Verde, a oeste', pickLand(-4 * T, 0, 0, flat));
     add('Fada', 'peak', 'no alto de uma colina da Campina Verde, a sudeste', pickLand(4 * T, 2 * T, 0, high));
-    add('Luta', 'land', 'no coração do Deserto Âmbar, ao sul', pickLand(T, 3 * T, 1, flat));
-    add('Elétrico', 'peak', 'no topo de uma serra do deserto, a oeste, onde caem os raios', pickLand(-3 * T, -T, 1, high));
-    add('Veneno', 'land', 'no charco mais baixo do Pântano Sombrio, a sudoeste', pickLand(-3 * T, 3 * T, 2, low));
-    add('Fantasma', 'land', 'entre as árvores mortas do Pântano Sombrio, a nordeste', pickLand(5 * T, -3 * T, 2, flat));
-    add('Gelo', 'peak', 'no pico mais alto do Pico Gelado, a nordeste', pickLand(3 * T, -3 * T, 3, high));
-    add('Dragão', 'peak', 'numa crista de cinzas da Cratera de Magma, bem ao norte', pickLand(-T, -5 * T, 4, (h, x, z) => { const v = volcanoNear(x, z); return Math.hypot(x - v[0], z - v[1]) > VOLCANO.r + 12 ? h : -1e9; }));
-    const isle = pickLand(5 * T, -T, 1, high);
-    add('Voador', 'sky', 'numa ilha flutuante sobre o deserto do leste', { x: isle.x, z: isle.z, y: isle.y + 14 });
-    // os cinco tipos "de caverna" ficam na superfície, cada um dentro de uma gruta de pedra aberta (os salões subterrâneos só são alcançados por escavadores)
-    add('Terra', 'cave', 'numa gruta de pedra, a leste', pickLand(2 * T, -T, null, flat));
-    add('Sombra', 'cave', 'numa gruta sombria, a noroeste', pickLand(-2 * T, -3 * T, null, flat));
-    add('Psíquico', 'cave', 'numa gruta de cristal, no extremo sul', pickLand(0, 5 * T, null, flat));
-    add('Inseto', 'cave', 'numa gruta coberta de fungos, no extremo oeste', pickLand(-5 * T, 2 * T, null, flat));
-    add('Metal', 'cave', 'numa gruta de forja, no extremo leste', pickLand(6 * T, T, null, flat));
+    add('Inseto', 'cave', 'numa gruta coberta de fungos da Campina Verde, ao sul', pickLand(0, 4 * T, 0, flat));
+    add('Elétrico', 'peak', 'no topo de uma serra do Deserto Âmbar, onde caem os raios', inMap(MAPS[1], 0, 3, high));
+    { const isle = inMap(MAPS[1], 1, 3, high); add('Voador', 'sky', 'numa ilha flutuante sobre o Deserto Âmbar', { x: isle.x, z: isle.z, y: isle.y + 14 }); }
+    add('Terra', 'cave', 'numa gruta de pedra do Deserto Âmbar', inMap(MAPS[1], 2, 3, flat));
+    add('Fantasma', 'land', 'entre as árvores mortas do Pântano Sombrio', inMap(MAPS[2], 0, 2, flat));
+    add('Sombra', 'cave', 'numa gruta sombria do Pântano Sombrio', inMap(MAPS[2], 1, 2, flat));
+    add('Psíquico', 'cave', 'numa gruta de cristal do Pico Gelado', inMap(MAPS[3], 0, 2, flat));
+    add('Metal', 'cave', 'numa gruta de forja do Pico Gelado', inMap(MAPS[3], 1, 2, flat));
+    add('Dragão', 'peak', 'numa crista de cinzas das Terras de Fogo', inMap(MAPS[4], 0, 1, offCone));
     return totemCache = out;
   }
   // Farol do totem: acende sozinho por BEACON.on e fica apagado de 30 min a 1 h, sem ordem; cada totem tem o seu ritmo.
@@ -1267,7 +1349,7 @@
 
   // A vila é maciça: sob o pátio, os lagos e o Centro de Combate (e numa folga de 4 m em volta) não existe túnel nem se cava.
   const villageSolid = (x, z) => Math.hypot(x - VILLAGE.x, z - VILLAGE.z) < VILLAGE.R + 4;
-  const F = { villageSolid, poolWall, underBridge, CANAL, canalDist, canalZone, VILLAGE, villageMask, villageH, villageZone, villagePools, SEA, seaDist, inSea, FOREST, forestAt, forestTall, forestTree, FALL, FALLS, fallUV, fallZone, SEABED, seabedAt, seaReef, seaTrench, SEA_LIFE, seaChunk, DAY, dayAt, SINK, sinkOf, buoyancy, SEA_WAVE, seaPhase, seaRough, seaWaveH, TILE, BEACON, beaconOn, POTIONS, CAP_ITEM, CAP_START, CAP_DROP, crystalRoll, SHOP, CAP_PRICE, ownTotem, shopCost, POT_DROP, POT_START, BAR_SLOTS, POT_COOLDOWN, potionRoll, BUFF_MAX, BUFF_DROP, BUFF_KEYS, BUFF_SIZES, buffClick, buffRoll, isPotion, GEM_MAX_LV, LV_BONUS, refineCost, keyOf, parseKey, isItem, itemOf, itemName, itemBonus, itemVal, TOTEMS, TOTEM_RANGE, totemNear, totemTakes, ITEMS, TYPE_ITEMS, RARITIES, ITEM_MAX, LOOT, lootRoll, STATS, GEM_SLOTS, GEM_PLACES, GEM_PLACE_NAMES, GEM_SET, gemKind, gemFits, gemPlace, canUse, cleanGems, gemBonus, WORLD, LIMIT, SPAWN, MAX_LIVES, ARENAS, BATTLE, OPEN, limitOf, biomeW, biomeAt, setArena, waterY, heightA, groundYA, arenaMult, flora, floraChunk, CHUNK, FOOD, FRUIT_TREES, lerp, smooth, height, groundY,
+  const F = { villageSolid, poolWall, underBridge, CANAL, canalDist, canalZone, VILLAGE, villageMask, villageH, villageZone, villagePools, SEA, seaDist, inSea, MAP_SPAN, MAPS, mapAt, mapHome, TEST_POT, MAP_LINKS, portalRoute, regionLevel, PORTAL_FAR, PORTAL_TRIP, PORTAL_PACE, PORTALS, PORTAL_R, PORTAL_COST, PORTAL_NEAR, FOREST, forestAt, forestTall, forestTree, FALL, FALLS, fallUV, fallZone, SEABED, seabedAt, seaReef, seaTrench, SEA_LIFE, seaChunk, DAY, dayAt, SINK, sinkOf, buoyancy, SEA_WAVE, seaPhase, seaRough, seaWaveH, TILE, BEACON, beaconOn, POTIONS, CAP_ITEM, CAP_START, CAP_DROP, crystalRoll, SHOP, CAP_PRICE, ownTotem, shopCost, POT_DROP, POT_START, BAR_SLOTS, POT_COOLDOWN, potionRoll, BUFF_MAX, BUFF_DROP, BUFF_KEYS, BUFF_SIZES, buffClick, buffRoll, isPotion, GEM_MAX_LV, LV_BONUS, refineCost, keyOf, parseKey, isItem, itemOf, itemName, itemBonus, itemVal, TOTEMS, TOTEM_RANGE, totemNear, totemTakes, ITEMS, TYPE_ITEMS, RARITIES, ITEM_MAX, LOOT, lootRoll, STATS, GEM_SLOTS, GEM_PLACES, GEM_PLACE_NAMES, GEM_SET, gemKind, gemFits, gemPlace, canUse, cleanGems, gemBonus, WORLD, LIMIT, SPAWN, MAX_LIVES, ARENAS, BATTLE, OPEN, limitOf, biomeW, biomeAt, setArena, waterY, heightA, groundYA, arenaMult, flora, floraChunk, CHUNK, FOOD, FRUIT_TREES, lerp, smooth, height, groundY,
               BASIC, battleBonus, battlePerks, attackOf, defenseOf, damageOf, SPECIES, STARTERS, FIRST, LIBRARY, RECORDS, PENDING, register, HABITATS, RARITY, LAIR, lairOf, LEGENDS, ZONES, RELIEFS, reliefAt, homesOf, heightOfSize, envOf, zoneFit, typeMultSp, fbm, habitatOf, swims, flies, ceilOf, mediumAt, needsAir, airUse, AIR, sheetAt, lastSheet: () => lastSheet, ashBand, VOLCANO, volcanoNear, RIVER, LAKES, CAVE, CAVE_BIOMES, caveFloor, caveHead, caveBiome, caveSpace, caveMouth, MOUTH_CELL, AQ_DEPTH, findWater, SLOTS, MOVES, typeMult, maxHp, xpNeed, resolve, CATCH, catchChance, rootOf, minLevel,
               FX, FX_NOACT, FX_DOTS, FX_IMM, FX_WAKE, FX_KINDS, MOVE_FX, moveFx, moveOf, moveFxOf, moveFxTextOf, kitOf, kitLineOf, fxText, moveFxText, fxMask, fxCanAct, fxSpeedMul, fxCdMul, fxAtkMul, fxDefMul, fxCatchMul, fxUse, fxHit, fxTick, fxClear, SHINY, shinyRoll, carried, stays };
   root.FERALIS = F;

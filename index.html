@@ -66,6 +66,16 @@
   #dup .opts { display: flex; gap: 10px; margin-top: 10px; } #dup button { all: unset; flex: 1; box-sizing: border-box; cursor: pointer; padding: 11px 8px; border-radius: 10px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.35); font-size: 14px; font-weight: 700; line-height: 1.3; }
   #dup button small { display: block; font-weight: 400; font-size: 11.5px; opacity: .9; margin-top: 3px; } #dup #dupSwap { background: #5a4a1c; border-color: #ffd84d; color: #ffe9a0; }
   #dup button:hover, #dup button:focus-visible { background: rgba(255,255,255,.22); border-color: #fff; }
+  /* portal: botão que aparece perto do totem-portal e a pergunta com o preço da viagem */
+  #portalBtn { all: unset; display: none; position: fixed; left: 50%; bottom: 168px; transform: translateX(-50%); z-index: 20; cursor: pointer; padding: 11px 20px; border-radius: 22px; font-size: 15px; font-weight: 700; color: #fff; white-space: nowrap;
+               background: rgba(30,22,52,.9); border: 1.5px solid #c9a2ff; box-shadow: 0 0 18px rgba(170,120,255,.55), 0 4px 12px rgba(0,0,0,.5); pointer-events: auto; }
+  #portalBtn.show { display: block; } #portalBtn:hover, #portalBtn:focus-visible { background: rgba(60,40,100,.95); border-color: #fff; }
+  #portalAsk { position: fixed; inset: 0; z-index: 29; display: none; place-items: center; background: rgba(8,10,16,.45); color: #fff; pointer-events: none; } #portalAsk.show { display: grid; }
+  #portalAsk > div { pointer-events: auto; box-sizing: border-box; width: min(430px, calc(100vw - 24px)); padding: 16px 18px; text-align: center; background: rgba(18,22,30,.96); border: 1px solid #c9a2ff; border-radius: 14px; box-shadow: 0 14px 40px rgba(0,0,0,.6), 0 0 36px rgba(170,120,255,.25); }
+  #portalAsk h3 { margin: 0 0 6px; font-size: 19px; color: #e0c8ff; } #portalAsk p { margin: 0 0 12px; font-size: 14px; line-height: 1.5; }
+  #portalAsk .opts { display: flex; gap: 10px; } #portalAsk button { all: unset; flex: 1; box-sizing: border-box; cursor: pointer; padding: 11px 8px; border-radius: 10px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.35); font-size: 14px; font-weight: 700; line-height: 1.3; }
+  #portalAsk button small { display: block; font-weight: 400; font-size: 11.5px; opacity: .9; margin-top: 3px; } #portalAsk #portalYes { background: #4a2f86; border-color: #c9a2ff; } #portalAsk #portalYes[disabled] { opacity: .45; cursor: default; }
+  #portalAsk button:not([disabled]):hover, #portalAsk button:focus-visible { background: rgba(255,255,255,.22); border-color: #fff; }
   #fallHere small { color: #ffb0a4; } #fallBase { border-color: #7fe0a0; } #fallBase small { color: #a8f0c0; }
   #onb { position: fixed; inset: 0; z-index: 30; display: none; place-items: center; background: rgba(8,14,24,.72); color: #fff; }
   #onb.show { display: grid; }
@@ -779,6 +789,9 @@
   <div id="shlist"></div>
   <p id="shfoot">Toque num item para ver o que ele faz. Cada clique gasta 1 da poção. Poções de vida e de energia: arraste do Baú para um dos slots 5 a 8 da barra e use pela tecla do número. Poções temporárias: clique nelas no próprio Baú para ligar. Para refinar uma joia, arraste-a do Baú e solte no totem.</p>
 </div>
+<button id="portalBtn" type="button"></button>
+<div id="portalAsk" role="dialog" aria-labelledby="portalHead"><div><h3 id="portalHead"></h3><p id="portalText"></p>
+  <div class="opts"><button id="portalYes">Abrir portal<small>O portal acende e leva você</small></button><button id="portalNo">Agora não<small>Fica onde está, sem gastar</small></button></div></div></div>
 <div id="fallen" role="dialog" aria-label="Você foi derrotado"><div><h3>Você foi derrotado</h3><p>Escolha onde retornar. Em <b id="fallSecs">8</b> s você volta para a base.</p>
   <div class="opts"><button id="fallHere">Retornar aqui<small id="fallCost"></small></button><button id="fallBase">Retornar na base<small>Não gasta XP · perto de onde sua criatura nasceu</small></button></div></div></div>
 <div id="dup" role="dialog" aria-modal="true" aria-labelledby="dupHead" aria-describedby="dupText" tabindex="-1"><div><h3 id="dupHead">★ Forma rara</h3><p id="dupText"></p><p class="sec">Em <b id="dupSecs">15</b> s fica a de nível maior.</p>
@@ -1156,7 +1169,7 @@ function updateGlows(t, night, sky) {
   if (sky && night > 0.03) {
     if (A.open) {
       glowAdd(V.x, V.y + 24, V.z, HALLC, 0.5 * night, 70); glowAdd(V.x, V.y + 10, V.z, HALLC, 0.22 * night, 190);      // o Centro de Combate visto de longe, e o clarão sobre o pátio
-      const [vx, vz] = S.volcanoNear(state.x, state.z); if (Math.hypot(vx - state.x, vz - state.z) < 700) { const top = height(vx, vz); glowAdd(vx, top + 6, vz, LAVAC, 0.75 * night, 75); glowAdd(vx, top + 22, vz, LAVAC, 0.3 * night, 210); }      // a cratera acesa
+      const [vx, vz] = S.volcanoNear(state.x, state.z); if (S.biomeAt(vx, vz) === 4 && Math.hypot(vx - state.x, vz - state.z) < 700) { const top = height(vx, vz); glowAdd(vx, top + 6, vz, LAVAC, 0.75 * night, 75); glowAdd(vx, top + 22, vz, LAVAC, 0.3 * night, 210); }      // a cratera acesa
     }
   }
   if ((G.pts.visible = G.n > 0)) { G.geo.setDrawRange(0, G.n); for (const k of ['position', 'aCol', 'aSize']) G.geo.attributes[k].needsUpdate = true; G.mat.uniforms.uScale.value = renderer.domElement.height / (2 * Math.tan(camera.fov * Math.PI / 360)); }
@@ -1546,6 +1559,95 @@ const SEAFX = (() => {
   function tick(light) { uL.value = light; uScale.value = renderer.domElement.height / (2 * Math.tan(camera.fov * Math.PI / 360)); }
   function clear() { fg.instanceCount = 0; fish.visible = bub.visible = false; }
   return { refill, tick, clear, info: () => ({ fish: fg.instanceCount, bubbles: bg.drawRange.count }) };
+})();
+// Portais entre mapas (S.PORTALS): um arco de pedra com um véu, na cor do destino, e uma placa com o nome do mapa. O portal fica
+// apagado. Quem chega perto vê o botão "Abrir portal"; ele mostra o preço da viagem (S.PORTAL_COST moedas) e, se o jogador aceitar,
+// o pedido vai ao servidor, que cobra, acende o portal para todos por perto e, um instante depois, leva o jogador ao outro mapa.
+const PORTALFX = (() => {
+  const COL = S.MAPS.map(M => M.col), list = [], btn = $('portalBtn'), ask = $('portalAsk');
+  let near = null;
+  const veil = (a, b) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uT: WOOD.U.uT, uOn: { value: 0 }, uA: { value: new THREE.Color(a) }, uB: { value: new THREE.Color(b) } },
+    vertexShader: `varying vec2 vUv; void main() { vUv = uv * 2.0 - 1.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `uniform float uT, uOn; uniform vec3 uA, uB; varying vec2 vUv;
+      void main() { float r = length(vUv), a = atan(vUv.y, vUv.x), sp = 0.5 + 2.1 * uOn, sw = 0.5 + 0.5 * sin(a * 3.0 + r * 9.0 - uT * sp), sw2 = 0.5 + 0.5 * sin(a * 5.0 - r * 14.0 + uT * sp * 0.65);
+        vec3 lit = mix(uB, uA, sw * 0.7 + sw2 * 0.3) * (1.0 + 0.5 * uOn) + vec3(1.0) * smoothstep(0.55, 0.0, r) * (0.5 + 0.5 * sin(uT * 9.0) * 0.3);      // aceso: gira depressa e pulsa no miolo
+        vec3 c = mix(vec3(0.05, 0.06, 0.1) + uB * 0.12 * sw, lit, uOn);                                                                                    // apagado: um véu escuro, quase parado
+        gl_FragColor = vec4(c, smoothstep(1.0, 0.86, r) * mix(0.5, 0.66 + 0.3 * sw, uOn));
+        #include <colorspace_fragment>
+      }` });
+  function build(world) {
+    list.length = 0; near = null; btn.classList.remove('show'); ask.classList.remove('show');
+    for (const P of S.PORTALS()) {
+      const g = new THREE.Group(), [ca, cb] = COL[P.to] || COL[0], stone = new THREE.MeshStandardMaterial({ color: 0x5b5f66, roughness: 0.95, flatShading: true });
+      g.position.set(P.x, P.y, P.z); { const H = S.mapHome(S.MAPS[P.map]); g.rotation.y = Math.atan2(H.x - P.x, H.z - P.z) || 0; }      // de frente para quem vem do ponto de chegada do mapa
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(3.4, 3.9, 0.5, 18), stone); base.position.y = 0.1; base.receiveShadow = true;
+      const arch = new THREE.Mesh(new THREE.TorusGeometry(2.7, 0.45, 7, 22), stone); arch.position.y = 2.75; arch.castShadow = true;
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(2.28, 0.07, 5, 28), new THREE.MeshBasicMaterial({ color: ca })); rim.position.y = 2.75;
+      const disc = new THREE.Mesh(new THREE.CircleGeometry(2.3, 28), veil(ca, cb)); disc.position.y = 2.75; disc.renderOrder = 2;
+      const cv = document.createElement('canvas'); cv.width = 384; cv.height = 64;
+      const cx = cv.getContext('2d'); cx.font = '700 28px system-ui, sans-serif'; cx.textAlign = 'center'; cx.textBaseline = 'middle'; cx.lineWidth = 6; cx.strokeStyle = 'rgba(0,0,0,.85)'; cx.fillStyle = '#fff';
+      cx.strokeText('Portal · ' + P.name, 192, 32); cx.fillText('Portal · ' + P.name, 192, 32);
+      const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), transparent: true, depthWrite: false })); label.scale.set(9, 1.5, 1); label.position.y = 6.6;
+      const beam = (o, r0, r1) => { const b = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, 150, 12, 1, true), new THREE.MeshBasicMaterial({ color: new THREE.Color(ca).lerp(new THREE.Color(0xffffff), 0.35), transparent: true, opacity: o, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true, fog: false })); b.position.y = 75; b.userData.o = o; return b; };      // farol: visto de longe, como o dos totens
+      const beams = [beam(0.1, 3.6, 2.4), beam(0.28, 1.2, 0.9)];
+      g.add(base, arch, rim, disc, label, ...beams); g.visible = false; world.add(g); props.push(g);
+      list.push({ P, u: disc.material.uniforms.uOn, rim: rim.material, beams, col: new THREE.Color(ca), on: 0, until: 0 });
+    }
+  }
+  // Acende um portal por alguns segundos (o servidor avisa quando alguém paga a viagem; quem chega também vê o seu aceso).
+  function open(id, secs = 3.2) {
+    const o = list.find(q => q.P.id === id); if (!o) return;
+    o.until = performance.now() + secs * 1000;
+    if (Math.hypot(o.P.x - state.x, o.P.z - state.z) < 90) { burst(o.P.x, o.P.y + 2.75, o.P.z, o.col.getHex(), 10); sfx('cap'); }
+  }
+  // Símbolo do portal nos mapas: um disco na cor do destino, com aro branco e um redemoinho no meio (não se confunde com totem nem árvore).
+  function glyph(ctx, x, y, r, col) {
+    ctx.save(); ctx.beginPath(); ctx.arc(x, y, r + 2, 0, 6.283); ctx.fillStyle = '#000'; ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fillStyle = col; ctx.fill(); ctx.lineWidth = Math.max(1.5, r * 0.28); ctx.strokeStyle = '#fff'; ctx.stroke();
+    ctx.beginPath(); for (let k = 0; k <= 14; k++) { const t = k / 14, an = t * 9.4, q = r * 0.62 * t; ctx[k ? 'lineTo' : 'moveTo'](x + Math.cos(an) * q, y + Math.sin(an) * q); } ctx.lineWidth = Math.max(1.2, r * 0.2); ctx.strokeStyle = '#000'; ctx.stroke();
+    ctx.restore();
+  }
+  const hexOf = P => '#' + new THREE.Color((COL[P.to] || COL[0])[0]).getHexString();
+  function mini(ctx, atX, atZ, cx, cz, L, W) {           // no minimapa: o símbolo do portal; fora dele, o símbolo vai para a borda, com uma ponta indicando o rumo
+    for (const { P } of list) {
+      const dx = P.x - cx, dz = P.z - cz, d = Math.hypot(dx, dz) || 1; if (P.map !== S.mapAt(cx, cz).id) continue;      // só os portais deste mapa
+      if (d < L - 9) { glyph(ctx, atX(P.x), atZ(P.z), 6.5, hexOf(P)); continue; }
+      const bx = W / 2 + dx / d * (W / 2 - 11), bz = W / 2 + dz / d * (W / 2 - 11);
+      ctx.save(); ctx.translate(bx, bz); ctx.rotate(Math.atan2(dz, dx)); ctx.beginPath(); ctx.moveTo(11, 0); ctx.lineTo(3, -6); ctx.lineTo(3, 6); ctx.closePath(); ctx.fillStyle = '#fff'; ctx.strokeStyle = '#000'; ctx.lineWidth = 2; ctx.stroke(); ctx.fill(); ctx.restore();
+      glyph(ctx, bx, bz, 5.5, hexOf(P));
+    }
+  }
+  function big(ctx, at, W) {                             // no mapa grande: o símbolo e o nome do destino, sempre à vista
+    for (const { P } of list) {
+      const [x, y] = at(P.x, P.z); if (P.map !== S.mapAt(state.x, state.z).id || x < -40 || y < -40 || x > W + 40 || y > W + 40) continue;      // só os portais do mapa em que o jogador está
+      glyph(ctx, x, y, 9, hexOf(P));
+      ctx.font = '800 12px system-ui, sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#fff'; ctx.strokeStyle = 'rgba(0,0,0,.85)'; ctx.lineWidth = 3.5; ctx.strokeText('Portal · ' + P.name, x, y + 24); ctx.fillText('Portal · ' + P.name, x, y + 24);
+    }
+  }
+  function tick(dt) {
+    const now = performance.now(); let best = null;
+    for (const o of list) {
+      const want = now < o.until ? 1 : 0;
+      if (o.on !== want) { o.on += Math.sign(want - o.on) * Math.min(Math.abs(want - o.on), dt * 2.6); o.u.value = o.on; o.rim.color.copy(o.col).multiplyScalar(0.25 + 0.75 * o.on); for (const b of o.beams) b.material.opacity = b.userData.o * (0.35 + 1.4 * o.on); }
+      else if (!o.on && o.rim.color.r === o.col.r) { o.rim.color.copy(o.col).multiplyScalar(0.25); for (const b of o.beams) b.material.opacity = b.userData.o * 0.35; }      // recém-criado: começa apagado
+      if (me && !me.dead && Math.hypot(state.x - o.P.x, state.z - o.P.z) < S.PORTAL_NEAR && Math.abs(state.y - o.P.y) < 8) best = o;
+    }
+    if (best !== near) {                                   // chegou perto ou se afastou: o botão aparece ou some (e a pergunta fecha)
+      near = best; ask.classList.remove('show'); btn.classList.toggle('show', !!near);
+      if (near) btn.textContent = '🌀 Abrir portal · ' + near.P.name;
+    }
+  }
+  btn.addEventListener('click', () => {
+    if (!near) return;
+    const c = S.PORTAL_COST, have = my.coins | 0, ok = have >= c;
+    $('portalHead').textContent = 'Portal para ' + near.P.name;
+    $('portalText').innerHTML = `A viagem custa <b>🪙 ${c} moedas</b>. Você tem 🪙 ${have}.` + (ok ? '' : '<br>Faltam ' + (c - have) + ' moedas para abrir o portal.');
+    $('portalYes').disabled = !ok; $('portalYes').firstChild.nodeValue = ok ? 'Abrir portal' : 'Moedas insuficientes';
+    ask.classList.add('show'); (ok ? $('portalYes') : $('portalNo')).focus();
+  });
+  $('portalYes').addEventListener('click', () => { if (near) sendMsg({ t: 'portal', id: near.P.id }); ask.classList.remove('show'); });
+  $('portalNo').addEventListener('click', () => ask.classList.remove('show'));
+  return { build, tick, mini, big, open, nearest: () => list.reduce((b, o) => !b || Math.hypot(o.P.x - state.x, o.P.z - state.z) < Math.hypot(b.P.x - state.x, b.P.z - state.z) ? o : b, null) };
 })();
 // Cachoeiras (S.FALLS). O terreno já vem moldado (poço, paredão, leito e nascente: fallShape em shared.js); aqui entra a água de cima, que
 // não é a do nível do mundo: o olho d'água da nascente, o riacho até a borda, a queda, a espuma no poço e a névoa que sobe. Tudo animado no
@@ -1979,6 +2081,8 @@ const QS = { st: 'none', q: null, step: 0, n: 0, got: 0, open: false, doneOpen: 
 let npcs = [], npcRoot = null, herbs = [], qWhereT = 0;
 const npcById = id => npcs.find(o => o.N.id === id) || null;
 const questStep = () => QS.st === 'active' && QS.q ? QS.q.steps[QS.step] : null;
+// Portal que leva do mapa em que o jogador está ao mapa de um ponto (null se o ponto é deste mapa): é para onde apontam as setas de missão.
+const portalToward = (x, z) => S.portalRoute(S.mapAt(state.x, state.z).id, S.mapAt(x, z).id);
 const questTarget = () => { const s = questStep(); return s ? (s.npc ? npcById(s.npc) : null) : QS.st === 'offer' && QS.q ? npcById(QS.q.npc) : null; };      // a árvore do objetivo atual (ou a que mandou a carta)
 const farText = d => d < 950 ? Math.round(d / 10) * 10 + ' m' : (d / 1000).toFixed(1).replace('.', ',') + ' km';
 const HERB_LEAF = new THREE.ConeGeometry(0.17, 0.75, 4), HERB_BUD = new THREE.SphereGeometry(0.13, 7, 5), HERB_RING = new THREE.RingGeometry(0.75, 0.92, 22).rotateX(-Math.PI / 2);
@@ -2266,7 +2370,7 @@ function bigQuest(c, at, W) {
   const tg = questTarget();
   for (const h of herbs) { const [x, y] = at(h.x, h.z); c.beginPath(); c.arc(x, y, 4, 0, 6.283); c.fillStyle = '#9ff5d8'; c.fill(); c.lineWidth = 1.5; c.strokeStyle = '#063'; c.stroke(); }
   for (const o of npcs) {
-    const N = o.N, [x, y] = at(N.x, N.z); if (x < -30 || y < -30 || x > W + 30 || y > W + 30) continue;
+    const N = o.N, [x, y] = at(N.x, N.z); if (S.mapAt(N.x, N.z) !== S.mapAt(state.x, state.z) || x < -30 || y < -30 || x > W + 30 || y > W + 30) continue;      // só as árvores deste mapa
     npcMark(c, x, y, 7, hex(N.col), o === tg);
     c.font = '700 11px system-ui, sans-serif'; c.textAlign = 'center'; c.fillStyle = o === tg ? '#ffe08a' : '#fff'; c.strokeStyle = 'rgba(0,0,0,.8)'; c.lineWidth = 3; c.strokeText(N.name, x, y + 20); c.fillText(N.name, x, y + 20);
   }
@@ -2278,7 +2382,9 @@ function miniQuest(c, atX, atZ, W) {                      // no minimapa, o NPC 
     const N = o.N, dx = N.x - miniCx, dz = N.z - miniCz, d = Math.hypot(dx, dz) || 1, on = o === tg;
     if (d < miniL - 9) { npcMark(c, atX(N.x), atZ(N.z), on ? 5.5 : 4, hex(N.col), on); continue; }
     if (!on || !go) continue;
-    c.save(); c.translate(W / 2 + dx / d * (W / 2 - 9), W / 2 + dz / d * (W / 2 - 9)); c.rotate(Math.atan2(dz, dx));
+    const P = portalToward(N.x, N.z), ax = P ? P.x - miniCx : dx, az = P ? P.z - miniCz : dz, ad = Math.hypot(ax, az) || 1;      // árvore de outro mapa: a seta aponta o portal
+    if (P && ad < miniL - 9) continue;
+    c.save(); c.translate(W / 2 + ax / ad * (W / 2 - 9), W / 2 + az / ad * (W / 2 - 9)); c.rotate(Math.atan2(az, ax));
     c.beginPath(); c.moveTo(9, 0); c.lineTo(-6, -7); c.lineTo(-2, 0); c.lineTo(-6, 7); c.closePath(); c.lineWidth = 2.5; c.strokeStyle = '#000'; c.stroke(); c.fillStyle = '#ffd84d'; c.fill(); c.restore();
   }
 }
@@ -2308,6 +2414,7 @@ function questWhere() {                                   // distância e rumo a
     else {
       let tx = o.N.x, tz = o.N.z, pre = o.N.name;
       if (s.k === 'herb' && herbs.length) { let bd = 1e9; for (const h of herbs) { const d = Math.hypot(h.x - state.x, h.z - state.z); if (d < bd) { bd = d; tx = h.x; tz = h.z; } } pre = 'Planta mais próxima'; }
+      { const P = portalToward(tx, tz); if (P) { tx = P.x; tz = P.z; pre = 'Portal para ' + P.name; } }      // o objetivo fica noutro mapa: primeiro, o portal
       const dx = tx - state.x, dz = tz - state.z, d = Math.hypot(dx, dz);
       txt = d < 12 ? pre + ': você chegou' : `${pre}: ${farText(d)} a ${dirName(dx, dz)}`;
     }
@@ -2760,7 +2867,7 @@ function buildWorld(a) {
       water.position.x = state.x; water.position.z = state.z;
     } };
   }
-  if (S.ARENAS[a].open) FALLFX.build(world);
+  if (S.ARENAS[a].open) { FALLFX.build(world); PORTALFX.build(world); }
   buildMini(a);
 }
 // No mapa grande, só o que está perto do jogador é desenhado (a névoa esconde a troca).
@@ -2861,7 +2968,7 @@ function drawBig() {
   { const [px, py] = at(S.SPAWN.x, S.SPAWN.z); dot(S.SPAWN.x, S.SPAWN.z, 5, '#ffd76a', '#3a2a08'); bctx.fillStyle = '#fff'; bctx.strokeStyle = 'rgba(0,0,0,.7)'; bctx.lineWidth = 3; bctx.strokeText(open ? 'Acampamento' : 'Chegada', px, py - 9); bctx.fillText(open ? 'Acampamento' : 'Chegada', px, py - 9); }
   for (const m of TUN.mouths.values()) if (m && (!open || seen(m.x, m.z))) dot(m.x, m.z, 4, '#1a120c', '#e8dcc0');
   for (const o of totems) {                                // totens: sempre à vista, mesmo em terra ainda não desbravada
-    const T = o.T, [tx, ty] = at(T.x, T.z); if (tx < -30 || ty < -30 || tx > W + 30 || ty > W + 30) continue;
+    const T = o.T, [tx, ty] = at(T.x, T.z); if (S.mapAt(T.x, T.z) !== S.mapAt(state.x, state.z) || tx < -30 || ty < -30 || tx > W + 30 || ty > W + 30) continue;      // só os deste mapa
     totemMark(bctx, tx, ty, 8, typeColor(T.type));
     bctx.font = '700 11px system-ui, sans-serif'; bctx.fillStyle = '#fff'; bctx.strokeStyle = 'rgba(0,0,0,.8)'; bctx.lineWidth = 3; bctx.strokeText('Totem ' + T.type, tx, ty + 21); bctx.fillText('Totem ' + T.type, tx, ty + 21);
   }
@@ -2870,6 +2977,7 @@ function drawBig() {
     tag(V.x, V.z + 4 / k, '🏟️ ' + V.hall, '700 12px system-ui, sans-serif');
     tag(V.x, V.z - V.hallR - 16 / k, '🏘️ ' + V.name, '800 14px system-ui, sans-serif');
   }
+  if (open) PORTALFX.big(bctx, at, W);                    // portais para os outros mapas
   bigQuest(bctx, at, W);                                   // NPCs e plantas da missão
   for (const e of ents.values()) { if ((e.kind !== 'player' && e.kind !== 'rival') || e.dead) continue; if (e.kind === 'rival' && open && !seen(e.x, e.z)) continue; dot(e.x, e.z, 4, e.kind === 'player' ? '#bfe6ff' : '#ffb36b', '#000'); }
   if (lock && !lock.gone) dot(lock.x, lock.z, 4, '#ff5a5a', '#000');
@@ -2882,7 +2990,7 @@ function drawBig() {
 }
 function bmView(cx, cz, L) {
   const A = S.ARENAS[curArena];
-  if (!A.endless) { BM.cx = 0; BM.cz = 0; BM.L = S.limitOf(curArena) + 8; } else { BM.cx = cx; BM.cz = cz; BM.L = Math.min(2400, Math.max(90, L)); }
+  if (!A.endless) { BM.cx = 0; BM.cz = 0; BM.L = S.limitOf(curArena) + 8; } else { const M = S.mapAt(state.x, state.z), h = S.MAP_SPAN / 2, mx = M.gx * S.MAP_SPAN, mz = M.gz * S.MAP_SPAN; BM.L = Math.min(h, Math.max(90, L)); BM.cx = Math.max(mx - h + BM.L, Math.min(mx + h - BM.L, cx)); BM.cz = Math.max(mz - h + BM.L, Math.min(mz + h - BM.L, cz)); }      // dá para afastar até ver o mapa inteiro, com os portais nas pontas, mas a vista não sai do mapa em que o jogador está
   clearTimeout(BM.timer); BM.timer = setTimeout(() => { if (BM.open) { buildBig(); drawBig(); } }, 110);
   drawBig();
 }
@@ -2924,13 +3032,13 @@ function drawMini(dt) {
     mctx.fillStyle = '#1a120c'; mctx.strokeStyle = '#e8dcc0'; mctx.lineWidth = 1; mctx.beginPath(); mctx.arc(atX(m.x), atZ(m.z), 3, 0, 6.283); mctx.fill(); mctx.stroke();
   }
   for (const o of totems) {                                // totens: marcados no minimapa; os que estão fora dele viram setas na borda, apontando o rumo
-    const T = o.T, dx = T.x - miniCx, dz = T.z - miniCz, d = Math.hypot(dx, dz) || 1, c = typeColor(T.type);
+    const T = o.T, dx = T.x - miniCx, dz = T.z - miniCz, d = Math.hypot(dx, dz) || 1, c = typeColor(T.type); if (S.mapAt(T.x, T.z) !== S.mapAt(miniCx, miniCz)) continue;      // totem de outro mapa: não aponta
     if (d < miniL - 9) { totemMark(mctx, atX(T.x), atZ(T.z), 5, c); continue; }
     const far = Math.hypot(T.x - state.x, T.z - state.z), k = far < 250 ? 1 : far < 500 ? 0.8 : 0.62;      // mais longe, seta menor
     mctx.save(); mctx.translate(W / 2 + dx / d * (W / 2 - 7), W / 2 + dz / d * (W / 2 - 7)); mctx.rotate(Math.atan2(dz, dx)); mctx.scale(k, k);
     mctx.beginPath(); mctx.moveTo(6, 0); mctx.lineTo(-4, -5); mctx.lineTo(-4, 5); mctx.closePath(); mctx.lineWidth = 2; mctx.strokeStyle = '#000'; mctx.stroke(); mctx.fillStyle = c; mctx.fill(); mctx.restore();
   }
-  if (S.ARENAS[curArena].endless) {                        // Centro de Combate: um ícone no minimapa; fora dele, uma seta branca na borda aponta o rumo da vila
+  if (S.ARENAS[curArena].endless && !S.mapAt(state.x, state.z).id) {      // Centro de Combate: um ícone no minimapa; fora dele, uma seta branca na borda aponta o rumo da vila
     const V = S.VILLAGE, dx = V.x - miniCx, dz = V.z - miniCz, d = Math.hypot(dx, dz);
     mctx.save(); mctx.textAlign = 'center'; mctx.textBaseline = 'middle';
     if (d < miniL - 9) { mctx.font = '13px system-ui, sans-serif'; mctx.fillText('🏟️', atX(V.x), atZ(V.z)); }
@@ -2944,6 +3052,7 @@ function drawMini(dt) {
     mctx.restore();
   }
   miniQuest(mctx, atX, atZ, W);
+  if (S.ARENAS[curArena].endless) PORTALFX.mini(mctx, atX, atZ, miniCx, miniCz, miniL, W);      // portais: por cima de tudo
   if (lock && !lock.gone) { mctx.fillStyle = '#ff5a5a'; mctx.beginPath(); mctx.arc(atX(lock.x), atZ(lock.z), 3, 0, 6.283); mctx.fill(); }
   { const a = Math.atan2(WIND.x, -WIND.z); mctx.save(); mctx.translate(W / 2, W - 26); mctx.rotate(a); mctx.strokeStyle = 'rgba(255,255,255,.9)'; mctx.lineWidth = 2;      // biruta: para onde o vento sopra
     mctx.beginPath(); mctx.moveTo(0, 8); mctx.lineTo(0, -8); mctx.moveTo(-4, -3); mctx.lineTo(0, -8); mctx.lineTo(4, -3); mctx.stroke(); mctx.restore(); }
@@ -3204,7 +3313,7 @@ function vpart(...a) { const n = parts.length; part(...a); if (parts.length > n)
 function updateVolcano(dt) {
   if (!S.ARENAS[curArena].open || meDeep) return;
   const [vx, vz] = S.volcanoNear(state.x, state.z), d = Math.hypot(vx - state.x, vz - state.z);
-  if (d > 420) return;
+  if (d > 420 || S.biomeAt(vx, vz) !== 4) return;      // só as Terras de Fogo têm vulcão
   const top = height(vx, vz), F = EL['Fogo'];
   volT -= dt; volBurst -= dt;
   if (volT <= 0) {
@@ -4343,6 +4452,7 @@ const handlers = {
     else if (m.reason === 'battle') { banner(`Modo Batalha — Arena ${n}: ${A.name}`); log('Fique entre os últimos da rodada para subir de arena.'); }
     else if (m.reason === 'faint') { banner('De volta à base'); log('Você retornou perto de onde sua criatura nasceu, sem gastar XP.'); }
     else if (m.reason === 'back') banner('De volta à luta');
+    else if (m.reason === 'portal') { banner(S.mapAt(me.x, me.z).name); const o = PORTALFX.nearest(); if (o) PORTALFX.open(o.P.id, 2.2); }      // o portal de chegada ainda brilha
     else if (m.reason === 'up') { banner(`Arena ${n} — ${A.name}!`); log('Você subiu de arena. Vidas renovadas: 3'); }
     else if (m.reason === 'out') { banner('Sem vidas! De volta à Arena 1'); log('Suas 3 vidas acabaram. Recomeçando na Arena 1 com 3 vidas.'); }
     else { banner(changed ? `Derrotado! Você caiu para a Arena ${n}` : 'Derrotado!'); log(`Restam ${m.lives} de ${S.MAX_LIVES} vidas.`); }
@@ -4395,6 +4505,7 @@ const handlers = {
   hp(m) { const e = ents.get(m.id); if (e) { e.hp = m.hp; e.refresh(); } },
   fx(m) { const e = ents.get(m.id); if (e) e.setCx(m.cx || 0); },      // quem usou um golpe com escudo ficou protegido: acende mesmo sem acertar
   push(m) { if (me && !me.dead) { shove = { x: m.dx * m.d, z: m.dz * m.d, t: 0 }; sfx('push'); } },      // um golpe me empurrou: quem move a criatura é o cliente
+  portalopen(m) { PORTALFX.open(m.id); if (Number.isFinite(m.coins)) { my.coins = m.coins | 0; $('baufoot').textContent = '🪙 ' + my.coins; if (m.id) log(`Portal aberto: -${S.PORTAL_COST} moedas.`); } },      // alguém pagou a viagem: o portal acende
   coins(m) {                                              // moedas que o selvagem derrotado deixou cair (teste)
     my.coins = m.total | 0;
     log(`+${m.n} moeda${m.n === 1 ? '' : 's'}`); $('baufoot').textContent = '🪙 ' + my.coins;
@@ -5967,7 +6078,7 @@ function updateMe(dt) {
   const up = alive && (keys.has('Space') || keys.has('KeyE')), down = alive && keys.has('KeyQ');
   let mode = state.mode || 'walk';
   const inWater = state.y < WATER_Y - 0.15 && mode !== 'dig' && mode !== 'sub';
-  const wind = buffLeft('speed') && mode !== 'dig' && mode !== 'sub' ? 1.5 : 1;      // Poção dos Ventos: andar, correr, voar e nadar 50% mais rápido
+  const wind = buffLeft('speed') && mode !== 'dig' && mode !== 'sub' ? 1 + (S.ITEMS[(my.buffId || {}).speed]?.pot.pct || 0.5) : 1;      // Poção dos Ventos: andar, correr, voar e nadar 50% mais rápido
   const cxMul = S.fxSpeedMul(me.cx || 0);                 // paralisado anda mais devagar; dormindo, congelado ou atordoado não anda (o servidor também não aceita)
   const speed = (keys.has('ShiftLeft') || keys.has('ShiftRight') || Math.hypot(joy.x, joy.y) > 0.92 ? 8.5 : 4.5) * (sp0.spe || 1) * (1 + S.battlePerks(my.mons[myBase]?.bx).speed) * (me.def ? 0.35 : 1) * wind * cxMul
     * (mode === 'dig' ? (hab === 'burrow' ? 0.9 : 0.5) : mode === 'sub' ? 0.9 : mode === 'fly' ? (hab === 'sky' ? 1.8 : 1.35) : inWater ? (swimmer ? 1.2 : 0.55) : 1);
@@ -6190,7 +6301,7 @@ function update(dt, t) {
   // debaixo d'água a vista fica curta e da cor da água; voando alto, o horizonte se abre; no subterrâneo é escuro
   const cg = height(camera.position.x, camera.position.z);
   const camUnder = !AR.lava && camera.position.y < WATER_Y && cg < WATER_Y, alt = Math.max(0, camera.position.y - Math.max(cg, WATER_Y) - 10);
-  const dayL = updateDay(AR, !view && !camUnder, dt); updateGlows(t, DAYC.nightK, !view && !camUnder); WOOD.tick(t, dt, dayL); if (AR.open) { FALLFX.tick(dt, dayL); SEAFX.tick(dayL); }
+  const dayL = updateDay(AR, !view && !camUnder, dt); updateGlows(t, DAYC.nightK, !view && !camUnder); WOOD.tick(t, dt, dayL); if (AR.open) { FALLFX.tick(dt, dayL); SEAFX.tick(dayL); PORTALFX.tick(dt); }
   DAYC.fluo.value = 1.5 * Math.max(DAYC.nightK, view ? 0.7 : 0);      // fluorescência das criaturas: de noite e no escuro do subterrâneo
   if (view) { scene.fog.color.set(view === 'tunnel' ? 0x120c08 : S.CAVE_BIOMES[view].fog); scene.fog.near = view === 'tunnel' ? 0.5 : 5; scene.fog.far = view === 'tunnel' ? 20 : 90; }
   else if (camUnder) { scene.fog.color.set(AR.water).multiplyScalar(0.72 * (0.3 + 0.7 * dayL)); scene.fog.near = 12; scene.fog.far = perf.far + 20; }      // debaixo d'água enxerga-se até onde as criaturas aparecem: dá para caçar e ver adversários de longe
